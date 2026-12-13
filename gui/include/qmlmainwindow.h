@@ -8,6 +8,9 @@
 #include <QWindow>
 #include <QQuickWindow>
 #include <QLoggingCategory>
+#include <QTranslator>
+#include <QLocale>
+#include <QStringList>
 #include <deque>
 #include <atomic>
 
@@ -153,6 +156,11 @@ public:
     Q_INVOKABLE void setStatsOverlayActive(bool active);
     Q_INVOKABLE void noteLoadingTransitionComplete();
     Q_INVOKABLE void presentStartupWarmupFrame(unsigned width, unsigned height, bool hdr);
+    // i18n: "auto" follows the system locale, otherwise a language code such as "en" or "fr"
+    Q_INVOKABLE QString language() const;
+    Q_INVOKABLE void setLanguage(const QString &code);
+    Q_INVOKABLE QStringList availableLanguageCodes() const;
+    Q_INVOKABLE QString languageDisplayName(const QString &code) const;
     void armVerbosePlaceboQuietWindow();
     bool startupWarmupFrameActive() const { return startup_warmup_frame_active; }
 
@@ -182,6 +190,7 @@ signals:
     void pendingFrameAgeChanged();
     void loadingTransitionCompleteChanged();
     void statsOverlayActiveChanged();
+    void languageChanged();
 
 private:
     friend class BufferedPlaybackPacerThread;
@@ -189,6 +198,11 @@ private:
     friend class DeferredSwapThread;
 
     struct PendingFrameEntry;
+
+    void applyLanguage();
+    QTranslator *translator = nullptr;
+    QTranslator *qt_translator = nullptr;
+    QString resolved_language;
 
     bool makeOpenGLContextCurrent();
     void doneOpenGLContextCurrent();

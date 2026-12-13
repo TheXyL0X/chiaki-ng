@@ -49,12 +49,12 @@ Item {
         if (!host)
             return "";
         if (host.duid)
-            return qsTr("DISTANT");
+            return qsTr("REMOTE");
         if (isStandby(host))
-            return qsTr("VEILLE");
+            return qsTr("STANDBY");
         if (isOnline(host))
-            return qsTr("EN LIGNE");
-        return qsTr("HORS LIGNE");
+            return qsTr("ONLINE");
+        return qsTr("OFFLINE");
     }
 
     function subtitle(host) {
@@ -68,9 +68,9 @@ Item {
         if (host.address)
             parts.push(Chiaki.settings.streamerMode ? "•••" : host.address);
         if (host.registered)
-            parts.push(qsTr("appairée"));
+            parts.push(qsTr("paired"));
         else
-            parts.push(qsTr("non appairée"));
+            parts.push(qsTr("not paired"));
         if (host.app)
             parts.push(host.app);
         return parts.join("  ·  ");
@@ -162,7 +162,7 @@ Item {
 
             Button {
                 id: psnButton
-                text: qsTr("Actualiser PSN")
+                text: qsTr("Refresh PSN")
                 flat: true
                 visible: Chiaki.settings.psnAuthToken
                 focusPolicy: Qt.NoFocus
@@ -197,7 +197,7 @@ Item {
 
             Button {
                 id: addHostButton
-                text: qsTr("Ajouter une console")
+                text: qsTr("Add Console")
                 flat: true
                 focusPolicy: Qt.NoFocus
                 leftPadding: 14
@@ -393,7 +393,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
 
                     Button {
-                        text: qsTr("Réveiller")
+                        text: qsTr("Wake")
                         flat: true
                         padding: 14
                         font.pixelSize: Theme.small
@@ -416,7 +416,7 @@ Item {
                     }
 
                     Button {
-                        text: qsTr("Code PIN")
+                        text: qsTr("PIN Code")
                         flat: true
                         padding: 14
                         font.pixelSize: Theme.small
@@ -439,7 +439,7 @@ Item {
                     }
 
                     Button {
-                        text: modelData.manual ? qsTr("Supprimer") : qsTr("Masquer")
+                        text: modelData.manual ? qsTr("Delete") : qsTr("Hide")
                         flat: true
                         padding: 14
                         font.pixelSize: Theme.small
@@ -463,7 +463,7 @@ Item {
 
                     Button {
                         id: playButton
-                        text: modelData.discovered && !modelData.registered ? qsTr("Enregistrer") : qsTr("Jouer")
+                        text: modelData.discovered && !modelData.registered ? qsTr("Register") : qsTr("Play")
                         padding: 16
                         leftPadding: 26
                         rightPadding: 26
@@ -495,13 +495,13 @@ Item {
         spacing: 8
         visible: hostsView.count === 0
         Label {
-            text: qsTr("Aucune console")
+            text: qsTr("No consoles yet")
             color: Theme.textMuted
             font.pixelSize: Theme.h2
             Layout.alignment: Qt.AlignHCenter
         }
         Label {
-            text: qsTr("Allume ta PlayStation, ou connecte ton compte PSN dans les réglages.")
+            text: qsTr("Turn on your PlayStation, or sign in to your PSN account in Settings.")
             color: Theme.textFaint
             font.pixelSize: Theme.small
             Layout.alignment: Qt.AlignHCenter
@@ -536,11 +536,11 @@ Item {
                     border.color: parent.checked ? Theme.accent : Theme.border
                 }
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Détection automatique")
+                ToolTip.text: qsTr("Automatic discovery")
             }
 
             Label {
-                text: Chiaki.discoveryEnabled ? qsTr("Détection active") : qsTr("Détection désactivée")
+                text: Chiaki.discoveryEnabled ? qsTr("Auto discovery on") : qsTr("Auto discovery off")
                 color: Theme.textFaint
                 font.pixelSize: Theme.tiny
             }
@@ -548,7 +548,7 @@ Item {
             Item { Layout.fillWidth: true }
 
             Label {
-                text: qsTr("Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages")
+                text: qsTr("Enter: play  ·  △: wake  ·  □: hide  ·  Menu: settings")
                 color: Theme.textFaint
                 font.pixelSize: Theme.tiny
             }

@@ -2885,6 +2885,89 @@ void QmlMainWindow::setSettings(Settings *new_settings)
     else
         QGuiApplication::setApplicationDisplayName(QString("chiaki-ng:%1").arg(profile));
     this->setTitle(QGuiApplication::applicationDisplayName());
+    applyLanguage();
+}
+
+QStringList QmlMainWindow::availableLanguageCodes() const
+{
+    return QStringList() << QStringLiteral("auto") << QStringLiteral("en") << QStringLiteral("fr");
+}
+
+QString QmlMainWindow::language() const
+{
+    return settings ? settings->GetLanguage() : QStringLiteral("auto");
+}
+
+QString QmlMainWindow::languageDisplayName(const QString &code) const
+{
+    if(code == QStringLiteral("auto"))
+        return tr("Automatic (%1)").arg(QLocale(code == QStringLiteral("auto") ? QLocale::system().name() : code).nativeLanguageName());
+    QLocale locale(code);
+    QString name = locale.nativeLanguageName();
+    if(name.isEmpty())
+        return code;
+    return name.left(1).toUpper() + name.mid(1);
+}
+
+void QmlMainWindow::applyLanguage()
+{
+    if(translator)
+    {
+        QCoreApplication::removeTranslator(translator);
+        delete translator;
+        translator = nullptr;
+    }
+    if(qt_translator)
+    {
+        QCoreApplication::removeTranslator(qt_translator);
+        delete qt_translator;
+        qt_translator = nullptr;
+    }
+
+    QString code = settings ? settings->GetLanguage() : QStringLiteral("auto");
+    if(code.isEmpty() || code == QStringLiteral("auto"))
+        code = QLocale::system().name();
+    code = code.left(2).toLower();
+    if(code.isEmpty())
+        code = QStringLiteral("en");
+
+    resolved_language = code;
+    QLocale::setDefault(QLocale(code));
+
+    if(code == QStringLiteral("en"))
+        return; // English is the source language: no translation file needed
+
+    QTranslator *app_tr = new QTranslator(this);
+    if(app_tr->load(QStringLiteral(":/i18n/replay_") + code))
+    {
+        QCoreApplication::installTranslator(app_tr);
+        translator = app_tr;
+        qCInfo(chiakiGui) << "Loaded translation" << code;
+    }
+    else
+    {
+        delete app_tr;
+        qCWarning(chiakiGui) << "No translation available for" << code;
+    }
+
+    QTranslator *qt_tr = new QTranslator(this);
+    if(qt_tr->load(QStringLiteral(":/i18n/qtbase_") + code))
+    {
+        QCoreApplication::installTranslator(qt_tr);
+        qt_translator = qt_tr;
+    }
+    else
+        delete qt_tr;
+}
+
+void QmlMainWindow::setLanguage(const QString &code)
+{
+    if(settings)
+        settings->SetLanguage(code);
+    applyLanguage();
+    if(qml_engine)
+        qml_engine->retranslate();
+    emit languageChanged();
 }
 
 void QmlMainWindow::show()

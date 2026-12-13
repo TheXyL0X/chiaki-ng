@@ -244,6 +244,10 @@ class Settings : public QObject
 		bool GetDiscoveryEnabled() const		{ return settings.value("settings/auto_discovery", true).toBool(); }
 		void SetDiscoveryEnabled(bool enabled)	{ settings.setValue("settings/auto_discovery", enabled); }
 
+		// Interface language: "auto" (system locale), "en" or "fr"
+		QString GetLanguage() const				{ return settings.value("settings/language", "auto").toString(); }
+		void SetLanguage(const QString &code)	{ settings.setValue("settings/language", code); }
+
 		QRect GetGeometry() const;
 		void SetGeometry(QRect geometry);
 

@@ -42,6 +42,7 @@ set(SOURCE_FILES
 	include/jsonrequester.h
 	src/jsonrequester.cpp
 	src/qml/qml.qrc
+	src/translations/translations.qrc
 	include/qmlmainwindow.h
 	src/qmlmainwindow.cpp
 	include/qmlbackend.h

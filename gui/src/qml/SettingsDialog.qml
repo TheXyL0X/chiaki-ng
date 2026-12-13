@@ -465,6 +465,25 @@ DialogView {
 
                             Label {
                                 Layout.alignment: Qt.AlignRight
+                                text: qsTr("Language:")
+                            }
+
+                            C.ComboBox {
+                                id: languageBox
+                                Layout.preferredWidth: 400
+                                property var languageCodes: Chiaki.window.availableLanguageCodes()
+                                model: languageCodes.map(function(c) { return Chiaki.window.languageDisplayName(c) })
+                                currentIndex: Math.max(0, languageCodes.indexOf(Chiaki.window.language()))
+                                onActivated: index => Chiaki.window.setLanguage(languageCodes[index])
+                            }
+
+                            Label {
+                                Layout.alignment: Qt.AlignRight
+                                text: qsTr("(Automatic)")
+                            }
+
+                            Label {
+                                Layout.alignment: Qt.AlignRight
                                 text: qsTr("Action On Disconnect:")
                             }
 
@@ -2216,7 +2235,7 @@ DialogView {
 
                         Button {
                             id: resetAllKeys
-                            text: "Reset All Keys"
+                            text: qsTr("Reset All Keys")
                             Layout.alignment: Qt.AlignRight
                             property bool firstInFocusChain: true
                             property bool lastInFocusChain: false
@@ -2550,7 +2569,7 @@ DialogView {
                             Layout.alignment: Qt.AlignHCenter
                             id: controllerMappingChange
                             firstInFocusChain: true
-                            text: "Change Controller Mapping"
+                            text: qsTr("Change Controller Mapping")
                             onClicked: controllerMappingDialog.show({
                                 reset: false
                             });
@@ -2558,7 +2577,7 @@ DialogView {
                         C.Button {
                             Layout.alignment: Qt.AlignHCenter
                             id: controllerMappingReset
-                            text: "Reset Controller Mapping"
+                            text: qsTr("Reset Controller Mapping")
                             onClicked: controllerMappingDialog.show({
                                 reset: true
                             });

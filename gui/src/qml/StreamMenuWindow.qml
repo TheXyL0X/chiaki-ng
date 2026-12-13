@@ -141,14 +141,14 @@ Window {
                         if (!Chiaki.session)
                             return "";
                         if (Chiaki.session.connected)
-                            return qsTr("Connecté à <b>%1</b>").arg(Chiaki.settings.streamerMode ? "hidden" : Chiaki.session.host);
-                        return qsTr("Connexion à <b>%1</b>").arg(Chiaki.settings.streamerMode ? "hidden" : Chiaki.session.host);
+                            return qsTr("Connected to <b>%1</b>").arg(Chiaki.settings.streamerMode ? "hidden" : Chiaki.session.host);
+                        return qsTr("Connecting to <b>%1</b>").arg(Chiaki.settings.streamerMode ? "hidden" : Chiaki.session.host);
                     }
                     color: Theme.text
                     font.pixelSize: Theme.body
                 }
                 Label {
-                    text: Chiaki.session && Chiaki.session.connected ? qsTr("Session active") : qsTr("Établissement du flux…")
+                    text: Chiaki.session && Chiaki.session.connected ? qsTr("Active session") : qsTr("Starting stream…")
                     color: Theme.textFaint
                     font.pixelSize: Theme.tiny
                     visible: !!Chiaki.session
@@ -204,7 +204,7 @@ Window {
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Label {
-                        text: qsTr("pertes")
+                        text: qsTr("loss")
                         color: Theme.textFaint
                         font.pixelSize: Theme.tiny
                         Layout.alignment: Qt.AlignHCenter
@@ -222,7 +222,7 @@ Window {
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Label {
-                        text: qsTr("images perdues")
+                        text: qsTr("dropped frames")
                         color: Theme.textFaint
                         font.pixelSize: Theme.tiny
                         Layout.alignment: Qt.AlignHCenter
@@ -320,7 +320,7 @@ Window {
 
                 MenuButton {
                     id: muteButton
-                    text: qsTr("Micro")
+                    text: qsTr("Mic")
                     checkable: true
                     enabled: Chiaki.session && Chiaki.session.connected
                     checked: Chiaki.session && !Chiaki.session.muted
@@ -359,7 +359,7 @@ Window {
 
                 MenuButton {
                     id: stretchButton
-                    text: qsTr("Étirer")
+                    text: qsTr("Stretch")
                     checkable: true
                     checked: Chiaki.window.videoMode == ChiakiWindow.VideoMode.Stretch
                     onToggled: Chiaki.window.videoMode = Chiaki.window.videoMode == ChiakiWindow.VideoMode.Stretch ? ChiakiWindow.VideoMode.Normal : ChiakiWindow.VideoMode.Stretch
@@ -380,7 +380,7 @@ Window {
 
                     MenuButton {
                         id: defaultButton
-                        text: qsTr("Défaut")
+                        text: qsTr("Default")
                         checkable: true
                         checked: Chiaki.window.videoPreset == ChiakiWindow.VideoPreset.Default
                         onToggled: {
@@ -394,7 +394,7 @@ Window {
 
                     MenuButton {
                         id: highQualityButton
-                        text: qsTr("Qualité")
+                        text: qsTr("Quality")
                         checkable: true
                         checked: Chiaki.window.videoPreset == ChiakiWindow.VideoPreset.HighQuality
                         onToggled: {
@@ -408,7 +408,7 @@ Window {
 
                     MenuButton {
                         id: highQualitySpatialButton
-                        text: qsTr("Qualité +")
+                        text: qsTr("Quality +")
                         checkable: true
                         checked: Chiaki.window.videoPreset == ChiakiWindow.VideoPreset.HighQualitySpatial
                         onToggled: {
@@ -422,7 +422,7 @@ Window {
 
                     MenuButton {
                         id: highQualityAdvancedSpatialButton
-                        text: qsTr("Qualité ++")
+                        text: qsTr("Quality ++")
                         checkable: true
                         checked: Chiaki.window.videoPreset == ChiakiWindow.VideoPreset.HighQualityAdvancedSpatial
                         onToggled: {
@@ -457,7 +457,7 @@ Window {
 
                 ToolButton {
                     id: displaySettingsButton
-                    text: qsTr("Affichage")
+                    text: qsTr("Display")
                     padding: 12
                     icon.source: "qrc:/icons/settings-20px.svg"
                     icon.width: 18

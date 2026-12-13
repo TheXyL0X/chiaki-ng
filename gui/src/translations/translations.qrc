@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/i18n">
+    <file>replay_fr.qm</file>
+    <file>qtbase_fr.qm</file>
+  </qresource>
+</RCC>
