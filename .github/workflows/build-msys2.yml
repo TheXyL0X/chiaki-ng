@@ -109,24 +109,7 @@ jobs:
           REPLAY_SIGNING_PFX_B64: ${{ secrets.REPLAY_SIGNING_PFX_B64 }}
           REPLAY_SIGNING_PWD: ${{ secrets.REPLAY_SIGNING_PWD }}
         run: |
-          if (-not $env:REPLAY_SIGNING_PFX_B64) {
-            Write-Host "No signing certificate secret configured, skipping signing."
-            exit 0
-          }
-          $pfxPath = Join-Path $env:RUNNER_TEMP "replay-signing.pfx"
-          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:REPLAY_SIGNING_PFX_B64))
-          $kitBin = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory -ErrorAction Stop |
-                     Sort-Object Name -Descending | Select-Object -First 1).FullName
-          $signtool = Join-Path $kitBin "x64\signtool.exe"
-          if (-not (Test-Path $signtool)) { $signtool = Join-Path $kitBin "signtool.exe" }
-          Write-Host "Using signtool: $signtool"
-          $files = @(Get-ChildItem -Recurse -Path "chiaki-ng-Win" -Include *.exe,*.dll -File)
-          Write-Host ("Signing {0} files..." -f $files.Count)
-          foreach ($f in $files) {
-            & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfxPath /p $env:REPLAY_SIGNING_PWD "$($f.FullName)" | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "signtool failed on $($f.FullName) (exit $LASTEXITCODE)" }
-          }
-          Write-Host ("Signed {0} files" -f $files.Count)
+          & "$env:GITHUB_WORKSPACE/scripts/sign-windows-build.ps1" "chiaki-ng-Win"
 
       - name: Package chiaki-ng
         run: |
@@ -157,16 +140,7 @@ jobs:
           REPLAY_SIGNING_PFX_B64: ${{ secrets.REPLAY_SIGNING_PFX_B64 }}
           REPLAY_SIGNING_PWD: ${{ secrets.REPLAY_SIGNING_PWD }}
         run: |
-          if (-not $env:REPLAY_SIGNING_PFX_B64) { Write-Host "No signing cert, skipping."; exit 0 }
-          $pfxPath = Join-Path $env:RUNNER_TEMP "replay-signing.pfx"
-          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:REPLAY_SIGNING_PFX_B64))
-          $kitBin = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory -ErrorAction Stop |
-                     Sort-Object Name -Descending | Select-Object -First 1).FullName
-          $signtool = Join-Path $kitBin "x64\signtool.exe"
-          if (-not (Test-Path $signtool)) { $signtool = Join-Path $kitBin "signtool.exe" }
-          & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfxPath /p $env:REPLAY_SIGNING_PWD "chiaki-ng-windows-installer.exe" | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "signtool failed on installer (exit $LASTEXITCODE)" }
-          Write-Host "Installer signed."
+          & "$env:GITHUB_WORKSPACE/scripts/sign-windows-build.ps1" "chiaki-ng-windows-installer.exe"
 
       - name: Upload chiaki-ng Artifact
         uses: actions/upload-artifact@v7
