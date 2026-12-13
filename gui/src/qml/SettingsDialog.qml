@@ -473,14 +473,11 @@ DialogView {
                                 Layout.preferredWidth: 400
                                 property var languageCodes: Chiaki.window.availableLanguageCodes()
                                 model: languageCodes.map(function(c) { return Chiaki.window.languageDisplayName(c) })
-                                currentIndex: Math.max(0, languageCodes.indexOf(Chiaki.window.language()))
+                                currentIndex: Math.max(0, languageCodes.indexOf(Chiaki.window.language))
                                 onActivated: index => Chiaki.window.setLanguage(languageCodes[index])
                             }
 
-                            Label {
-                                Layout.alignment: Qt.AlignRight
-                                text: qsTr("(Automatic)")
-                            }
+                            Item {}
 
                             Label {
                                 Layout.alignment: Qt.AlignRight

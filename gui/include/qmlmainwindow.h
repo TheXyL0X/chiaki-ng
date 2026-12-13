@@ -60,6 +60,7 @@ class QmlMainWindow : public QWindow
 {
     Q_OBJECT
     Q_PROPERTY(bool hasVideo READ hasVideo NOTIFY hasVideoChanged)
+    Q_PROPERTY(QString language READ language NOTIFY languageChanged)
     Q_PROPERTY(int droppedFrames READ droppedFrames NOTIFY droppedFramesChanged)
     Q_PROPERTY(bool keepVideo READ keepVideo WRITE setKeepVideo NOTIFY keepVideoChanged)
     Q_PROPERTY(bool loadingTransitionComplete READ loadingTransitionComplete NOTIFY loadingTransitionCompleteChanged)
@@ -157,7 +158,7 @@ public:
     Q_INVOKABLE void noteLoadingTransitionComplete();
     Q_INVOKABLE void presentStartupWarmupFrame(unsigned width, unsigned height, bool hdr);
     // i18n: "auto" follows the system locale, otherwise a language code such as "en" or "fr"
-    Q_INVOKABLE QString language() const;
+    QString language() const;
     Q_INVOKABLE void setLanguage(const QString &code);
     Q_INVOKABLE QStringList availableLanguageCodes() const;
     Q_INVOKABLE QString languageDisplayName(const QString &code) const;

@@ -2532,6 +2532,8 @@ QmlMainWindow::QmlMainWindow(Settings *settings, bool exit_app_on_stream_exit)
     , settings(settings)
 {
     init(settings, exit_app_on_stream_exit);
+    // Install the translator before any QML is loaded so the first frame is localized.
+    applyLanguage();
 }
 
 QmlMainWindow::QmlMainWindow(const StreamSessionConnectInfo &connect_info)
