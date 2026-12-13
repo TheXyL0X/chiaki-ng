@@ -25,6 +25,7 @@
 #include <QUrlQuery>
 #include <QMetaObject>
 #include <QtGlobal>
+#include <algorithm>
 #include <QGuiApplication>
 #include <QPixmap>
 #include <QImageReader>
@@ -773,6 +774,30 @@ void QmlBackend::setConnectState(PsnConnectState connect_state)
     emit connectStateChanged();
 }
 
+QList<PsnHost> QmlBackend::visiblePsnAutoHosts() const
+{
+    QList<PsnHost> out;
+    for (const auto &host : psn_auto_hosts)
+    {
+        const QString name = host.GetName();
+        if (settings->GetNicknameRegisteredHostRegistered(name))
+            continue;
+        bool discovered = false;
+        for (const auto &discovered_host : discovery_manager.GetHosts())
+        {
+            if (discovered_host.host_name == name)
+                discovered = true;
+        }
+        if (discovered)
+            continue;
+        out.append(host);
+    }
+    std::sort(out.begin(), out.end(), [](const PsnHost &a, const PsnHost &b) {
+        return QString::localeAwareCompare(a.GetName(), b.GetName()) < 0;
+    });
+    return out;
+}
+
 QVariantList QmlBackend::hosts() const
 {
     QVariantList out;
@@ -881,6 +906,21 @@ QVariantList QmlBackend::hosts() const
         m["address"] = "";
         m["registered"] = true;
         m["ps5"] = host.IsPS5();
+        out.append(m);
+    }
+    for (const auto &host : visiblePsnAutoHosts()) {
+        QVariantMap m;
+        m["discovered"] = false;
+        m["manual"] = false;
+        m["display"] = true;
+        m["name"] = host.GetName();
+        m["duid"] = host.GetDuid();
+        m["address"] = "";
+        m["registered"] = false;
+        m["ps5"] = true;
+        m["state"] = "unknown";
+        // Shown as "Register" in the UI: one click registers it over PSN, no PIN.
+        m["psnAuto"] = true;
         out.append(m);
     }
     return out;
@@ -1823,6 +1863,29 @@ QmlBackend::DisplayServer QmlBackend::displayServerAt(int index) const
         }
         return {};
     }
+    index -= psn_hosts.count();
+    {
+        const auto auto_hosts = visiblePsnAutoHosts();
+        if (index < auto_hosts.count())
+        {
+            const PsnHost psn_host = auto_hosts.at(index);
+            DisplayServer server;
+            server.valid = true;
+            server.discovered = false;
+            server.psn_host = psn_host;
+            server.duid = psn_host.GetDuid();
+            server.registered = false;
+            // A synthetic discovery host is enough for the auto-registration path:
+            // the session only needs the duid and a PS5 target to punch through PSN.
+            server.discovery_host.ps5 = true;
+            server.discovery_host.target = CHIAKI_TARGET_PS5_1;
+            server.discovery_host.state = CHIAKI_DISCOVERY_HOST_STATE_UNKNOWN;
+            server.discovery_host.host_request_port = 0;
+            server.discovery_host.host_name = psn_host.GetName();
+            server.discovery_host.host_addr = QString();
+            return server;
+        }
+    }
     return {};
 }
 
@@ -2632,8 +2695,17 @@ void QmlBackend::updatePsnHostsThread()
         PsnHost psn_host(duid, name, ps5);
         if(!psn_nickname_hosts.contains(name))
             psn_nickname_hosts.insert(name, psn_host);
-	    if(!psn_hosts.contains(duid) && settings->GetNicknameRegisteredHostRegistered(name))
+        if(!psn_hosts.contains(duid) && settings->GetNicknameRegisteredHostRegistered(name))
 		    psn_hosts.insert(duid, psn_host);
+        else if(!settings->GetNicknameRegisteredHostRegistered(name))
+        {
+            // Not paired with this client yet: expose it so the user can register
+            // without a PIN over PSN.
+            if(!psn_auto_hosts.contains(duid))
+                psn_auto_hosts.insert(duid, psn_host);
+        }
+        if(settings->GetNicknameRegisteredHostRegistered(name))
+            psn_auto_hosts.remove(duid);
     }
     QByteArray duid_bytes(32, 'A');
     QString duid = QString(duid_bytes.toHex());

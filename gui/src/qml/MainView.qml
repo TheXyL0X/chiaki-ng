@@ -69,6 +69,8 @@ Item {
             parts.push(Chiaki.settings.streamerMode ? "•••" : host.address);
         if (host.registered)
             parts.push(qsTr("paired"));
+        else if (host.duid)
+            parts.push(qsTr("registration without PIN available"));
         else
             parts.push(qsTr("not paired"));
         if (host.app)
@@ -463,7 +465,7 @@ Item {
 
                     Button {
                         id: playButton
-                        text: modelData.discovered && !modelData.registered ? qsTr("Register") : qsTr("Play")
+                        text: !modelData.registered ? qsTr("Register") : qsTr("Play")
                         padding: 16
                         leftPadding: 26
                         rightPadding: 26

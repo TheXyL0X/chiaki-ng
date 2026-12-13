@@ -438,116 +438,121 @@ Cela active :
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="73" />
+        <source>registration without PIN available</source>
+        <translation>enregistrement sans PIN disponible</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainView.qml" line="75" />
         <source>not paired</source>
         <translation>non appairé</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="97" />
+        <location filename="../qml/MainView.qml" line="99" />
         <source>Quit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="97" />
+        <location filename="../qml/MainView.qml" line="99" />
         <source>Are you sure you want to quit?</source>
         <translation>Voulez-vous vraiment quitter ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="165" />
+        <location filename="../qml/MainView.qml" line="167" />
         <source>Refresh PSN</source>
         <translation>Actualiser PSN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="200" />
+        <location filename="../qml/MainView.qml" line="202" />
         <source>Add Console</source>
         <translation>Ajouter une console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="305" />
+        <location filename="../qml/MainView.qml" line="307" />
         <source>Delete Console</source>
         <translation>Supprimer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="305" />
+        <location filename="../qml/MainView.qml" line="307" />
         <source>Are you sure you want to delete this console?</source>
         <translation>Voulez-vous vraiment supprimer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="307" />
+        <location filename="../qml/MainView.qml" line="309" />
         <source>Hide Console</source>
         <translation>Masquer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="307" />
+        <location filename="../qml/MainView.qml" line="309" />
         <source>Are you sure you want to hide this console?</source>
         <translation>Voulez-vous vraiment masquer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="307" />
+        <location filename="../qml/MainView.qml" line="309" />
         <source>Note: You can unhide from the Consoles section of the Settings under Hidden Consoles</source>
         <translation>Remarque : vous pouvez réafficher depuis la section Consoles des réglages, sous Consoles masquées</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="349" />
+        <location filename="../qml/MainView.qml" line="351" />
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="396" />
+        <location filename="../qml/MainView.qml" line="398" />
         <source>Wake</source>
         <translation>Réveiller</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="419" />
+        <location filename="../qml/MainView.qml" line="421" />
         <source>PIN Code</source>
         <translation>Code PIN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="442" />
+        <location filename="../qml/MainView.qml" line="444" />
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="442" />
+        <location filename="../qml/MainView.qml" line="444" />
         <source>Hide</source>
         <translation>Masquer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="466" />
+        <location filename="../qml/MainView.qml" line="468" />
         <source>Register</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="466" />
+        <location filename="../qml/MainView.qml" line="468" />
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="498" />
+        <location filename="../qml/MainView.qml" line="500" />
         <source>No consoles yet</source>
         <translation>Aucune console pour l'instant</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="504" />
+        <location filename="../qml/MainView.qml" line="506" />
         <source>Turn on your PlayStation, or sign in to your PSN account in Settings.</source>
         <translation>Allumez votre PlayStation ou connectez-vous à votre compte PSN dans les réglages.</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="539" />
+        <location filename="../qml/MainView.qml" line="541" />
         <source>Automatic discovery</source>
         <translation>Découverte automatique</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="543" />
+        <location filename="../qml/MainView.qml" line="545" />
         <source>Auto discovery on</source>
         <translation>Découverte automatique activée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="543" />
+        <location filename="../qml/MainView.qml" line="545" />
         <source>Auto discovery off</source>
         <translation>Découverte automatique désactivée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="551" />
+        <location filename="../qml/MainView.qml" line="553" />
         <source>Enter: play  ·  △: wake  ·  □: hide  ·  Menu: settings</source>
         <translation>Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages</translation>
     </message>
@@ -560,27 +565,27 @@ Cela active :
         <translation>Ajouter une console manuellement</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="12" />
+        <location filename="../qml/ManualHostDialog.qml" line="13" />
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="32" />
+        <location filename="../qml/ManualHostDialog.qml" line="33" />
         <source>Host:</source>
         <translation>Console :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="44" />
+        <location filename="../qml/ManualHostDialog.qml" line="45" />
         <source>Registered Consoles:</source>
         <translation>Consoles enregistrées :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="57" />
+        <location filename="../qml/ManualHostDialog.qml" line="58" />
         <source>Select an Option</source>
         <translation>Sélectionner une option</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="70" />
+        <location filename="../qml/ManualHostDialog.qml" line="71" />
         <source>Register on first Connection</source>
         <translation>Enregistrer à la première connexion</translation>
     </message>
@@ -1897,79 +1902,79 @@ Cela active :
 <context>
     <name>QmlBackend</name>
     <message>
-        <location filename="../qmlbackend.cpp" line="437" />
-        <location filename="../qmlbackend.cpp" line="713" />
+        <location filename="../qmlbackend.cpp" line="438" />
+        <location filename="../qmlbackend.cpp" line="714" />
         <source>Remote Play session</source>
         <translation>Session Remote Play</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="755" />
+        <location filename="../qmlbackend.cpp" line="756" />
         <source>PS4 Console Unregistered</source>
         <translation>Console PS4 non enregistrée</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="755" />
+        <location filename="../qmlbackend.cpp" line="756" />
         <source>Can't proceed...please register your PS4 console locally</source>
         <translation>Impossible de continuer… veuillez enregistrer votre console PS4 localement</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="948" />
-        <location filename="../qmlbackend.cpp" line="1119" />
+        <location filename="../qmlbackend.cpp" line="988" />
+        <location filename="../qmlbackend.cpp" line="1159" />
         <source>Stream failed</source>
         <translation>Échec du flux</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="948" />
+        <location filename="../qmlbackend.cpp" line="988" />
         <source>Failed to start Stream Session: %1</source>
         <translation>Impossible de démarrer la session de flux : %1</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1119" />
+        <location filename="../qmlbackend.cpp" line="1159" />
         <source>Failed to initialize Stream Session: %1</source>
         <translation>Impossible d'initialiser la session de flux : %1</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1168" />
+        <location filename="../qmlbackend.cpp" line="1208" />
         <source>Chiaki Session has quit</source>
         <translation>La session Chiaki a pris fin</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1170" />
+        <location filename="../qmlbackend.cpp" line="1210" />
         <source>Reason</source>
         <translation>Raison</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1171" />
+        <location filename="../qmlbackend.cpp" line="1211" />
         <source>Session has quit</source>
         <translation>La session a pris fin</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1396" />
+        <location filename="../qmlbackend.cpp" line="1436" />
         <source>Invalid Account-ID</source>
         <translation>Account-ID invalide</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1396" />
+        <location filename="../qmlbackend.cpp" line="1436" />
         <source>The PSN Account-ID must be exactly %1 bytes encoded as base64.</source>
         <translation>L'Account-ID PSN doit faire exactement %1 octets encodés en base64.</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1484" />
+        <location filename="../qmlbackend.cpp" line="1524" />
         <source>PS4 Console Not Main</source>
         <translation>Console PS4 non principale</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1484" />
+        <location filename="../qmlbackend.cpp" line="1524" />
         <source>Can't proceed...%1 is not your main PS4 console in PSN</source>
         <translation>Impossible de continuer… %1 n'est pas votre console PS4 principale sur PSN</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1842" />
+        <location filename="../qmlbackend.cpp" line="1905" />
         <source>Wakeup failed</source>
         <translation>Échec du réveil</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1842" />
+        <location filename="../qmlbackend.cpp" line="1905" />
         <source>Failed to send Wakeup packet:
 %1</source>
         <translation>Échec de l'envoi du paquet de réveil :
@@ -2074,82 +2079,82 @@ Raison : %1</translation>
     <name>RegistDialog</name>
     <message>
         <location filename="../qml/RegistDialog.qml" line="13" />
-        <location filename="../qml/RegistDialog.qml" line="212" />
+        <location filename="../qml/RegistDialog.qml" line="213" />
         <source>Register Console</source>
         <translation>Enregistrer la console</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="14" />
+        <location filename="../qml/RegistDialog.qml" line="15" />
         <source>Register</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="47" />
+        <location filename="../qml/RegistDialog.qml" line="48" />
         <source>Host:</source>
         <translation>Console :</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="59" />
+        <location filename="../qml/RegistDialog.qml" line="60" />
         <source>PSN Online-ID:</source>
         <translation>PSN Online-ID :</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="67" />
+        <location filename="../qml/RegistDialog.qml" line="68" />
         <source>username, case-sensitive</source>
         <translation>nom d'utilisateur, sensible à la casse</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="73" />
+        <location filename="../qml/RegistDialog.qml" line="74" />
         <source>PSN Account-ID:</source>
         <translation>PSN Account-ID :</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="81" />
+        <location filename="../qml/RegistDialog.qml" line="82" />
         <source>base64</source>
         <translation>base64</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="102" />
+        <location filename="../qml/RegistDialog.qml" line="103" />
         <source>PSN Login</source>
         <translation>Connexion PSN</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="121" />
+        <location filename="../qml/RegistDialog.qml" line="122" />
         <source>Public Lookup</source>
         <translation>Recherche publique</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="135" />
+        <location filename="../qml/RegistDialog.qml" line="136" />
         <source>Remote Play PIN:</source>
         <translation>Code PIN Remote Play :</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="154" />
+        <location filename="../qml/RegistDialog.qml" line="155" />
         <source>Console Pin [Optional]</source>
         <translation>Code PIN de la console [facultatif]</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="166" />
+        <location filename="../qml/RegistDialog.qml" line="167" />
         <source>Console:</source>
         <translation>Console :</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="175" />
+        <location filename="../qml/RegistDialog.qml" line="176" />
         <source>PS4 Firmware &lt; 7.0</source>
         <translation>PS4 Firmware &amp;lt; 7.0</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="181" />
+        <location filename="../qml/RegistDialog.qml" line="182" />
         <source>PS4 Firmware &gt;= 7.0, &lt; 8.0</source>
         <translation>PS4 Firmware &amp;gt;= 7.0, &amp;lt; 8.0</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="187" />
+        <location filename="../qml/RegistDialog.qml" line="188" />
         <source>PS4 Firmware &gt;= 8.0</source>
         <translation>PS4 Firmware &amp;gt;= 8.0</translation>
     </message>
     <message>
-        <location filename="../qml/RegistDialog.qml" line="195" />
+        <location filename="../qml/RegistDialog.qml" line="196" />
         <source>PS5</source>
         <translation>PS5</translation>
     </message>

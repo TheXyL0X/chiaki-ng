@@ -9,6 +9,7 @@ import "controls" as C
 
 DialogView {
     title: qsTr("Add Manual Console")
+    buttonInToolbar: false
     buttonText: qsTr("Add")
     buttonEnabled: hostField.text.trim() && (consoleCombo.model[consoleCombo.currentIndex].index != -1)
     onAccepted: {

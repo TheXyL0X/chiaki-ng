@@ -336,6 +336,12 @@ private:
     QString wakeup_nickname = "";
     bool wakeup_start = false;
     QMap<QString, PsnHost> psn_hosts = {};
+    // PS5 consoles visible in the PSN device list but not paired with this device yet.
+    // They can be registered without a PIN thanks to PSN auto registration.
+    QMap<QString, PsnHost> psn_auto_hosts = {};
+    // Ordered, de-duplicated view used by both hosts() and displayServerAt() so the
+    // list indices stay in sync.
+    QList<PsnHost> visiblePsnAutoHosts() const;
     QMap<QString, PsnHost> psn_nickname_hosts = {};
 #ifdef CHIAKI_HAVE_WEBENGINE
     SecUaRequestInterceptor * request_interceptor = {};

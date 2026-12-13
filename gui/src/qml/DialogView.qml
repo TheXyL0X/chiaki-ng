@@ -9,7 +9,11 @@ Item {
     property alias title: titleLabel.text
     property alias buttonText: okButton.text
     property alias buttonEnabled: okButton.enabled
-    property alias buttonVisible: okButton.visible
+    // When false, the OK button is not shown in the top bar but in a footer bar
+    // below the form (nicer on wide screens).
+    property bool buttonInToolbar: true
+    property bool innerButtonVisible: true
+    property alias buttonVisible: innerButtonVisible
     property Item restoreFocusItem
     default property Item mainItem: null
 
@@ -87,6 +91,7 @@ Item {
                 padding: 30
                 font.pixelSize: 25
                 focusPolicy: Qt.NoFocus
+                visible: dialog.buttonInToolbar && dialog.innerButtonVisible
                 Material.roundedScale: Material.SmallScale
                 onClicked: dialog.accepted()
                 icon.source: "qrc:/icons/options.svg";
@@ -125,7 +130,48 @@ Item {
             top: toolBar.bottom
             left: parent.left
             right: parent.right
+            bottom: footerBar.visible ? footerBar.top : parent.bottom
+        }
+    }
+
+    // Footer action bar, used when the OK button is not in the top bar.
+    ToolBar {
+        id: footerBar
+        visible: !dialog.buttonInToolbar && dialog.innerButtonVisible
+        height: 90
+        anchors {
+            left: parent.left
+            right: parent.right
             bottom: parent.bottom
+        }
+        background: Rectangle { color: "#0D1219"; Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: "#1C2530" } }
+
+        RowLayout {
+            anchors { fill: parent; leftMargin: 28; rightMargin: 28 }
+            Item { Layout.fillWidth: true }
+            Button {
+                id: footerButton
+                Layout.preferredHeight: 52
+                Layout.preferredWidth: 220
+                focusPolicy: Qt.NoFocus
+                enabled: okButton.enabled
+                text: okButton.text
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                onClicked: dialog.accepted()
+                contentItem: Text {
+                    text: footerButton.text
+                    color: "#FFFFFF"
+                    font: footerButton.font
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                background: Rectangle {
+                    radius: 10
+                    color: footerButton.enabled ? (footerButton.hovered ? "#3E8BFF" : "#2F7BFF") : "#232B36"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+            }
         }
     }
 }
