@@ -5,8 +5,7 @@ import QtQuick.Controls.Material
 
 import org.streetpea.chiaking
 
-Pane {
-    padding: 0
+Item {
     id: consolePane
     StackView.onActivated: {
         forceActiveFocus(Qt.TabFocusReason);
@@ -24,20 +23,71 @@ Pane {
             }
         }
     }
+
+    // ---------------------------------------------------------------- helpers
+    function isOnline(host) {
+        if (!host)
+            return false;
+        if (host.duid)
+            return true;
+        return host.discovered && host.state !== "standby";
+    }
+
+    function isStandby(host) {
+        return host && host.discovered && host.state === "standby";
+    }
+
+    function statusColor(host) {
+        if (isOnline(host))
+            return Theme.success;
+        if (isStandby(host))
+            return Theme.warning;
+        return Theme.textFaint;
+    }
+
+    function statusText(host) {
+        if (!host)
+            return "";
+        if (host.duid)
+            return qsTr("DISTANT");
+        if (isStandby(host))
+            return qsTr("VEILLE");
+        if (isOnline(host))
+            return qsTr("EN LIGNE");
+        return qsTr("HORS LIGNE");
+    }
+
+    function subtitle(host) {
+        if (!host)
+            return "";
+        let parts = [];
+        if (host.ps5)
+            parts.push("PlayStation 5");
+        else
+            parts.push("PlayStation 4");
+        if (host.address)
+            parts.push(Chiaki.settings.streamerMode ? "•••" : host.address);
+        if (host.registered)
+            parts.push(qsTr("appairée"));
+        else
+            parts.push(qsTr("non appairée"));
+        if (host.app)
+            parts.push(host.app);
+        return parts.join("  ·  ");
+    }
+
     Keys.onUpPressed: {
-        if(hostsView.currentItem && hostsView.currentItem.visible)
-        {
+        if (hostsView.currentItem && hostsView.currentItem.visible) {
             hostsView.decrementCurrentIndex()
-            while(!hostsView.currentItem.visible)
+            while (!hostsView.currentItem.visible)
                 hostsView.decrementCurrentIndex()
         }
     }
     Keys.onDownPressed: {
-        if(hostsView.currentItem && hostsView.currentItem.visible)
-        {
+        if (hostsView.currentItem && hostsView.currentItem.visible) {
             hostsView.incrementCurrentIndex()
-            while(!hostsView.currentItem.visible)
-                 hostsView.incrementCurrentIndex()
+            while (!hostsView.currentItem.visible)
+                hostsView.incrementCurrentIndex()
         }
     }
     Keys.onMenuPressed: settingsButton.clicked()
@@ -68,370 +118,440 @@ Pane {
         }
     }
 
-    ToolBar {
-        id: toolBar
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
+    // ---------------------------------------------------------------- fond
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.bg
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#0C1421" }
+            GradientStop { position: 0.45; color: Theme.bg }
         }
-        height: 80
+    }
+
+    // ---------------------------------------------------------------- en-tete
+    Item {
+        id: header
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        height: 84
 
         RowLayout {
-            anchors {
-                fill: parent
-                leftMargin: 10
-                rightMargin: 10
-            }
+            anchors { fill: parent; leftMargin: 28; rightMargin: 20 }
+            spacing: 12
 
-            Button {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 100
-                flat: true
-                text: "×"
-                font.pixelSize: 60
-                focusPolicy: Qt.NoFocus
-                onClicked: Qt.quit()
-                Material.roundedScale: Material.SmallScale
+            ColumnLayout {
+                spacing: 0
+                Label {
+                    text: "Replay"
+                    color: Theme.text
+                    font.pixelSize: Theme.h1
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: -0.4
+                }
+                Label {
+                    text: Qt.application.name + "  ·  " + Qt.application.version
+                    color: Theme.textFaint
+                    font.pixelSize: Theme.tiny
+                }
             }
 
             Item { Layout.fillWidth: true }
 
             Button {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 350
+                id: psnButton
+                text: qsTr("Actualiser PSN")
                 flat: true
-                text: "Create Steam Shortcut"
+                visible: Chiaki.settings.psnAuthToken
                 focusPolicy: Qt.NoFocus
-                onClicked: root.showSteamShortcutDialog(false)
-                Material.roundedScale: Material.SmallScale
-                visible: typeof Chiaki.createSteamShortcut === "function"
-                Image {
-                    anchors {
-                        right: parent.right
-                        verticalCenter: parent.verticalCenter
-                        leftMargin: 12
+                leftPadding: 14
+                rightPadding: 18
+                topPadding: 10
+                bottomPadding: 10
+                font.pixelSize: Theme.body
+                onClicked: Chiaki.refreshPsnToken()
+                contentItem: RowLayout {
+                    spacing: 8
+                    Image {
+                        source: "qrc:/icons/r1.svg"
+                        sourceSize: Qt.size(18, 18)
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
                     }
-                    width: 28
-                    height: 28
-                    sourceSize: Qt.size(width, height)
-                    source: "qrc:/icons/l3.svg"
+                    Text {
+                        text: psnButton.text
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.body
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: psnButton.hovered ? Theme.surfaceHover : "transparent"
+                    border.width: 1
+                    border.color: psnButton.hovered ? Theme.borderStrong : Theme.border
                 }
             }
 
             Button {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 400
-                flat: true
-                text: "Refresh PSN Hosts"
-                icon.source: "qrc:/icons/r1.svg"
-                focusPolicy: Qt.NoFocus
-                onClicked: Chiaki.refreshPsnToken();
-                Material.roundedScale: Material.SmallScale
-                visible: Chiaki.settings.psnAuthToken
-            }
-
-            Button {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 400
+                id: addHostButton
+                text: qsTr("Ajouter une console")
                 flat: true
                 focusPolicy: Qt.NoFocus
-                Material.roundedScale: Material.SmallScale
-                visible: !Chiaki.settings.psnAuthToken
-            }
-
-            Button {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 300
-                flat: true
-                text: "Add Manual Host"
-                focusPolicy: Qt.NoFocus
+                leftPadding: 14
+                rightPadding: 18
+                topPadding: 10
+                bottomPadding: 10
                 onClicked: root.showManualHostDialog()
-                Material.roundedScale: Material.SmallScale
-                Image {
-                    anchors {
-                        left: parent.left
-                        verticalCenter: parent.verticalCenter
-                        leftMargin: 12
+                contentItem: RowLayout {
+                    spacing: 8
+                    Image {
+                        source: "qrc:/icons/add-24px.svg"
+                        sourceSize: Qt.size(18, 18)
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
                     }
-                    width: 28
-                    height: 28
-                    sourceSize: Qt.size(width, height)
-                    source: "qrc:/icons/r3.svg"
+                    Text {
+                        text: addHostButton.text
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.body
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: addHostButton.hovered ? Theme.surfaceHover : "transparent"
+                    border.width: 1
+                    border.color: addHostButton.hovered ? Theme.borderStrong : Theme.border
                 }
             }
 
             Button {
                 id: settingsButton
-                Layout.fillHeight: true
-                Layout.preferredWidth: 100
                 flat: true
-                icon.source: "qrc:/icons/settings-20px.svg";
-                icon.width: 50
-                icon.height: 50
                 focusPolicy: Qt.NoFocus
+                implicitWidth: 44
+                implicitHeight: 40
                 onClicked: root.showSettingsDialog()
-                Material.roundedScale: Material.SmallScale
+                icon.source: "qrc:/icons/settings-20px.svg"
+                icon.width: 22
+                icon.height: 22
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: settingsButton.hovered ? Theme.surfaceHover : "transparent"
+                    border.width: 1
+                    border.color: settingsButton.hovered ? Theme.borderStrong : Theme.border
+                }
             }
         }
     }
 
+    // ---------------------------------------------------------------- liste
     ListView {
         id: hostsView
         keyNavigationWraps: true
         anchors {
-            top: toolBar.bottom
+            top: header.bottom
             left: parent.left
             right: parent.right
-            bottom: parent.bottom
-            bottomMargin: 50
+            bottom: footer.top
+            leftMargin: 28
+            rightMargin: 28
         }
+        spacing: 10
         clip: true
         model: Chiaki.hosts
         onCountChanged: {
-            if(!hostsView.currentItem)
+            if (!hostsView.currentItem)
                 hostsView.incrementCurrentIndex();
-            if(!hostsView.currentItem)
+            if (!hostsView.currentItem)
                 return;
-            if(!hostsView.currentItem.visible)
-            {
-                for(var i = 0; i < hostsView.count; i++)
-                {
+            if (!hostsView.currentItem.visible) {
+                for (var i = 0; i < hostsView.count; i++) {
                     hostsView.incrementCurrentIndex()
-                    if(hostsView.currentItem.visible)
-                    {
+                    if (hostsView.currentItem.visible) {
                         break;
                     }
                 }
             }
         }
+
         delegate: ItemDelegate {
-            visible: modelData.display
             id: delegate
-            width: parent ? parent.width : 0
-            height: modelData.display ? 180 : 0
+            visible: modelData.display
+            width: hostsView.width
+            height: modelData.display ? 104 : 0
             highlighted: ListView.isCurrentItem
+            padding: 0
+            focusPolicy: Qt.NoFocus
             onClicked: connectToHost()
 
             function connectToHost() {
-                if(modelData.discovered)
+                if (modelData.discovered)
                     Chiaki.connectToHost(index, modelData.name);
                 else
                     Chiaki.connectToHost(index);
             }
 
             function wakeUpHost() {
-                if(!modelData.discovered && !modelData.duid)
+                if (!modelData.discovered && !modelData.duid)
                     Chiaki.wakeUpHost(index);
             }
 
             function deleteHost() {
                 if (modelData.manual)
-                    root.showConfirmDialog(qsTr("Delete Console"), qsTr("Are you sure you want to delete this console?"), () => {Chiaki.deleteHost(index)});
-                        
+                    root.showConfirmDialog(qsTr("Delete Console"), qsTr("Are you sure you want to delete this console?"), () => { Chiaki.deleteHost(index) });
                 else if (modelData.discovered && !modelData.registered)
                     root.showConfirmDialog(qsTr("Hide Console"), qsTr("Are you sure you want to hide this console?") + "\n\n" + qsTr("Note: You can unhide from the Consoles section of the Settings under Hidden Consoles"), () => Chiaki.hideHost(modelData.mac, modelData.name));
-
             }
 
             function setConsolePin() {
                 root.showConsolePinDialog(index);
             }
 
-            RowLayout {
-                anchors {
-                    fill: parent
-                    leftMargin: 30
-                    rightMargin: 10
-                    topMargin: 10
-                    bottomMargin: 10
-                }
-                spacing: 50
+            background: Rectangle {
+                radius: Theme.radius
+                color: delegate.highlighted
+                       ? Theme.surfaceActive
+                       : (delegate.hovered ? Theme.surfaceHover : Theme.surface)
+                border.width: 1
+                border.color: delegate.highlighted ? Theme.accent : Theme.border
 
+                Behavior on color { ColorAnimation { duration: 120 } }
+            }
+
+            contentItem: RowLayout {
+                spacing: 18
+                anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
+
+                // console
                 Image {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: 150
+                    Layout.preferredWidth: 76
+                    Layout.preferredHeight: 76
+                    Layout.alignment: Qt.AlignVCenter
                     fillMode: Image.PreserveAspectFit
-                    source: "image://svg/console-ps" + (modelData.ps5 ? "5" : "4") + (modelData.state == "standby" ? "#light_standby" : "#light_on")
                     sourceSize: Qt.size(width, height)
+                    source: "image://svg/console-ps" + (modelData.ps5 ? "5" : "4")
+                            + (modelData.state == "standby" ? "#light_standby" : "#light_on")
                 }
 
-                Label {
-                    Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-                    text: {
-                        let t = "";
-                        if (modelData.name)
-                            t += modelData.name + "\n";
-                        if (modelData.address)
-                            t += qsTr("Address: %1").arg(Chiaki.settings.streamerMode ? "hidden" : modelData.address);
-                        if (modelData.mac)
-                            t += "\n" + qsTr("ID: %1 (%2)").arg(Chiaki.settings.streamerMode ? "hidden" : modelData.mac).arg(modelData.registered ? qsTr("registered") : qsTr("unregistered"));
-                        if (modelData.duid)
-                        {
-                            if(modelData.discovered)
-                                t += "\n" + qsTr("Automatic Registration Available");
-                            else
-                                t += "\n" + qsTr("Remote Connection via PSN");
-                        } 
-                        else
-                        {
-                            t += "\n";
-                            if(modelData.discovered)
-                            {
-                                if(modelData.manual)
-                                    t += qsTr("discovered + manual")
-                                else
-                                    t += qsTr("discovered");
-                            }
-                            else
-                                t += qsTr("manual");
-                        }
-                        return t;
-                    }
-                }
-
-                Label {
-                    Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-                    text: {
-                        let t = "";
-                        if(modelData.duid)
-                            return t;
-                        t += qsTr("State: %1").arg(modelData.state);
-                        if(!modelData.discovered)
-                            return t;
-                        if (modelData.app)
-                            t += "\n" + qsTr("App: %1").arg(modelData.app);
-                        if (modelData.titleId)
-                            t += "\n" + qsTr("Title ID: %1").arg(modelData.titleId);
-                        return t;
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
+                // nom + sous-titre
                 ColumnLayout {
-                    Layout.fillHeight: true
-                    spacing: 0
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 4
 
-                    Button {
-                        Layout.alignment: Qt.AlignCenter
-                        text: modelData.manual ? qsTr("Delete") : qsTr("Hide")
-                        flat: true
-                        padding: 20
-                        leftPadding: delegate.highlighted ? 50 : undefined
-                        focusPolicy: Qt.NoFocus
-                        visible: modelData.manual || (modelData.discovered && !modelData.registered)
-                        onClicked: delegate.deleteHost()
-                        Material.roundedScale: Material.SmallScale
+                    RowLayout {
+                        spacing: 10
+                        Label {
+                            text: modelData.name ? modelData.name : qsTr("PlayStation")
+                            color: Theme.text
+                            font.pixelSize: Theme.h2
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
 
-                        Image {
-                            anchors {
-                                left: parent.left
-                                verticalCenter: parent.verticalCenter
-                                leftMargin: 12
+                        Rectangle {
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 999
+                            color: Theme.surfaceActive
+                            implicitHeight: 22
+                            implicitWidth: badgeRow.implicitWidth + 20
+                            RowLayout {
+                                id: badgeRow
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Rectangle {
+                                    width: 7; height: 7; radius: 4
+                                    color: consolePane.statusColor(modelData)
+                                }
+                                Label {
+                                    text: consolePane.statusText(modelData)
+                                    color: Theme.textMuted
+                                    font.pixelSize: Theme.tiny
+                                    font.letterSpacing: 0.6
+                                }
                             }
-                            width: 28
-                            height: 28
-                            sourceSize: Qt.size(width, height)
-                            source: root.controllerButton("box")
-                            visible: delegate.highlighted
                         }
                     }
 
+                    Label {
+                        text: consolePane.subtitle(modelData)
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.small
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+
+                // actions
+                RowLayout {
+                    spacing: 8
+                    Layout.alignment: Qt.AlignVCenter
+
                     Button {
-                        Layout.alignment: Qt.AlignCenter
-                        text: qsTr("Wake Up")
+                        text: qsTr("Réveiller")
                         flat: true
-                        padding: 20
-                        leftPadding: delegate.highlighted ? 50 : undefined
+                        padding: 14
+                        font.pixelSize: Theme.small
                         visible: modelData.registered && !modelData.duid && !modelData.discovered
                         focusPolicy: Qt.NoFocus
                         onClicked: delegate.wakeUpHost()
-                        Material.roundedScale: Material.SmallScale
-
-                        Image {
-                            anchors {
-                                left: parent.left
-                                verticalCenter: parent.verticalCenter
-                                leftMargin: 12
-                            }
-                            width: 28
-                            height: 28
-                            sourceSize: Qt.size(width, height)
-                            source: root.controllerButton("pyramid")
-                            visible: delegate.highlighted
+                        contentItem: Text {
+                            text: parent.text
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.small
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        background: Rectangle {
+                            radius: Theme.radiusSmall
+                            color: parent.hovered ? Theme.surfaceHover : "transparent"
+                            border.width: 1
+                            border.color: parent.hovered ? Theme.borderStrong : Theme.border
                         }
                     }
 
                     Button {
-                        Layout.alignment: Qt.AlignCenter
-                        text: qsTr("Update Console Pin")
+                        text: qsTr("Code PIN")
                         flat: true
-                        padding: 20
-                        leftPadding: delegate.highlighted ? 50 : undefined
+                        padding: 14
+                        font.pixelSize: Theme.small
                         visible: modelData.registered
                         focusPolicy: Qt.NoFocus
                         onClicked: delegate.setConsolePin()
-                        Material.roundedScale: Material.SmallScale
-
-                        Image {
-                            anchors {
-                                left: parent.left
-                                verticalCenter: parent.verticalCenter
-                                leftMargin: 12
-                            }
-                            width: 28
-                            height: 28
-                            sourceSize: Qt.size(width, height)
-                            source: "qrc:/icons/l1.svg"
-                            visible: delegate.highlighted
+                        contentItem: Text {
+                            text: parent.text
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.small
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        background: Rectangle {
+                            radius: Theme.radiusSmall
+                            color: parent.hovered ? Theme.surfaceHover : "transparent"
+                            border.width: 1
+                            border.color: parent.hovered ? Theme.borderStrong : Theme.border
                         }
                     }
-                } 
-            } 
-        }
-    }     
 
-    RoundButton {
-        anchors {
-            left: parent.left
-            bottom: parent.bottom
-            margins: 20
+                    Button {
+                        text: modelData.manual ? qsTr("Supprimer") : qsTr("Masquer")
+                        flat: true
+                        padding: 14
+                        font.pixelSize: Theme.small
+                        visible: modelData.manual || (modelData.discovered && !modelData.registered)
+                        focusPolicy: Qt.NoFocus
+                        onClicked: delegate.deleteHost()
+                        contentItem: Text {
+                            text: parent.text
+                            color: Theme.danger
+                            font.pixelSize: Theme.small
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        background: Rectangle {
+                            radius: Theme.radiusSmall
+                            color: parent.hovered ? "#2A1416" : "transparent"
+                            border.width: 1
+                            border.color: parent.hovered ? Theme.danger : Theme.border
+                        }
+                    }
+
+                    Button {
+                        id: playButton
+                        text: modelData.discovered && !modelData.registered ? qsTr("Enregistrer") : qsTr("Jouer")
+                        padding: 16
+                        leftPadding: 26
+                        rightPadding: 26
+                        focusPolicy: Qt.NoFocus
+                        onClicked: delegate.connectToHost()
+                        contentItem: Text {
+                            text: playButton.text
+                            color: "#FFFFFF"
+                            font.pixelSize: Theme.body
+                            font.weight: Font.DemiBold
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        background: Rectangle {
+                            radius: Theme.radiusSmall
+                            color: playButton.pressed ? Theme.accentPress
+                                   : (playButton.hovered ? Theme.accentHover : Theme.accent)
+                            Behavior on color { ColorAnimation { duration: 100 } }
+                        }
+                    }
+                }
+            }
         }
-        icon.source: "qrc:/icons/discover-" + (checked ? "" : "off-") + "24px.svg"
-        icon.width: 50
-        icon.height: 50
-        padding: 20
-        focusPolicy: Qt.NoFocus
-        checkable: true
-        checked: Chiaki.discoveryEnabled
-        onToggled: Chiaki.discoveryEnabled = !Chiaki.discoveryEnabled
-        Material.background: Material.accent
     }
 
-    Label {
-        anchors {
-            right: parent.right
-            bottom: parent.bottom
-            margins: 20
-        }
-        text: Qt.application.version
-    }
-
-    Image {
-        id: logoImage
+    // ---------------------------------------------------------------- vide
+    ColumnLayout {
         anchors.centerIn: parent
-        source: "qrc:/icons/chiaking-logo-white.svg"
-        sourceSize: Qt.size(Math.min(parent.width, parent.height) / 2, Math.min(parent.width, parent.height) / 2)
+        spacing: 8
+        visible: hostsView.count === 0
+        Label {
+            text: qsTr("Aucune console")
+            color: Theme.textMuted
+            font.pixelSize: Theme.h2
+            Layout.alignment: Qt.AlignHCenter
+        }
+        Label {
+            text: qsTr("Allume ta PlayStation, ou connecte ton compte PSN dans les réglages.")
+            color: Theme.textFaint
+            font.pixelSize: Theme.small
+            Layout.alignment: Qt.AlignHCenter
+        }
+    }
 
-        PropertyAnimation {
-            target: logoImage
-            property: "opacity"
-            from: 0.05
-            to: 0.20
-            duration: 1000
-            easing.type: Easing.OutCubic
-            running: true
+    // ---------------------------------------------------------------- pied
+    Item {
+        id: footer
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 64
+
+        RowLayout {
+            anchors { fill: parent; leftMargin: 28; rightMargin: 28 }
+            spacing: 10
+
+            RoundButton {
+                flat: true
+                checkable: true
+                checked: Chiaki.discoveryEnabled
+                onToggled: Chiaki.discoveryEnabled = !Chiaki.discoveryEnabled
+                focusPolicy: Qt.NoFocus
+                implicitWidth: 40
+                implicitHeight: 40
+                icon.source: "qrc:/icons/discover-" + (checked ? "" : "off-") + "24px.svg"
+                icon.width: 20
+                icon.height: 20
+                background: Rectangle {
+                    radius: 999
+                    color: parent.checked ? Theme.accentSoft : Theme.surface
+                    border.width: 1
+                    border.color: parent.checked ? Theme.accent : Theme.border
+                }
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Détection automatique")
+            }
+
+            Label {
+                text: Chiaki.discoveryEnabled ? qsTr("Détection active") : qsTr("Détection désactivée")
+                color: Theme.textFaint
+                font.pixelSize: Theme.tiny
+            }
+
+            Item { Layout.fillWidth: true }
+
+            Label {
+                text: qsTr("Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages")
+                color: Theme.textFaint
+                font.pixelSize: Theme.tiny
+            }
         }
     }
 }
