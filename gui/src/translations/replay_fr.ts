@@ -3570,6 +3570,16 @@ Please use Steam to map controller or disable Steam Input for the controller bef
         <translation>Cette manette est gérée par Steam.
 Veuillez utiliser Steam pour mapper la manette ou désactiver Steam Input pour cette manette avant de la mapper ici.</translation>
     </message>
+    <message>
+        <location filename="../qml/SettingsDialog.qml" line="2628" />
+        <source>DualSense layout</source>
+        <translation>Disposition de la DualSense</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsDialog.qml" line="2644" />
+        <source>Hover a control to locate it on the controller</source>
+        <translation>Survolez une action pour la repérer sur la manette</translation>
+    </message>
 </context>
 <context>
     <name>StatsOverlayWidget</name>

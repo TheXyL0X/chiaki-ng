@@ -2195,13 +2195,16 @@ DialogView {
             Item {
                 // Keys
                 id: controllerMapping
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 10
                 Flickable {
                     id: keysFlick
-                    anchors {
-                        fill: parent
-                        topMargin: 20
-                        bottomMargin: 20
-                    }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.topMargin: 20
+                    Layout.bottomMargin: 20
+                    Layout.leftMargin: 20
                     clip: true
                     contentWidth: Math.max(width, keysGrid.width)
                     contentHeight: keysGrid.height
@@ -2432,20 +2435,30 @@ DialogView {
                                 spacing: 20
 
                                 Label {
-                                    Layout.preferredWidth: 200
+                                    Layout.preferredWidth: 250
                                     horizontalAlignment: Text.AlignRight
+                                    elide: Text.ElideRight
                                     text: modelData.buttonName
                                 }
 
                                 Button {
                                     property bool firstInFocusChain: false
                                     property bool lastInFocusChain: index == (chiakiKeys.count - 1)
-                                    Layout.preferredWidth: 170
+                                    Layout.preferredWidth: 150
                                     Layout.preferredHeight: 52
                                     text: modelData.keyName
                                     Material.roundedScale: Material.SmallScale
                                     Material.background: visualFocus ? Material.accent : undefined
-                                    onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
+                                    onActiveFocusChanged: {
+                                        if (activeFocus) {
+                                            keysFlick.ensureItemVisible(this);
+                                            padPreview.highlightButton = modelData.buttonValue;
+                                        }
+                                    }
+                                    onHoveredChanged: {
+                                        if (hovered)
+                                            padPreview.highlightButton = modelData.buttonValue;
+                                    }
                                     Component.onDestruction: {
                                         if (visualFocus) {
                                             let item = nextItemInFocusChain();
@@ -2534,6 +2547,173 @@ DialogView {
                             }
                         }
                     }
+                }
+
+                // Visual reference: a DualSense diagram that highlights the control being edited
+                Item {
+                    id: padPreview
+                    Layout.preferredWidth: Math.min(430, dialog.width * 0.26)
+                    Layout.fillHeight: true
+                    Layout.topMargin: 30
+                    Layout.bottomMargin: 20
+                    Layout.rightMargin: 20
+
+                    property int highlightButton: 1
+                    property real scaleX: padImage.width / 640
+                    property real scaleY: padImage.height / 400
+
+                    // Values come from lib/include/chiaki/controller.h (ChiakiControllerButton /
+                    // ChiakiControllerAnalogButton) and ControllerButtonExt in
+                    // gui/include/streamsession.h (analog stick directions).
+                    readonly property var specs: ({
+                        1:        { kind: "circle", x: 499, y: 151, r: 22 },
+                        2:        { kind: "circle", x: 527, y: 123, r: 22 },
+                        4:        { kind: "circle", x: 471, y: 123, r: 22 },
+                        8:        { kind: "circle", x: 499, y:  95, r: 22 },
+                        16:       { kind: "circle", x: 124, y: 123, r: 18 },
+                        32:       { kind: "circle", x: 162, y: 123, r: 18 },
+                        64:       { kind: "circle", x: 150, y:  99, r: 18 },
+                        128:      { kind: "circle", x: 150, y: 147, r: 18 },
+                        256:      { kind: "rect", x: 100, y: 40, w: 136, h: 34, radius: 17 },
+                        512:      { kind: "rect", x: 404, y: 40, w: 136, h: 34, radius: 17 },
+                        65536:    { kind: "rect", x: 116, y: 20, w: 104, h: 34, radius: 16 },
+                        131072:   { kind: "rect", x: 420, y: 20, w: 104, h: 34, radius: 16 },
+                        1024:     { kind: "circle", x: 203, y: 196, r: 34 },
+                        2048:     { kind: "circle", x: 449, y: 196, r: 34 },
+                        4096:     { kind: "rect", x: 377, y: 184, w: 22, h: 13, radius: 6 },
+                        8192:     { kind: "rect", x: 241, y: 184, w: 22, h: 13, radius: 6 },
+                        16384:    { kind: "rect", x: 252, y: 80, w: 136, h: 74, radius: 10 },
+                        32768:    { kind: "circle", x: 320, y: 196, r: 15 },
+                        262144:   { kind: "stick", x: 203, y: 196, dir: "right" },
+                        524288:   { kind: "stick", x: 203, y: 196, dir: "left" },
+                        1048576:  { kind: "stick", x: 203, y: 196, dir: "up" },
+                        2097152:  { kind: "stick", x: 203, y: 196, dir: "down" },
+                        4194304:  { kind: "stick", x: 449, y: 196, dir: "right" },
+                        8388608:  { kind: "stick", x: 449, y: 196, dir: "left" },
+                        16777216: { kind: "stick", x: 449, y: 196, dir: "up" },
+                        33554432: { kind: "stick", x: 449, y: 196, dir: "down" }
+                    })
+
+                    property var highlightedSpec: specs[highlightButton] ? specs[highlightButton] : null
+                    property var highlightedEntry: {
+                        const list = Chiaki.settings.controllerMapping;
+                        for (let i = 0; i < list.length; i++) {
+                            if (list[i].buttonValue === highlightButton)
+                                return list[i];
+                        }
+                        return null;
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "#10161F"
+                        border.color: "#26313F"
+                        border.width: 1
+                        radius: 12
+                    }
+
+                    Label {
+                        anchors {
+                            top: parent.top
+                            topMargin: 16
+                            left: parent.left
+                            right: parent.right
+                            leftMargin: 18
+                            rightMargin: 18
+                        }
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        text: qsTr("DualSense layout")
+                    }
+
+                    Label {
+                        anchors {
+                            top: parent.top
+                            topMargin: 42
+                            left: parent.left
+                            right: parent.right
+                            leftMargin: 18
+                            rightMargin: 18
+                        }
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 13
+                        color: "#9FB0C6"
+                        text: qsTr("Hover a control to locate it on the controller")
+                    }
+
+                    Image {
+                        id: padImage
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: 12
+                        width: Math.min(parent.width - 30, (parent.height - 150) * 1.6)
+                        height: width / 1.6
+                        source: "qrc:/icons/controller-dualsense.svg"
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+
+                    Item {
+                        anchors.fill: padImage
+
+                        Repeater {
+                            model: padPreview.highlightedSpec ? [padPreview.highlightedSpec] : []
+
+                            Item {
+                                Rectangle {
+                                    visible: modelData.kind === "circle" || modelData.kind === "stick"
+                                    x: (modelData.x - modelData.r) * padPreview.scaleX
+                                    y: (modelData.y - modelData.r) * padPreview.scaleY
+                                    width: modelData.r * 2 * padPreview.scaleX
+                                    height: modelData.r * 2 * padPreview.scaleY
+                                    radius: width / 2
+                                    color: "#334E9BFF"
+                                    border.color: "#5BA6FF"
+                                    border.width: 3
+                                }
+
+                                Rectangle {
+                                    visible: modelData.kind === "rect"
+                                    x: modelData.x * padPreview.scaleX
+                                    y: modelData.y * padPreview.scaleY
+                                    width: modelData.w * padPreview.scaleX
+                                    height: modelData.h * padPreview.scaleY
+                                    radius: modelData.radius * padPreview.scaleX
+                                    color: "#334E9BFF"
+                                    border.color: "#5BA6FF"
+                                    border.width: 3
+                                }
+
+                                // Direction hint for analog stick mappings
+                                Text {
+                                    visible: modelData.kind === "stick"
+                                    text: modelData.dir === "up" ? "▲"
+                                        : modelData.dir === "down" ? "▼"
+                                        : modelData.dir === "left" ? "◀" : "▶"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: Math.max(12, 20 * padPreview.scaleX)
+                                    x: (modelData.x + (modelData.dir === "left" ? -38 : modelData.dir === "right" ? 38 : 0)) * padPreview.scaleX - width / 2
+                                    y: (modelData.y + (modelData.dir === "up" ? -38 : modelData.dir === "down" ? 38 : 0)) * padPreview.scaleY - height / 2
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        anchors {
+                            horizontalCenter: parent.horizontalCenter
+                            bottom: parent.bottom
+                        }
+                        font.pixelSize: 16
+                        font.bold: true
+                        text: padPreview.highlightedEntry
+                            ? padPreview.highlightedEntry.buttonName + "  —  " + padPreview.highlightedEntry.keyName
+                            : ""
+                    }
+                }
                 }
             }
 
