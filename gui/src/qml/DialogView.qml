@@ -12,8 +12,7 @@ Item {
     // When false, the OK button is not shown in the top bar but in a footer bar
     // below the form (nicer on wide screens).
     property bool buttonInToolbar: true
-    property bool innerButtonVisible: true
-    property alias buttonVisible: innerButtonVisible
+    property bool buttonVisible: true
     property Item restoreFocusItem
     default property Item mainItem: null
 
@@ -91,7 +90,7 @@ Item {
                 padding: 30
                 font.pixelSize: 25
                 focusPolicy: Qt.NoFocus
-                visible: dialog.buttonInToolbar && dialog.innerButtonVisible
+                visible: dialog.buttonInToolbar && dialog.buttonVisible
                 Material.roundedScale: Material.SmallScale
                 onClicked: dialog.accepted()
                 icon.source: "qrc:/icons/options.svg";
@@ -137,7 +136,7 @@ Item {
     // Footer action bar, used when the OK button is not in the top bar.
     ToolBar {
         id: footerBar
-        visible: !dialog.buttonInToolbar && dialog.innerButtonVisible
+        visible: !dialog.buttonInToolbar && dialog.buttonVisible
         height: 90
         anchors {
             left: parent.left
