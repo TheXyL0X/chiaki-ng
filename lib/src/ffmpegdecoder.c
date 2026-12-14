@@ -4,6 +4,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavutil/pixdesc.h>
 #include <math.h>
+#include <stdlib.h>
 
 static enum AVCodecID chiaki_codec_av_codec_id(ChiakiCodec codec)
 {
@@ -105,6 +106,30 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_ffmpeg_decoder_init(ChiakiFfmpegDecoder *de
 	decoder->codec_context->framerate = decoder->synthetic_framerate;
 	decoder->codec_context->pkt_timebase = decoder->synthetic_time_base;
 	decoder->codec_context->time_base = decoder->synthetic_time_base;
+
+	// Remote Play is a live stream, not a file: every frame FFmpeg keeps in flight
+	// is added straight to the input-to-display latency.
+	//
+	// - thread_count = 1 disables frame threading. With the default "auto" value
+	//   FFmpeg spawns one decoder thread per core and each frame is only emitted
+	//   once the following ones have been fed to the other threads, which can hold
+	//   a frame back for several frame periods before we ever see it. Decoding is
+	//   done by the GPU with the hardware backends, so the extra threads buy
+	//   nothing here anyway.
+	// - AV_CODEC_FLAG_LOW_DELAY tells the decoder the stream is consumed in
+	//   display order as soon as possible, avoiding the usual reordering delay
+	//   used for file playback.
+	// CHIAKI_DECODER_THREADS can override the thread count for A/B comparisons.
+	decoder->codec_context->thread_count = 1;
+	decoder->codec_context->flags |= AV_CODEC_FLAG_LOW_DELAY;
+	const char *threads_env = getenv("CHIAKI_DECODER_THREADS");
+	if(threads_env && threads_env[0])
+	{
+		int threads = atoi(threads_env);
+		if(threads >= 0 && threads <= 32)
+			decoder->codec_context->thread_count = threads;
+	}
+	CHIAKI_LOGI(log, "Decoder low-latency mode: thread_count=%d, low_delay=1", decoder->codec_context->thread_count);
 
 	if(avcodec_open2(decoder->codec_context, decoder->av_codec, NULL) < 0)
 	{
