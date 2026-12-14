@@ -93,7 +93,7 @@ Item {
                 visible: dialog.buttonInToolbar && dialog.buttonVisible
                 Material.roundedScale: Material.SmallScale
                 onClicked: dialog.accepted()
-                icon.source: "qrc:/icons/options.svg";
+                icon.source: "qrc:/icons/check-24px.svg";
                 icon.width: 50
                 icon.height: 50
             }
@@ -151,19 +151,37 @@ Item {
             Button {
                 id: footerButton
                 Layout.preferredHeight: 52
-                Layout.preferredWidth: 220
+                Layout.preferredWidth: Math.max(240, footerButton.implicitWidth)
                 focusPolicy: Qt.NoFocus
                 enabled: okButton.enabled
                 text: okButton.text
+                icon.source: okButton.icon.source
+                icon.width: 24
+                icon.height: 24
                 font.pixelSize: 18
                 font.weight: Font.DemiBold
                 onClicked: dialog.accepted()
-                contentItem: Text {
-                    text: footerButton.text
-                    color: "#FFFFFF"
-                    font: footerButton.font
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                contentItem: Row {
+                    id: footerContent
+                    spacing: 10
+                    anchors.centerIn: parent
+                    Image {
+                        readonly property int size: 24
+                        width: size
+                        height: size
+                        source: footerButton.icon.source
+                        sourceSize: Qt.size(width, height)
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: footerButton.icon.source.toString() !== ""
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: footerButton.text
+                        color: "#FFFFFF"
+                        opacity: footerButton.enabled ? 1.0 : 0.5
+                        font: footerButton.font
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
                 background: Rectangle {
                     radius: 10

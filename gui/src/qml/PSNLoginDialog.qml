@@ -16,6 +16,9 @@ DialogView {
     property var psnurl: ""
     title: qsTr("PSN Login")
     buttonVisible: false
+    // Show the confirmation action in the footer bar under the form instead of the
+    // top-right toolbar, where it read as a menu entry rather than a validate button.
+    buttonInToolbar: false
     buttonText: qsTr("Get Account ID")
     buttonEnabled: !submitting && url.text.trim()
     onAccepted: {
