@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <errno.h>
 #include <string.h>
 #include <assert.h>
@@ -41,6 +42,27 @@
 #define TAKION_A_RWND 0x19000
 #define TAKION_OUTBOUND_STREAMS 0x64
 #define TAKION_INBOUND_STREAMS 0x64
+
+// Size of the kernel receive buffer of the Takion UDP socket.
+// This is deliberately independent from TAKION_A_RWND: a_rwnd is the window we
+// advertise to the console inside the protocol and must not change, while this
+// buffer only decides how much traffic the OS can hold until our receive thread
+// drains it. The old value reused a_rwnd (100 KB), which is only ~8 ms worth of
+// traffic at 100 Mbps, so high bitrates overflowed it during bursts and showed
+// up as stutter / lost frames. CHIAKI_TAKION_RCVBUF (bytes) overrides it.
+#define TAKION_SOCKET_RCVBUF_DEFAULT (4 * 1024 * 1024)
+
+static int takion_socket_rcvbuf_size(void)
+{
+	const char *env = getenv("CHIAKI_TAKION_RCVBUF");
+	if(env && env[0])
+	{
+		long v = strtol(env, NULL, 10);
+		if(v >= 65536 && v <= 64 * 1024 * 1024)
+			return (int)v;
+	}
+	return TAKION_SOCKET_RCVBUF_DEFAULT;
+}
 
 #define TAKION_REORDER_QUEUE_SIZE_EXP 4 // => 16 entries
 #define TAKION_AV_VIDEO_REORDER_QUEUE_SIZE_EXP 6 // => 64 entries
@@ -261,7 +283,8 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 			CHIAKI_LOGE(takion->log, "Takion had problem reading extra messages from socket using PSN Connection with error: " CHIAKI_SOCKET_ERROR_FMT, CHIAKI_SOCKET_ERROR_VALUE);
 			goto error_sock;
 		}
-		const int rcvbuf_val = takion->a_rwnd;
+		const int rcvbuf_val = takion_socket_rcvbuf_size();
+		CHIAKI_LOGI(takion->log, "Takion UDP receive buffer: %d bytes", rcvbuf_val);
 		int r = setsockopt(takion->sock, SOL_SOCKET, SO_RCVBUF, (const CHIAKI_SOCKET_BUF_TYPE)&rcvbuf_val, sizeof(rcvbuf_val));
 		if(r < 0)
 		{
@@ -349,7 +372,8 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 			ret = CHIAKI_ERR_NETWORK;
 			goto error_pipe;
 		}
-		const int rcvbuf_val = takion->a_rwnd;
+		const int rcvbuf_val = takion_socket_rcvbuf_size();
+		CHIAKI_LOGI(takion->log, "Takion UDP receive buffer: %d bytes", rcvbuf_val);
 		int r = setsockopt(takion->sock, SOL_SOCKET, SO_RCVBUF, (const CHIAKI_SOCKET_BUF_TYPE)&rcvbuf_val, sizeof(rcvbuf_val));
 		if(r < 0)
 		{
