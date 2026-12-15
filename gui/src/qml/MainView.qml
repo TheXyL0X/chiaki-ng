@@ -126,7 +126,7 @@ Item {
                         border.color: Theme.accent
                         Label {
                             anchors.centerIn: parent
-                            text: Chiaki.settings.psnAccountId ? Chiaki.settings.psnAccountId.slice(0, 1).toUpperCase() : "?"
+                            text: Chiaki.psnAccountId ? Chiaki.psnAccountId.slice(0, 1).toUpperCase() : "?"
                             color: Theme.accent
                             font.pixelSize: Theme.body
                             font.weight: Font.DemiBold
