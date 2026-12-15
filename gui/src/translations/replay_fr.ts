@@ -457,107 +457,117 @@ Cela active :
         <translation>Voulez-vous vraiment quitter ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="172"/>
+        <location filename="../qml/MainView.qml" line="192"/>
+        <source>PSN Connecté</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/MainView.qml" line="192"/>
+        <source>Connexion PSN</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/MainView.qml" line="202"/>
         <source>Refresh PSN</source>
         <translation>Actualiser PSN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="215"/>
+        <location filename="../qml/MainView.qml" line="245"/>
         <source>⬇ Update %1 available</source>
         <translation>⬇ Mise à jour %1 disponible</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="227"/>
+        <location filename="../qml/MainView.qml" line="257"/>
         <source>Add Console</source>
         <translation>Ajouter une console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="332"/>
+        <location filename="../qml/MainView.qml" line="362"/>
         <source>Delete Console</source>
         <translation>Supprimer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="332"/>
+        <location filename="../qml/MainView.qml" line="362"/>
         <source>Are you sure you want to delete this console?</source>
         <translation>Voulez-vous vraiment supprimer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="334"/>
+        <location filename="../qml/MainView.qml" line="364"/>
         <source>Hide Console</source>
         <translation>Masquer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="334"/>
+        <location filename="../qml/MainView.qml" line="364"/>
         <source>Are you sure you want to hide this console?</source>
         <translation>Voulez-vous vraiment masquer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="334"/>
+        <location filename="../qml/MainView.qml" line="364"/>
         <source>Note: You can unhide from the Consoles section of the Settings under Hidden Consoles</source>
         <translation>Remarque : vous pouvez réafficher depuis la section Consoles des réglages, sous Consoles masquées</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="376"/>
+        <location filename="../qml/MainView.qml" line="425"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="423"/>
+        <location filename="../qml/MainView.qml" line="459"/>
         <source>Wake</source>
         <translation>Réveiller</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="446"/>
+        <location filename="../qml/MainView.qml" line="482"/>
         <source>PIN Code</source>
         <translation>Code PIN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="469"/>
+        <location filename="../qml/MainView.qml" line="505"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="469"/>
+        <location filename="../qml/MainView.qml" line="505"/>
         <source>Hide</source>
         <translation>Masquer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="493"/>
+        <location filename="../qml/MainView.qml" line="529"/>
         <source>Register</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="493"/>
+        <location filename="../qml/MainView.qml" line="529"/>
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="525"/>
+        <location filename="../qml/MainView.qml" line="561"/>
         <source>No consoles yet</source>
         <translation>Aucune console pour l&apos;instant</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="531"/>
+        <location filename="../qml/MainView.qml" line="567"/>
         <source>Turn on your PlayStation, or sign in to your PSN account in Settings.</source>
         <translation>Allumez votre PlayStation ou connectez-vous à votre compte PSN dans les réglages.</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="566"/>
+        <location filename="../qml/MainView.qml" line="602"/>
         <source>Automatic discovery</source>
         <translation>Découverte automatique</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="570"/>
+        <location filename="../qml/MainView.qml" line="606"/>
         <source>Auto discovery on</source>
         <translation>Découverte automatique activée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="570"/>
+        <location filename="../qml/MainView.qml" line="606"/>
         <source>Auto discovery off</source>
         <translation>Découverte automatique désactivée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="578"/>
+        <location filename="../qml/MainView.qml" line="614"/>
         <source>Enter: play  ·  △: wake  ·  □: hide  ·  Menu: settings</source>
         <translation>Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages</translation>
     </message>
@@ -1912,79 +1922,79 @@ Cela active :
 <context>
     <name>QmlBackend</name>
     <message>
-        <location filename="../qmlbackend.cpp" line="448"/>
-        <location filename="../qmlbackend.cpp" line="724"/>
+        <location filename="../qmlbackend.cpp" line="449"/>
+        <location filename="../qmlbackend.cpp" line="725"/>
         <source>Remote Play session</source>
         <translation>Session Remote Play</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="766"/>
+        <location filename="../qmlbackend.cpp" line="767"/>
         <source>PS4 Console Unregistered</source>
         <translation>Console PS4 non enregistrée</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="766"/>
+        <location filename="../qmlbackend.cpp" line="767"/>
         <source>Can&apos;t proceed...please register your PS4 console locally</source>
         <translation>Impossible de continuer… veuillez enregistrer votre console PS4 localement</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="998"/>
-        <location filename="../qmlbackend.cpp" line="1169"/>
+        <location filename="../qmlbackend.cpp" line="999"/>
+        <location filename="../qmlbackend.cpp" line="1170"/>
         <source>Stream failed</source>
         <translation>Échec du flux</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="998"/>
+        <location filename="../qmlbackend.cpp" line="999"/>
         <source>Failed to start Stream Session: %1</source>
         <translation>Impossible de démarrer la session de flux : %1</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1169"/>
+        <location filename="../qmlbackend.cpp" line="1170"/>
         <source>Failed to initialize Stream Session: %1</source>
         <translation>Impossible d&apos;initialiser la session de flux : %1</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1218"/>
+        <location filename="../qmlbackend.cpp" line="1219"/>
         <source>Chiaki Session has quit</source>
         <translation>La session Chiaki a pris fin</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1220"/>
+        <location filename="../qmlbackend.cpp" line="1221"/>
         <source>Reason</source>
         <translation>Raison</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1221"/>
+        <location filename="../qmlbackend.cpp" line="1222"/>
         <source>Session has quit</source>
         <translation>La session a pris fin</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1446"/>
+        <location filename="../qmlbackend.cpp" line="1447"/>
         <source>Invalid Account-ID</source>
         <translation>Account-ID invalide</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1446"/>
+        <location filename="../qmlbackend.cpp" line="1447"/>
         <source>The PSN Account-ID must be exactly %1 bytes encoded as base64.</source>
         <translation>L&apos;Account-ID PSN doit faire exactement %1 octets encodés en base64.</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1534"/>
+        <location filename="../qmlbackend.cpp" line="1535"/>
         <source>PS4 Console Not Main</source>
         <translation>Console PS4 non principale</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1534"/>
+        <location filename="../qmlbackend.cpp" line="1535"/>
         <source>Can&apos;t proceed...%1 is not your main PS4 console in PSN</source>
         <translation>Impossible de continuer… %1 n&apos;est pas votre console PS4 principale sur PSN</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1915"/>
+        <location filename="../qmlbackend.cpp" line="1916"/>
         <source>Wakeup failed</source>
         <translation>Échec du réveil</translation>
     </message>
     <message>
-        <location filename="../qmlbackend.cpp" line="1915"/>
+        <location filename="../qmlbackend.cpp" line="1916"/>
         <source>Failed to send Wakeup packet:
 %1</source>
         <translation>Échec de l&apos;envoi du paquet de réveil :
@@ -2211,157 +2221,157 @@ Cela active :
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../settings.cpp" line="2474"/>
+        <location filename="../settings.cpp" line="2475"/>
         <source>Cross</source>
         <translation>Croix</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2475"/>
+        <location filename="../settings.cpp" line="2476"/>
         <source>Moon</source>
         <translation>Rond</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2476"/>
+        <location filename="../settings.cpp" line="2477"/>
         <source>Box</source>
         <translation>Carré</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2477"/>
+        <location filename="../settings.cpp" line="2478"/>
         <source>Pyramid</source>
         <translation>Triangle</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2478"/>
+        <location filename="../settings.cpp" line="2479"/>
         <source>D-Pad Left</source>
         <translation>Croix directionnelle gauche</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2479"/>
+        <location filename="../settings.cpp" line="2480"/>
         <source>D-Pad Right</source>
         <translation>Croix directionnelle droite</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2480"/>
+        <location filename="../settings.cpp" line="2481"/>
         <source>D-Pad Up</source>
         <translation>Croix directionnelle haut</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2481"/>
+        <location filename="../settings.cpp" line="2482"/>
         <source>D-Pad Down</source>
         <translation>Croix directionnelle bas</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2482"/>
+        <location filename="../settings.cpp" line="2483"/>
         <source>L1</source>
         <translation>L1</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2483"/>
+        <location filename="../settings.cpp" line="2484"/>
         <source>R1</source>
         <translation>R1</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2484"/>
+        <location filename="../settings.cpp" line="2485"/>
         <source>L3</source>
         <translation>L3</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2485"/>
+        <location filename="../settings.cpp" line="2486"/>
         <source>R3</source>
         <translation>R3</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2486"/>
+        <location filename="../settings.cpp" line="2487"/>
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2487"/>
+        <location filename="../settings.cpp" line="2488"/>
         <source>Share</source>
         <translation>Partager</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2488"/>
+        <location filename="../settings.cpp" line="2489"/>
         <source>Touchpad</source>
         <translation>Pavé tactile</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2489"/>
+        <location filename="../settings.cpp" line="2490"/>
         <source>PS</source>
         <translation>PS</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2490"/>
+        <location filename="../settings.cpp" line="2491"/>
         <source>L2</source>
         <translation>L2</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2491"/>
+        <location filename="../settings.cpp" line="2492"/>
         <source>R2</source>
         <translation>R2</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2492"/>
+        <location filename="../settings.cpp" line="2493"/>
         <source>Left Stick Right</source>
         <translation>Stick gauche droite</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2493"/>
+        <location filename="../settings.cpp" line="2494"/>
         <source>Left Stick Up</source>
         <translation>Stick gauche haut</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2494"/>
+        <location filename="../settings.cpp" line="2495"/>
         <source>Right Stick Right</source>
         <translation>Stick droit droite</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2495"/>
+        <location filename="../settings.cpp" line="2496"/>
         <source>Right Stick Up</source>
         <translation>Stick droit haut</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2496"/>
+        <location filename="../settings.cpp" line="2497"/>
         <source>Left Stick Left</source>
         <translation>Stick gauche gauche</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2497"/>
+        <location filename="../settings.cpp" line="2498"/>
         <source>Left Stick Down</source>
         <translation>Stick gauche bas</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2498"/>
+        <location filename="../settings.cpp" line="2499"/>
         <source>Right Stick Left</source>
         <translation>Stick droit gauche</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2499"/>
+        <location filename="../settings.cpp" line="2500"/>
         <source>Right Stick Down</source>
         <translation>Stick droit bas</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2500"/>
+        <location filename="../settings.cpp" line="2501"/>
         <source>Left Stick X</source>
         <translation>Stick gauche X</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2501"/>
+        <location filename="../settings.cpp" line="2502"/>
         <source>Left Stick Y</source>
         <translation>Stick gauche Y</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2502"/>
+        <location filename="../settings.cpp" line="2503"/>
         <source>Right Stick X</source>
         <translation>Stick droit X</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2503"/>
+        <location filename="../settings.cpp" line="2504"/>
         <source>Right Stick Y</source>
         <translation>Stick droit Y</translation>
     </message>
     <message>
-        <location filename="../settings.cpp" line="2504"/>
+        <location filename="../settings.cpp" line="2505"/>
         <source>MIC</source>
         <translation>MIC</translation>
     </message>

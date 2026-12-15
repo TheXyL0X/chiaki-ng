@@ -790,6 +790,7 @@ class Settings : public QObject
 		void CurrentProfileChanged();
 		void ProfilesUpdated();
 		void PlaceboSettingsUpdated();
+		void PsnAccountIdChanged();
 };
 
 #endif // CHIAKI_SETTINGS_H

@@ -167,6 +167,36 @@ Item {
 
             Item { Layout.fillWidth: true }
 
+            // Profil joueur PSN
+            Item {
+                id: psnProfile
+                visible: Chiaki.settings.psnAuthToken
+                Layout.alignment: Qt.AlignVCenter
+                RowLayout {
+                    spacing: 8
+                    // Avatar placeholder (cercle avec initiale)
+                    Rectangle {
+                        width: 32; height: 32; radius: 16
+                        color: Theme.accentSoft
+                        border.width: 1
+                        border.color: Theme.accent
+                        Label {
+                            anchors.centerIn: parent
+                            text: Chiaki.settings.psnAccountId ? Chiaki.settings.psnAccountId.slice(0, 1).toUpperCase() : "?"
+                            color: Theme.accent
+                            font.pixelSize: Theme.small
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    Label {
+                        text: Chiaki.settings.psnAccountId ? qsTr("PSN Connecté") : qsTr("Connexion PSN")
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.small
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+            }
+
             Button {
                 id: psnButton
                 text: qsTr("Refresh PSN")
@@ -309,7 +339,7 @@ Item {
             id: delegate
             visible: modelData.display
             width: hostsView.width
-            height: modelData.display ? 104 : 0
+            height: modelData.display ? 116 : 0
             highlighted: ListView.isCurrentItem
             padding: 0
             focusPolicy: Qt.NoFocus
@@ -347,11 +377,30 @@ Item {
                 border.color: delegate.highlighted ? Theme.accent : Theme.border
 
                 Behavior on color { ColorAnimation { duration: 120 } }
+
+                // Badge statut en bas à droite
+                Item {
+                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: 14; bottomMargin: 10 }
+                    visible: modelData.duid || isOnline(modelData) || isStandby(modelData)
+                    RowLayout {
+                        spacing: 4
+                        Rectangle {
+                            width: 6; height: 6; radius: 3
+                            color: consolePane.statusColor(modelData)
+                        }
+                        Label {
+                            text: consolePane.statusText(modelData)
+                            color: Theme.textFaint
+                            font.pixelSize: Theme.tiny
+                            font.weight: Font.Medium
+                        }
+                    }
+                }
             }
 
             contentItem: RowLayout {
                 spacing: 18
-                anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
+                anchors { fill: parent; leftMargin: 18; rightMargin: 18; topMargin: 12; bottomMargin: 12 }
 
                 // console
                 Image {
@@ -364,11 +413,11 @@ Item {
                             + (modelData.state == "standby" ? "#light_standby" : "#light_on")
                 }
 
-                // nom + sous-titre
+                // nom + jeu en cours + sous-titre
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
-                    spacing: 4
+                    spacing: 2
 
                     RowLayout {
                         spacing: 10
@@ -380,35 +429,22 @@ Item {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
 
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            radius: 999
-                            color: Theme.surfaceActive
-                            implicitHeight: 22
-                            implicitWidth: badgeRow.implicitWidth + 20
-                            RowLayout {
-                                id: badgeRow
-                                anchors.centerIn: parent
-                                spacing: 6
-                                Rectangle {
-                                    width: 7; height: 7; radius: 4
-                                    color: consolePane.statusColor(modelData)
-                                }
-                                Label {
-                                    text: consolePane.statusText(modelData)
-                                    color: Theme.textMuted
-                                    font.pixelSize: Theme.tiny
-                                    font.letterSpacing: 0.6
-                                }
-                            }
-                        }
+                    // Jeu en cours
+                    Label {
+                        text: modelData.app ? modelData.app : ""
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.small
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        visible: modelData.app && modelData.app.length > 0
                     }
 
                     Label {
                         text: consolePane.subtitle(modelData)
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.small
+                        color: Theme.textFaint
+                        font.pixelSize: Theme.tiny
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -447,7 +483,7 @@ Item {
                         flat: true
                         padding: 14
                         font.pixelSize: Theme.small
-                        visible: modelData.registered
+                        visible: !modelData.registered
                         focusPolicy: Qt.NoFocus
                         onClicked: delegate.setConsolePin()
                         contentItem: Text {
@@ -507,7 +543,7 @@ Item {
                         background: Rectangle {
                             radius: Theme.radiusSmall
                             color: playButton.pressed ? Theme.accentPress
-                                   : (playButton.hovered ? Theme.accentHover : Theme.accent)
+                                   : (playButton.hovered ? "#3A8AFF" : Theme.accent)
                             Behavior on color { ColorAnimation { duration: 100 } }
                         }
                     }

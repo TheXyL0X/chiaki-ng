@@ -95,6 +95,7 @@ class QmlBackend : public QObject
     Q_PROPERTY(bool controllerMappingInProgress READ controllerMappingInProgress NOTIFY controllerMappingInProgressChanged)
     Q_PROPERTY(bool controllerMappingAltered READ controllerMappingAltered NOTIFY controllerMappingAlteredChanged)
     Q_PROPERTY(bool enableAnalogStickMapping READ enableAnalogStickMapping WRITE setEnableAnalogStickMapping NOTIFY enableAnalogStickMappingChanged)
+    Q_PROPERTY(QString psnAccountId READ psnAccountId NOTIFY psnAccountIdChanged)
 
 public:
 
@@ -180,6 +181,8 @@ public:
 
     void goToSleep();
 
+    QString psnAccountId() const { return settings->GetPsnAccountId(); }
+
     bool zeroCopy()        { return !disable_zero_copy; };
     void disableZeroCopy() { disable_zero_copy = true; };
     void enableZeroCopy()  { disable_zero_copy = false; };
@@ -244,6 +247,7 @@ signals:
     void wakeupStartInitiated();
     void wakeupStartFailed();
     void windowTypeUpdated(WindowType type);
+    void psnAccountIdChanged();
 
     void error(const QString &title, const QString &text);
     void sessionError(const QString &title, const QString &text);

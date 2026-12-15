@@ -1200,6 +1200,7 @@ QString Settings::GetPsnAccountId() const
 void Settings::SetPsnAccountId(QString account_id)
 {
 	settings.setValue("settings/psn_account_id", account_id);
+	emit PsnAccountIdChanged();
 }
 
 ChiakiConnectVideoProfile Settings::GetVideoProfileLocalPS4()
