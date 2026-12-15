@@ -412,152 +412,152 @@ Cela active :
         <translation>(Remarque : si vous refusez maintenant et souhaitez le faire plus tard, allez à la section Configuration des réglages.)</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="52"/>
+        <location filename="../qml/MainView.qml" line="57"/>
         <source>REMOTE</source>
         <translation>À DISTANCE</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="54"/>
+        <location filename="../qml/MainView.qml" line="59"/>
         <source>STANDBY</source>
         <translation>VEILLE</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="56"/>
+        <location filename="../qml/MainView.qml" line="61"/>
         <source>ONLINE</source>
         <translation>EN LIGNE</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="57"/>
+        <location filename="../qml/MainView.qml" line="62"/>
         <source>OFFLINE</source>
         <translation>HORS LIGNE</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="71"/>
+        <location filename="../qml/MainView.qml" line="76"/>
         <source>paired</source>
         <translation>appairé</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="73"/>
+        <location filename="../qml/MainView.qml" line="78"/>
         <source>registration without PIN available</source>
         <translation>enregistrement sans PIN disponible</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="75"/>
+        <location filename="../qml/MainView.qml" line="80"/>
         <source>not paired</source>
         <translation>non appairé</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="99"/>
+        <location filename="../qml/MainView.qml" line="104"/>
         <source>Quit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="99"/>
+        <location filename="../qml/MainView.qml" line="104"/>
         <source>Are you sure you want to quit?</source>
         <translation>Voulez-vous vraiment quitter ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="167"/>
+        <location filename="../qml/MainView.qml" line="172"/>
         <source>Refresh PSN</source>
         <translation>Actualiser PSN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="210"/>
+        <location filename="../qml/MainView.qml" line="215"/>
         <source>⬇ Update %1 available</source>
         <translation>⬇ Mise à jour %1 disponible</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="222"/>
+        <location filename="../qml/MainView.qml" line="227"/>
         <source>Add Console</source>
         <translation>Ajouter une console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="327"/>
+        <location filename="../qml/MainView.qml" line="332"/>
         <source>Delete Console</source>
         <translation>Supprimer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="327"/>
+        <location filename="../qml/MainView.qml" line="332"/>
         <source>Are you sure you want to delete this console?</source>
         <translation>Voulez-vous vraiment supprimer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="329"/>
+        <location filename="../qml/MainView.qml" line="334"/>
         <source>Hide Console</source>
         <translation>Masquer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="329"/>
+        <location filename="../qml/MainView.qml" line="334"/>
         <source>Are you sure you want to hide this console?</source>
         <translation>Voulez-vous vraiment masquer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="329"/>
+        <location filename="../qml/MainView.qml" line="334"/>
         <source>Note: You can unhide from the Consoles section of the Settings under Hidden Consoles</source>
         <translation>Remarque : vous pouvez réafficher depuis la section Consoles des réglages, sous Consoles masquées</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="371"/>
+        <location filename="../qml/MainView.qml" line="376"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="418"/>
+        <location filename="../qml/MainView.qml" line="423"/>
         <source>Wake</source>
         <translation>Réveiller</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="441"/>
+        <location filename="../qml/MainView.qml" line="446"/>
         <source>PIN Code</source>
         <translation>Code PIN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="464"/>
+        <location filename="../qml/MainView.qml" line="469"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="464"/>
+        <location filename="../qml/MainView.qml" line="469"/>
         <source>Hide</source>
         <translation>Masquer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="488"/>
+        <location filename="../qml/MainView.qml" line="493"/>
         <source>Register</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="488"/>
+        <location filename="../qml/MainView.qml" line="493"/>
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="520"/>
+        <location filename="../qml/MainView.qml" line="525"/>
         <source>No consoles yet</source>
         <translation>Aucune console pour l&apos;instant</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="526"/>
+        <location filename="../qml/MainView.qml" line="531"/>
         <source>Turn on your PlayStation, or sign in to your PSN account in Settings.</source>
         <translation>Allumez votre PlayStation ou connectez-vous à votre compte PSN dans les réglages.</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="561"/>
+        <location filename="../qml/MainView.qml" line="566"/>
         <source>Automatic discovery</source>
         <translation>Découverte automatique</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="565"/>
+        <location filename="../qml/MainView.qml" line="570"/>
         <source>Auto discovery on</source>
         <translation>Découverte automatique activée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="565"/>
+        <location filename="../qml/MainView.qml" line="570"/>
         <source>Auto discovery off</source>
         <translation>Découverte automatique désactivée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="573"/>
+        <location filename="../qml/MainView.qml" line="578"/>
         <source>Enter: play  ·  △: wake  ·  □: hide  ·  Menu: settings</source>
         <translation>Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages</translation>
     </message>
@@ -588,6 +588,11 @@ Cela active :
         <location filename="../qml/ManualHostDialog.qml" line="58"/>
         <source>Select an Option</source>
         <translation>Sélectionner une option</translation>
+    </message>
+    <message>
+        <location filename="../qml/ManualHostDialog.qml" line="66"/>
+        <source>hidden</source>
+        <translation>masqué</translation>
     </message>
     <message>
         <location filename="../qml/ManualHostDialog.qml" line="71"/>
@@ -3403,6 +3408,12 @@ Cela active :
         <translation>Consoles enregistrées</translation>
     </message>
     <message>
+        <location filename="../qml/SettingsDialog.qml" line="2062"/>
+        <location filename="../qml/SettingsDialog.qml" line="2254"/>
+        <source>hidden</source>
+        <translation>masqué</translation>
+    </message>
+    <message>
         <location filename="../qml/SettingsDialog.qml" line="2078"/>
         <source>Auto-Connect</source>
         <translation>Connexion automatique</translation>
@@ -3690,7 +3701,7 @@ Cela active :
     <message>
         <location filename="../qml/SettingsDialog.qml" line="3470"/>
         <source>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</source>
-        <translation>Ce programme est distribué dans l'espoir qu'il sera utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de COMMERCIALISATION ou de CONVENANCE À UN USAGE PARTICULIER. Voir la licence GNU General Public License pour plus de détails.</translation>
+        <translation>Ce programme est distribué dans l&apos;espoir qu&apos;il sera utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de COMMERCIALISATION ou de CONVENANCE À UN USAGE PARTICULIER. Voir la licence GNU General Public License pour plus de détails.</translation>
     </message>
     <message>
         <location filename="../qml/SettingsDialog.qml" line="3481"/>
@@ -3940,6 +3951,12 @@ Steam doit être redémarré !</translation>
         <location filename="../qml/StreamMenuWindow.qml" line="144"/>
         <source>Connected to &lt;b&gt;%1&lt;/b&gt;</source>
         <translation>Connecté à &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <location filename="../qml/StreamMenuWindow.qml" line="144"/>
+        <location filename="../qml/StreamMenuWindow.qml" line="145"/>
+        <source>hidden</source>
+        <translation>masqué</translation>
     </message>
     <message>
         <location filename="../qml/StreamMenuWindow.qml" line="145"/>
@@ -4195,6 +4212,12 @@ Pour la réactiver, remplacez Audio/Vidéo par Audio et vidéo activés dans l&a
         <location filename="../qml/StreamView.qml" line="789"/>
         <source>Connected to &lt;b&gt;%1&lt;/b&gt;</source>
         <translation>Connecté à &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <location filename="../qml/StreamView.qml" line="789"/>
+        <location filename="../qml/StreamView.qml" line="790"/>
+        <source>hidden</source>
+        <translation>masqué</translation>
     </message>
     <message>
         <location filename="../qml/StreamView.qml" line="790"/>
