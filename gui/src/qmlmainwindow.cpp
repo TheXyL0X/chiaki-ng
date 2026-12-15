@@ -31,6 +31,8 @@ extern "C" {
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QFile>
+#include <QDir>
+#include <QFileInfo>
 #include <QWidget>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -2974,7 +2976,25 @@ void QmlMainWindow::setLanguage(const QString &code)
 
 void QmlMainWindow::show()
 {
-    QQmlComponent component(qml_engine, QUrl(QStringLiteral("qrc:/Main.qml")));
+    // Dev convenience: REPLAY_QML_DIR=<folder> loads Main.qml (and every dialog it
+    // creates) from the filesystem instead of the compiled-in qrc copy, so UI
+    // work does not need a full rebuild. Falls back to qrc when the folder or
+    // Main.qml is missing.
+    QUrl main_url(QStringLiteral("qrc:/Main.qml"));
+    const QByteArray qml_dir_env = qgetenv("REPLAY_QML_DIR");
+    if(!qml_dir_env.isEmpty())
+    {
+        const QFileInfo local_qml(QDir(QFile::decodeName(qml_dir_env)).absoluteFilePath(QStringLiteral("Main.qml")));
+        if(local_qml.isFile())
+        {
+            main_url = QUrl::fromLocalFile(local_qml.absoluteFilePath());
+            qInfo() << "Replay: loading QML from" << main_url.toString();
+        }
+        else
+            qWarning() << "Replay: REPLAY_QML_DIR set but Main.qml not found in" << qml_dir_env;
+    }
+
+    QQmlComponent component(qml_engine, main_url);
     if (!component.isReady()) {
         qCCritical(chiakiGui) << "Component not ready\n" << component.errors();
         QMetaObject::invokeMethod(QGuiApplication::instance(), &QGuiApplication::quit, Qt::QueuedConnection);
