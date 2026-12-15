@@ -1,0 +1,138 @@
+# HANDOFF.md — passation du projet « Replay »
+
+> **Pour l'IA qui reprend le travail.** Lis ce fichier en entier avant toute modification.
+> Dernière mise à jour : 15/12/2026.
+
+## 0. Où on en est (état réel du dépôt)
+
+- Dépôt **public** : `https://github.com/TheXyL0X/chiaki-ng`, branche `main`.
+  Tout le travail est poussé ; `git pull` suffit.
+- Dernier commit : `4b1ba93e` — `feat: Linux-first build, built-in auto-updater, latency presets`
+- Releases :
+  - `replay-1.10.1-067d6156` (Latest) — Windows signé.
+  - `replay-1.10.1-efe96823` (Pre-release) — Windows **non signé** (buildé avant le branchement de la signature), correctifs QML/DualSense/latence.
+- **Machine de dev principale : Windows** (`C:\Users\Justine\Documents\chiaki-ng-fork\chiaki-ng`).
+  Elle **ne peut pas compiler** (Smart App Control) → tous les builds passent par **GitHub Actions**.
+- **Machine de relève : Linux, allumée 24 h/24.** C'est là que doit se faire le port Linux (§2).
+
+## 1. C'est quoi ce projet
+
+**Replay** = client Remote Play PS4/PS5 **100 % gratuit**, fork de
+[chiaki-ng](https://github.com/chiaki-ng/chiaki-ng) (licence **AGPL-3.0**).
+Moteur de streaming inchangé (latence minimale), interface refaite (thème sombre « Replay »),
+traduction FR/EN, appairage PSN **sans PIN**, et maintenant **mise à jour intégrée**.
+
+- ⚠️ **Ne jamais copier du code, des assets ou des textes de PXPlay ou de Sony.**
+- AGPL-3.0 : conserver les en-têtes de licence ; le dépôt public fait office de source distribuée.
+
+## 2. Priorité : le port Linux
+
+Le PC Windows ne compile pas → la machine Linux est le seul endroit où on peut builder en local.
+Ce qui est **déjà** en place (ajouté au commit `4b1ba93e`) :
+
+- `scripts/build-linux.sh` — configure + build + tests (`./scripts/build-linux.sh`,
+  `BUILD_DIR=... JOBS=...`).
+- `docs/linux-build.md` — liste complète des dépendances Debian/Fedora/Arch, options CMake,
+  lancement **sans écran** (`QT_QPA_PLATFORM=offscreen`).
+- `.github/workflows/build-replay-release.yml` — sur un tag `replay-*` : build **AppImage**
+  (ubuntu-latest) + portable zip Windows + **installateur Windows signé**, attachés à la release.
+- `Updater` (`gui/src/updatemanager.cpp`) : sur Linux il ne s'auto-remplace que si l'app tourne
+  **depuis une AppImage** ; sinon il ouvre la page des releases (Flatpak → `flatpak update`).
+
+À faire sur la machine Linux :
+
+1. `sudo apt install …` (voir `docs/linux-build.md`), puis `./scripts/build-linux.sh`.
+2. Lancer `./build/gui/chiaki`, vérifier le thème, les icônes SVG, le login PSN
+   (Qt6 WebEngine est requis pour le login PSN — le vérifier sur la distro utilisée).
+3. Packager (AppImage via le workflow, ou `scripts/build-appimage.sh` upstream).
+4. Publier une release avec les assets Linux.
+
+## 3. Produire un build Windows (depuis n'importe quelle machine)
+
+```bash
+gh workflow run build-msys2.yml --repo TheXyL0X/chiaki-ng --ref main
+gh run list --repo TheXyL0X/chiaki-ng --limit 1
+gh run download <run-id> --repo TheXyL0X/chiaki-ng
+```
+
+- Build MSYS2/MinGW64, ~10 min. **Tous les `.exe`/`.dll` sont signés en CI**
+  (`scripts/sign-windows-build.ps1`, certificat auto-signé `scripts/replay-signing.cer`,
+  secrets `REPLAY_SIGNING_PFX_B64` / `REPLAY_SIGNING_PWD`, horodatage DigiCert).
+- Pour tester sur le PC Windows, Smart App Control **doit être désactivé**
+  (`HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy\VerifiedAndReputablePolicyState = 0`,
+  puis **redémarrage**). La signature auto-signée seule ne suffit pas en mode « Activé ».
+- Dossier de test local : `C:\Users\Justine\Documents\chiaki-ng-fork\replay\chiaki-ng-Win\`.
+
+## 4. Ce qui est fait (ne pas refaire)
+
+| Fonctionnalité | Où |
+|---|---|
+| Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
+| i18n EN (source) + FR, **776 chaînes, 1 seule vide/non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| Appairage PS5 **sans PIN** via PSN | `gui/src/qmlbackend.cpp` : `psn_auto_hosts`, `visiblePsnAutoHosts()`, `displayServerAt()`, `autoRegister()` (holepunch PSN, `pin = 0`) ; carte « DISTANT » → Enregistrer |
+| Boutons d'action **sous** les formulaires | `gui/src/qml/DialogView.qml` (`buttonInToolbar: false` + `footerBar`), `ManualHostDialog.qml`, `RegistDialog.qml`, `PSNLoginDialog.qml` |
+| Diagramme DualSense interactif | `gui/src/qml/SettingsDialog.qml` (onglet Manettes) + `gui/res/controller-dualsense.svg`, `check-24px.svg` |
+| Latence : décodage FFmpeg low-delay mono-thread | `lib/src/ffmpegdecoder.c` (+ presets dans `gui/src/settings.cpp`, `qmlsettings.cpp`) |
+| Stabilité : buffer UDP 4 Mo | `lib/src/takion.c` |
+| Mise à jour intégrée | `gui/src/updatemanager.cpp` (+ onglet Réglages → À propos) |
+| Build Linux (script + doc + workflow release) | `scripts/build-linux.sh`, `docs/linux-build.md`, `.github/workflows/build-replay-release.yml` |
+
+Pour ajouter une langue : dupliquer `replay_fr.ts` en `replay_<code>.ts`, traduire, `lrelease`,
+ajouter au `translations.qrc`, déclarer le code dans `QmlMainWindow::availableLanguageCodes()`.
+Régénérer : `scripts/replay-update-translations.sh`.
+
+## 5. TODO / reste à faire
+
+1. **Valider sur la machine Linux** : build + lancement GUI + login PSN (WebEngine) + packaging.
+2. **Valider l'appairage PSN sans PIN avec la PS5 de l'utilisateur** (Remote Play activé,
+   veille réseau « rester connecté à Internet »).
+3. **Rejouer une release Windows signée** avec le workflow `build-replay-release.yml`
+   (tag `replay-*`) pour remplacer la pre-release non signée `efe96823`.
+4. « Jeux récents / jeu en cours » façon PXPlay : le jeu en cours ne remonte que par la
+   découverte LAN (`host.app`). Les jeux récents PSN passent par des API Sony privées →
+   très probablement hors scope, à documenter comme limitation.
+5. PS4 : l'auto-enregistrement PSN ne concerne que la « Main PS4 Console ».
+6. Plus de langues.
+7. Optionnel : augmenter `retention-days` des artifacts CI (7 jours actuellement).
+
+## 6. Fichiers clés
+
+- `gui/src/qml/` : `MainView.qml` (cartes consoles), `StreamMenuWindow.qml`, `SettingsDialog.qml`
+  (gros fichier : langue, manettes/DualSense, À propos + mises à jour, ~200 chaînes),
+  `DialogView.qml` (bouton en pied de page), `Theme.qml`, `Main.qml`, `qml.qrc`, `qmldir`
+- `gui/src/qmlbackend.cpp` / `gui/include/qmlbackend.h` : `hosts()`, `displayServerAt()`,
+  `updatePsnHostsThread()`, `autoRegister()`, `psn_auto_hosts`, `psn_nickname_hosts`
+- `gui/src/qmlmainwindow.cpp` / `.h` : `applyLanguage()`, `setLanguage()`,
+  `availableLanguageCodes()`, `languageDisplayName()`, `QTranslator` (`:/i18n/replay_<code>`)
+- `gui/src/updatemanager.cpp` / `gui/include/updatemanager.h` : vérification des releases
+  `TheXyL0X/chiaki-ng`, download + remplacement atomique de l'AppImage
+- `gui/include/settings.h` (`GetLanguage()`/`SetLanguage()`, clé `settings/language`, `auto`),
+  `gui/src/settings.cpp`, `gui/src/qmlsettings.cpp`
+- `lib/` : `ffmpegdecoder.c`, `takion.c`, `videoreceiver.c`, `audioreceiver.c`, `session.c`
+- `scripts/` : `sign-windows-build.ps1`, `replay-signing.cer`, `Allow-Replay-WDAC.ps1`,
+  `build-linux.sh`, `replay-update-translations.sh`
+- `.github/workflows/` : `build-msys2.yml` (build Windows), `build-replay-release.yml` (release multi-OS)
+
+## 7. Pièges connus
+
+- **PC Windows** : Smart App Control bloque tout binaire non réputé, **y compris les DLL**
+  (erreur `0xC0E90002` sur `libwinpthread-1.dll`, `avcodec-63.dll`…). Le certificat auto-signé
+  ne suffit pas en mode « Activé » : il faut `VerifiedAndReputablePolicyState = 0` **+ redémarrage**.
+  Le réglage registre n'est lu **qu'au boot**.
+- **QML compilé dans le binaire** (`qml.qrc`) → tout changement QML = rebuild complet (~10 min CI).
+- Un dossier dont le nom finit par `.zip` piège `Get-ChildItem -Filter *.zip` : toujours `-File`.
+- `gh release create` avec des chemins : utiliser `-File` (PowerShell) / chemins absolus.
+- Push depuis le PC Windows : Git Credential Manager bloque →
+  `git -c "http.extraheader=AUTHORIZATION: basic <base64(x-access-token:TOKEN)>" push origin main`
+  (`gh auth token` donne le token). Sur Linux : `gh auth login` suffit.
+- `lupdate`/`lrelease` sous Windows viennent de PySide6
+  (`C:\Users\Justine\AppData\Local\Programs\Python\Python312\Lib\site-packages\PySide6\`),
+  pas de MSYS2. `python.exe` marche ; `python -m pip` et les heredocs sont peu fiables.
+- PowerShell : `Get-Content`/`Get-ItemProperty` affichent des accents mojibake en console
+  (artefact d'affichage uniquement, les fichiers sont corrects).
+
+## 8. Comptes & accès
+
+- GitHub : utilisateur **TheXyL0X**, dépôt public `TheXyL0X/chiaki-ng`.
+- Secrets Actions : `REPLAY_SIGNING_PFX_B64`, `REPLAY_SIGNING_PWD` (ne jamais les commiter).
+- Le compte PSN de l'utilisateur est connecté dans l'app ; la PS5 doit avoir Remote Play activé.
