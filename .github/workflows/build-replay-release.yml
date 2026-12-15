@@ -140,7 +140,12 @@ jobs:
 
       - name: Configure chiaki-ng
         run: |
-          cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCHIAKI_ENABLE_CLI=OFF
+          # Force the MSYS2 Python (which has protobuf installed) instead of the
+          # runner's toolcache Python that CMake would pick otherwise: the nanopb
+          # generator needs `google.protobuf`.
+          PYEXE="$(cygpath -w /mingw64/bin/python.exe)"
+          "$PYEXE" -m pip install --quiet protobuf
+          cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCHIAKI_ENABLE_CLI=OFF -DPython3_EXECUTABLE="$PYEXE"
 
       - name: Build chiaki-ng
         run: |
