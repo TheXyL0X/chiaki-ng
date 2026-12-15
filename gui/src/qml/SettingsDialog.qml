@@ -2351,7 +2351,7 @@ DialogView {
                             top: parent.top
                             horizontalCenter: parent.horizontalCenter
                         }
-                        columns: 3
+                        columns: keysFlick.width >= 1150 ? 3 : 2
                         rowSpacing: 3
                         columnSpacing: 10
 
@@ -2382,7 +2382,7 @@ DialogView {
                                             item.forceActiveFocus(Qt.TabFocusReason);
                                             keysFlick.ensureItemVisible(item);
                                         }
-                                        for(var i = 0; i < 3; i++)
+                                        for(var i = 0; i < keysGrid.columns; i++)
                                         {
                                             let item2 = item.nextItemInFocusChain();
                                             if (item)
@@ -2464,7 +2464,7 @@ DialogView {
                                                 item.forceActiveFocus(Qt.TabFocusReason);
                                                 keysFlick.ensureItemVisible(item);
                                             }
-                                            for(var i = 0; i < 3; i++)
+                                            for(var i = 0; i < keysGrid.columns; i++)
                                             {
                                                 let item2 = item.nextItemInFocusChain();
                                                 if (item)
@@ -2526,7 +2526,7 @@ DialogView {
                                                 item.forceActiveFocus(Qt.TabFocusReason);
                                                 keysFlick.ensureItemVisible(item);
                                             }
-                                            for(var i = 0; i < 3; i++)
+                                            for(var i = 0; i < keysGrid.columns; i++)
                                             {
                                                 let item2 = item.nextItemInFocusChain();
                                                 if (item)
@@ -2566,8 +2566,8 @@ DialogView {
                                 Button {
                                     property bool firstInFocusChain: false
                                     property bool lastInFocusChain: index == (chiakiKeys.count - 1)
-                                    Layout.preferredWidth: 150
-                                    Layout.preferredHeight: 52
+                                    Layout.preferredWidth: 110
+                                    Layout.preferredHeight: 42
                                     text: modelData.keyName
                                     Material.roundedScale: Material.SmallScale
                                     Material.background: visualFocus ? Material.accent : undefined
@@ -2598,7 +2598,7 @@ DialogView {
                                     Keys.onPressed: (event) => {
                                         switch (event.key) {
                                             case Qt.Key_Left:
-                                                if (!firstInFocusChain && ((index % 3) != 0)) {
+                                                if (!firstInFocusChain && ((index % keysGrid.columns) != 0)) {
                                                     let item = nextItemInFocusChain(false);
                                                     if (item) {
                                                         item.forceActiveFocus(Qt.TabFocusReason);
@@ -2608,7 +2608,7 @@ DialogView {
                                                 }
                                                 break;
                                             case Qt.Key_Right:
-                                                if  (!lastInFocusChain && (index % 3) != 2) {
+                                                if  (!lastInFocusChain && (index % keysGrid.columns) != (keysGrid.columns - 1)) {
                                                     let item = nextItemInFocusChain();
                                                     if (item) {
                                                         item.forceActiveFocus(Qt.TabFocusReason);
@@ -2625,7 +2625,7 @@ DialogView {
                                                         item.forceActiveFocus(Qt.TabFocusReason);
                                                         keysFlick.ensureItemVisible(item);
                                                     }
-                                                    for(var i = 0; i < 3; i++)
+                                                    for(var i = 0; i < keysGrid.columns; i++)
                                                     {
                                                         let item2 = item.nextItemInFocusChain(false);
                                                         if (item)
@@ -2645,7 +2645,7 @@ DialogView {
                                                         item.forceActiveFocus(Qt.TabFocusReason);
                                                         keysFlick.ensureItemVisible(item);
                                                     }
-                                                    for(var i = 0; i < 3; i++)
+                                                    for(var i = 0; i < keysGrid.columns; i++)
                                                     {
                                                         let item2 = item.nextItemInFocusChain();
                                                         if (item)
@@ -2674,7 +2674,7 @@ DialogView {
                 // Visual reference: a DualSense diagram that highlights the control being edited
                 Item {
                     id: padPreview
-                    Layout.preferredWidth: Math.min(430, dialog.width * 0.26)
+                    Layout.preferredWidth: Math.min(400, dialog.width * 0.24)
                     Layout.fillHeight: true
                     Layout.topMargin: 30
                     Layout.bottomMargin: 20
@@ -2987,6 +2987,7 @@ DialogView {
                             C.ComboBox {
                                 id: dpadShortcut1
                                 implicitContentWidthPolicy: ComboBox.WidestText
+                                Layout.preferredWidth: 235
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut1
@@ -3006,6 +3007,7 @@ DialogView {
                             C.ComboBox {
                                 id: dpadShortcut2
                                 implicitContentWidthPolicy: ComboBox.WidestText
+                                Layout.preferredWidth: 235
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut2
@@ -3025,6 +3027,7 @@ DialogView {
                             C.ComboBox {
                                 id: dpadShortcut3
                                 implicitContentWidthPolicy: ComboBox.WidestText
+                                Layout.preferredWidth: 235
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut3
@@ -3044,6 +3047,7 @@ DialogView {
                             C.ComboBox {
                                 id: dpadShortcut4
                                 implicitContentWidthPolicy: ComboBox.WidestText
+                                Layout.preferredWidth: 235
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut4
@@ -3370,7 +3374,7 @@ DialogView {
 
                     C.Button {
                         id: aboutButton
-                        text: qsTr("About %1-ng").arg(Qt.application.name)
+                        text: qsTr("About Replay")
                         onClicked: aboutDialog.open()
                         Material.roundedScale: Material.SmallScale
                     }
@@ -3431,7 +3435,7 @@ DialogView {
             parent: Overlay.overlay
             x: Math.round((root.width - width) / 2)
             y: Math.round((root.height - height) / 2)
-            title: qsTr("About %1-ng").arg(Qt.application.name)
+            title: qsTr("About Replay")
             modal: true
             standardButtons: Dialog.Ok
             Material.roundedScale: Material.MediumScale
@@ -3447,27 +3451,23 @@ DialogView {
                 spacing: 50
 
                 Image {
-                    Layout.preferredWidth: 200
+                    Layout.preferredWidth: 140
+                    Layout.alignment: Qt.AlignTop
                     fillMode: Image.PreserveAspectFit
                     verticalAlignment: Image.AlignTop
-                    source: "qrc:icons/chiaking-logo.svg"
+                    source: "qrc:icons/replay-icon.svg"
                 }
 
                 Label {
-                    Layout.preferredWidth: 400
+                    Layout.preferredWidth: 420
                     verticalAlignment: Text.AlignTop
                     wrapMode: Text.Wrap
-                    text: "<h1>chiaki-ng</h1> by Street Pea, version %1
-                        <h2>Fork of Chiaki</h2> by Florian Markl at version 2.1.1
-
-                        <p>This program is free software: you can redistribute it and/or modify
-                        it under the terms of the GNU Affero General Public License version 3
-                        as published by the Free Software Foundation.</p>
-
-                        <p>This program is distributed in the hope that it will be useful,
-                        but WITHOUT ANY WARRANTY; without even the implied warranty of
-                        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-                        GNU General Public License for more details.</p>".arg(Qt.application.version)
+                    textFormat: Text.RichText
+                    text: "<h1>Replay</h1>"
+                        + "<p>" + qsTr("Remote Play client for PS4 and PS5, free and open source.") + "</p>"
+                        + "<p>" + qsTr("Built on chiaki-ng %1 by Street Pea, itself a fork of Chiaki by Florian Markl (version 2.1.1).").arg(Qt.application.version) + "</p>"
+                        + "<p>" + qsTr("This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License version 3 as published by the Free Software Foundation.") + "</p>"
+                        + "<p>" + qsTr("This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.") + "</p>"
                 }
               }
 

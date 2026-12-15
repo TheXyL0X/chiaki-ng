@@ -25,6 +25,11 @@ Item {
     }
 
     // ---------------------------------------------------------------- helpers
+    // Largeur maximale du contenu : sur un ecran large, la liste ne s'etire pas
+    // d'un bord a l'autre (cartes trop larges) et reste centree.
+    readonly property int contentMaxWidth: 1180
+    readonly property int sideMargin: Math.max(24, Math.round((width - contentMaxWidth) / 2))
+
     function isOnline(host) {
         if (!host)
             return false;
@@ -141,7 +146,7 @@ Item {
         height: 84
 
         RowLayout {
-            anchors { fill: parent; leftMargin: 28; rightMargin: 20 }
+            anchors { fill: parent; leftMargin: consolePane.sideMargin; rightMargin: consolePane.sideMargin }
             spacing: 12
 
             ColumnLayout {
@@ -154,7 +159,7 @@ Item {
                     font.letterSpacing: -0.4
                 }
                 Label {
-                    text: Qt.application.name + "  ·  " + Qt.application.version
+                    text: "Replay  ·  " + Qt.application.version
                     color: Theme.textFaint
                     font.pixelSize: Theme.tiny
                 }
@@ -279,8 +284,8 @@ Item {
             left: parent.left
             right: parent.right
             bottom: footer.top
-            leftMargin: 28
-            rightMargin: 28
+            leftMargin: consolePane.sideMargin
+            rightMargin: consolePane.sideMargin
         }
         spacing: 10
         clip: true
@@ -537,7 +542,7 @@ Item {
         height: 64
 
         RowLayout {
-            anchors { fill: parent; leftMargin: 28; rightMargin: 28 }
+            anchors { fill: parent; leftMargin: consolePane.sideMargin; rightMargin: consolePane.sideMargin }
             spacing: 10
 
             RoundButton {

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="replayBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4A8CFF"/>
+      <stop offset="0.55" stop-color="#2F7BFF"/>
+      <stop offset="1" stop-color="#1B4FBF"/>
+    </linearGradient>
+    <linearGradient id="replayShine" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square body -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#replayBg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#replayShine)"/>
+
+  <!-- Play glyph, corners rounded by a same-colour round-join stroke -->
+  <polygon points="198,184 198,328 332,256"
+           fill="#FFFFFF" stroke="#FFFFFF" stroke-width="26" stroke-linejoin="round"/>
+</svg>
