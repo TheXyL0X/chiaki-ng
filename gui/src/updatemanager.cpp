@@ -212,9 +212,14 @@ void UpdateManager::selectAsset(const Release &release)
 	for(const auto &a : release.assets)
 	{
 		const bool a_x64 = a.name.contains(QStringLiteral("x64")) || a.name.contains(QStringLiteral("x86_64"));
-		const bool a_arm = a.name.contains(QStringLiteral("arm64"));
-		if(want_x64 ? !a_x64 : !a_arm)
-			continue;
+		const bool a_arm = a.name.contains(QStringLiteral("arm64")) || a.name.contains(QStringLiteral("aarch64"));
+		// Assets that don't advertise an architecture at all (e.g. the Inno Setup
+		// installer) are valid for every architecture.
+		if(a_x64 || a_arm)
+		{
+			if(want_x64 ? !a_x64 : !a_arm)
+				continue;
+		}
 		if(installer_install)
 		{
 			if(a.name.contains(QStringLiteral("installer"), Qt::CaseInsensitive) && a.name.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive))
@@ -479,6 +484,8 @@ bool UpdateManager::installUpdate()
 	// that waits for this process to exit first.
 	const QString app_dir = QFileInfo(QCoreApplication::applicationFilePath()).absolutePath();
 	const QString bat_path = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QStringLiteral("/chiaki-ng-update.bat");
+	const QString app_dir_win = QString(app_dir).replace(QLatin1Char('/'), QLatin1Char('\\'));
+	const QString download_win = QString(_download_path).replace(QLatin1Char('/'), QLatin1Char('\\'));
 	QString bat = QStringLiteral(
 		"@echo off\r\n"
 		":waitloop\r\n"
@@ -493,10 +500,14 @@ bool UpdateManager::installUpdate()
 		"rmdir /s /q \"%%TMP%%\" 2>NUL\r\n"
 		"mkdir \"%%TMP%%\"\r\n"
 		"tar -xf \"%%ZIP%%\" -C \"%%TMP%%\"\r\n"
-		"xcopy /E /Y /I \"%%TMP%%\\chiaki-ng-Win\\*\" \"%%APPDIR%%\\\" >NUL\r\n"
+		"if exist \"%%TMP%%\\chiaki-ng-Win\\chiaki.exe\" (\r\n"
+		"  xcopy /E /Y /I \"%%TMP%%\\chiaki-ng-Win\\*\" \"%%APPDIR%%\\\" >NUL\r\n"
+		") else (\r\n"
+		"  xcopy /E /Y /I \"%%TMP%%\\*\" \"%%APPDIR%%\\\" >NUL\r\n"
+		")\r\n"
 		"rmdir /s /q \"%%TMP%%\"\r\n"
 		"start \"\" \"%%APPDIR%%\\chiaki.exe\"\r\n"
-	).arg(app_dir.replace(QLatin1Char('/'), QLatin1Char('\\')), _download_path.replace(QLatin1Char('/'), QLatin1Char('\\')));
+	).arg(app_dir_win, download_win);
 	QFile bat_file(bat_path);
 	if(!bat_file.open(QIODevice::WriteOnly | QIODevice::Text))
 	{
