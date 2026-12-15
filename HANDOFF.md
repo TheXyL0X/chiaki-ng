@@ -7,10 +7,13 @@
 
 - Dépôt **public** : `https://github.com/TheXyL0X/chiaki-ng`, branche `main`.
   Tout le travail est poussé ; `git pull` suffit.
-- Dernier commit : `4b1ba93e` — `feat: Linux-first build, built-in auto-updater, latency presets`
+- Dernier commit : voir `git log -1` (à la date de cette note : `8450394e`,
+  après `04fd1f0c`, `d6593ef2`, `319e2e29`).
 - Releases :
   - `replay-1.10.1-067d6156` (Latest) — Windows signé.
-  - `replay-1.10.1-efe96823` (Pre-release) — Windows **non signé** (buildé avant le branchement de la signature), correctifs QML/DualSense/latence.
+  - `replay-1.10.1-efe96823` (Pre-release) — Windows **non signé** (buildé avant le branchement de la signature), correctifs QML/DualSense/latence. **Obsolète.**
+  - Les releases créées depuis le 15/12 par `build-replay-release.yml` sont **stables**
+    (`prerelease: false`, `make_latest: true`) et portent des notes en français.
 - **Machine de dev principale : Windows** (`C:\Users\Justine\Documents\chiaki-ng-fork\chiaki-ng`).
   Elle **ne peut pas compiler** (Smart App Control) → tous les builds passent par **GitHub Actions**.
 - **Machine de relève : Linux, allumée 24 h/24.** C'est là que doit se faire le port Linux (§2).
@@ -68,10 +71,14 @@ gh run download <run-id> --repo TheXyL0X/chiaki-ng
 | Fonctionnalité | Où |
 |---|---|
 | Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
-| i18n EN (source) + FR, **776 chaînes, 1 seule vide/non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| i18n EN (source) + FR, **783 chaînes, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
 | Appairage PS5 **sans PIN** via PSN | `gui/src/qmlbackend.cpp` : `psn_auto_hosts`, `visiblePsnAutoHosts()`, `displayServerAt()`, `autoRegister()` (holepunch PSN, `pin = 0`) ; carte « DISTANT » → Enregistrer |
 | Boutons d'action **sous** les formulaires | `gui/src/qml/DialogView.qml` (`buttonInToolbar: false` + `footerBar`), `ManualHostDialog.qml`, `RegistDialog.qml`, `PSNLoginDialog.qml` |
 | Diagramme DualSense interactif | `gui/src/qml/SettingsDialog.qml` (onglet Manettes) + `gui/res/controller-dualsense.svg`, `check-24px.svg` |
+| Identité « Replay » : icône de fenêtre + logo À propos | `gui/res/replay-icon.svg` (`resources.qrc`), `gui/src/main.cpp` (`setWindowIcon`), `SettingsDialog.qml` (À propos) |
+| Icônes de consoles maison (PS4/PS5) | `gui/res/console-ps4.svg`, `console-ps5.svg` — le provider `gui/src/qmlsvgprovider.cpp` peint `light_on`/`light_standby` puis `console` : le halo vient d'un groupe plus large peint dessous |
+| Colonne de contenu centrée (max 1180 px) | `gui/src/qml/MainView.qml` (`contentMaxWidth`, `sideMargin`) |
+| Mode dev « QML depuis le disque » | `REPLAY_QML_DIR=<dossier qml>` + `run-replay-dev.cmd` — `QmlMainWindow::show()` charge `Main.qml` depuis le filesystem au lieu du `qrc` (les images `qrc:` restent celles du binaire) |
 | Latence : décodage FFmpeg low-delay mono-thread | `lib/src/ffmpegdecoder.c` (+ presets dans `gui/src/settings.cpp`, `qmlsettings.cpp`) |
 | Stabilité : buffer UDP 4 Mo | `lib/src/takion.c` |
 | Mise à jour intégrée | `gui/src/updatemanager.cpp` (+ onglet Réglages → À propos) |
@@ -83,17 +90,21 @@ Régénérer : `scripts/replay-update-translations.sh`.
 
 ## 5. TODO / reste à faire
 
-1. **Valider sur la machine Linux** : build + lancement GUI + login PSN (WebEngine) + packaging.
-2. **Valider l'appairage PSN sans PIN avec la PS5 de l'utilisateur** (Remote Play activé,
-   veille réseau « rester connecté à Internet »).
-3. **Rejouer une release Windows signée** avec le workflow `build-replay-release.yml`
-   (tag `replay-*`) pour remplacer la pre-release non signée `efe96823`.
+1. **Valider le streaming de bout en bout** : carte `PS5-155` → bouton **Jouer**
+   (Remote Play via PSN, appairage déjà fait sans PIN). C'est le test qui reste.
+2. **Valider sur la machine Linux** : build + lancement GUI + login PSN (WebEngine) + packaging.
+3. **Publier une release stable** : pousser un tag `replay-*` (le workflow
+   `build-replay-release.yml` est désormais « stable + notes FR ») pour remplacer la
+   pre-release non signée `efe96823` et alimenter l'auto-updater (`/releases/latest`).
 4. « Jeux récents / jeu en cours » façon PXPlay : le jeu en cours ne remonte que par la
    découverte LAN (`host.app`). Les jeux récents PSN passent par des API Sony privées →
    très probablement hors scope, à documenter comme limitation.
 5. PS4 : l'auto-enregistrement PSN ne concerne que la « Main PS4 Console ».
 6. Plus de langues.
 7. Optionnel : augmenter `retention-days` des artifacts CI (7 jours actuellement).
+8. Optionnel : icône `.ico`/`.icns` « Replay » pour l'exécutable et le raccourci Windows
+   (aujourd'hui `gui/chiaking.ico` reste celui de chiaki-ng ; l'icône de fenêtre est déjà
+   la nouvelle, `replay-icon.svg`).
 
 ## 6. Fichiers clés
 
@@ -120,6 +131,9 @@ Régénérer : `scripts/replay-update-translations.sh`.
   ne suffit pas en mode « Activé » : il faut `VerifiedAndReputablePolicyState = 0` **+ redémarrage**.
   Le réglage registre n'est lu **qu'au boot**.
 - **QML compilé dans le binaire** (`qml.qrc`) → tout changement QML = rebuild complet (~10 min CI).
+  Pour itérer vite : lancer l'app avec `REPLAY_QML_DIR=<chemin>/gui/src/qml`
+  (`run-replay-dev.cmd` le fait) ; l'UI est relue à chaque démarrage. **Les assets `qrc:`
+  (icônes, SVG, traductions `.qm`) restent celles du binaire** : elles demandent un rebuild.
 - Un dossier dont le nom finit par `.zip` piège `Get-ChildItem -Filter *.zip` : toujours `-File`.
 - `gh release create` avec des chemins : utiliser `-File` (PowerShell) / chemins absolus.
 - Push depuis le PC Windows : Git Credential Manager bloque →
