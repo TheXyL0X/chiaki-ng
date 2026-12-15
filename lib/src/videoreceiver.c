@@ -85,12 +85,18 @@ CHIAKI_EXPORT void chiaki_video_receiver_set_waiting_for_idr(ChiakiVideoReceiver
  * While waiting for an IDR frame, request it again once VIDEO_IDR_RETRY_INTERVAL_MS has passed
  * since it was last requested.
  */
+static uint32_t video_receiver_idr_retry_interval_ms(const ChiakiVideoReceiver *video_receiver)
+{
+	uint32_t v = video_receiver->session->connect_info.idr_retry_interval_ms;
+	return v ? v : VIDEO_IDR_RETRY_INTERVAL_MS;
+}
+
 static void video_receiver_retry_idr_request(ChiakiVideoReceiver *video_receiver)
 {
 	chiaki_mutex_lock(&video_receiver->waiting_for_idr_mutex);
 	uint64_t now_ms = chiaki_time_now_monotonic_ms();
 	bool due = video_receiver->waiting_for_idr
-		&& now_ms - video_receiver->idr_request_last_ms >= VIDEO_IDR_RETRY_INTERVAL_MS;
+		&& now_ms - video_receiver->idr_request_last_ms >= video_receiver_idr_retry_interval_ms(video_receiver);
 	if(due)
 		video_receiver->idr_request_last_ms = now_ms;
 	chiaki_mutex_unlock(&video_receiver->waiting_for_idr_mutex);

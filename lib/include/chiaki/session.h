@@ -89,6 +89,16 @@ typedef struct chiaki_connect_info_t
 	uint8_t psn_account_id[CHIAKI_PSN_ACCOUNT_ID_SIZE];
 	double packet_loss_max;
 	bool enable_idr_on_fec_failure;
+	/**
+	 * Latency tuning knobs. A value of 0 means "use the library default".
+	 * These only make the pipeline more aggressive (less buffering, faster
+	 * recovery after loss); they never add latency.
+	 */
+	uint32_t av_reorder_timeout_us;   // max wait for a missing AV packet before skipping ahead (default 16000)
+	uint32_t audio_jitter_prefill;    // audio frames buffered before playback starts (default 3)
+	uint32_t audio_jitter_buffer_size;// max audio frames held in the jitter buffer (default 8)
+	uint32_t idr_retry_interval_ms;   // re-request an IDR frame this often after a FEC failure (default 1000)
+	uint32_t congestion_control_interval_ms; // packet-loss stats report interval (default 200)
 } ChiakiConnectInfo;
 
 
@@ -227,6 +237,11 @@ typedef struct chiaki_session_t
 		bool enable_dualsense;
 		uint8_t psn_account_id[CHIAKI_PSN_ACCOUNT_ID_SIZE];
 		bool enable_idr_on_fec_failure;
+		uint32_t av_reorder_timeout_us;
+		uint32_t audio_jitter_prefill;
+		uint32_t audio_jitter_buffer_size;
+		uint32_t idr_retry_interval_ms;
+		uint32_t congestion_control_interval_ms;
 	} connect_info;
 
 	ChiakiTarget target;

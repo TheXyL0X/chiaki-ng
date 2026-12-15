@@ -40,6 +40,7 @@ int main(int argc, char *argv[]) { return real_main(argc, argv); }
 #include <QCommandLineParser>
 #include <QMap>
 #include <QSurfaceFormat>
+#include <QTimer>
 
 Q_DECLARE_METATYPE(ChiakiLogLevel)
 Q_DECLARE_METATYPE(ChiakiRegistEventType)
@@ -348,6 +349,12 @@ int RunMain(QGuiApplication &app, Settings *settings, bool exit_app_on_stream_ex
 {
 	QmlMainWindow main_window(settings, exit_app_on_stream_exit);
 	main_window.show();
+	// Debug helper: CHIAKI_DEBUG_OPEN_SETTINGS=1 opens the settings dialog (About tab)
+	// shortly after startup, e.g. to validate QML in offscreen runs.
+	if(qEnvironmentVariableIsSet("CHIAKI_DEBUG_OPEN_SETTINGS"))
+		QTimer::singleShot(1500, &main_window, [&main_window]() {
+			main_window.DebugInvokeRootMethod(QStringLiteral("showSettingsDialog"), QVariant(true));
+		});
 	return app.exec();
 }
 

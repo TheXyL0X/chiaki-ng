@@ -291,11 +291,21 @@ QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
 {
     qt_msg_handler = qInstallMessageHandler(msg_handler);
 
+    update_manager = new UpdateManager(settings, this);
+    // Silent background check at startup (at most once per 24 h).
+    QTimer::singleShot(3000, this, [this]() { update_manager->maybeAutoCheck(); });
+    // Apply the input polling interval to the controller manager.
+    ControllerManager::GetInstance()->SetUpdateIntervalMs(this->settings->GetInputPollIntervalMs());
+    connect(settings_qml, &QmlSettings::inputPollIntervalMsChanged, this, [this]() {
+        ControllerManager::GetInstance()->SetUpdateIntervalMs(this->settings->GetInputPollIntervalMs());
+    });
+
     const char *uri = "org.streetpea.chiaking";
     qmlRegisterSingletonInstance(uri, 1, 0, "Chiaki", this);
     qmlRegisterUncreatableType<QmlMainWindow>(uri, 1, 0, "ChiakiWindow", {});
     qmlRegisterUncreatableType<QmlSettings>(uri, 1, 0, "ChiakiSettings", {});
     qmlRegisterUncreatableType<StreamSession>(uri, 1, 0, "ChiakiSession", {});
+    qmlRegisterUncreatableType<UpdateManager>(uri, 1, 0, "UpdateManager", {});
 
     QObject *frame_obj = new QObject();
     frame_thread = new QThread(frame_obj);

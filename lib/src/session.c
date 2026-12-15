@@ -264,6 +264,11 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_session_init(ChiakiSession *session, Chiaki
 	session->connect_info.enable_keyboard = connect_info->enable_keyboard;
 	session->connect_info.enable_dualsense = connect_info->enable_dualsense;
 	session->connect_info.enable_idr_on_fec_failure = connect_info->enable_idr_on_fec_failure;
+	session->connect_info.av_reorder_timeout_us = connect_info->av_reorder_timeout_us;
+	session->connect_info.audio_jitter_prefill = connect_info->audio_jitter_prefill;
+	session->connect_info.audio_jitter_buffer_size = connect_info->audio_jitter_buffer_size;
+	session->connect_info.idr_retry_interval_ms = connect_info->idr_retry_interval_ms;
+	session->connect_info.congestion_control_interval_ms = connect_info->congestion_control_interval_ms;
 
 	return CHIAKI_ERR_SUCCESS;
 

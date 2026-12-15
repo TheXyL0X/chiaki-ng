@@ -533,6 +533,101 @@ void QmlSettings::setAudioBufferSize(int size)
     emit audioBufferSizeChanged();
 }
 
+int QmlSettings::latencyPreset() const
+{
+    return static_cast<int>(settings->GetLatencyPreset());
+}
+
+void QmlSettings::setLatencyPreset(int preset)
+{
+    settings->SetLatencyPreset(static_cast<LatencyPreset>(preset));
+    emit latencyPresetChanged();
+}
+
+void QmlSettings::applyLatencyPreset(int preset)
+{
+    settings->ApplyLatencyPreset(static_cast<LatencyPreset>(preset));
+    refreshAllKeys();
+    emit latencyPresetChanged();
+}
+
+uint QmlSettings::avReorderTimeoutUs() const
+{
+    return settings->GetAvReorderTimeoutUs();
+}
+
+void QmlSettings::setAvReorderTimeoutUs(uint us)
+{
+    settings->SetAvReorderTimeoutUs(us);
+    emit avReorderTimeoutUsChanged();
+}
+
+uint QmlSettings::audioJitterPrefill() const
+{
+    return settings->GetAudioJitterPrefill();
+}
+
+void QmlSettings::setAudioJitterPrefill(uint v)
+{
+    settings->SetAudioJitterPrefill(v);
+    emit audioJitterPrefillChanged();
+}
+
+uint QmlSettings::audioJitterBufferSize() const
+{
+    return settings->GetAudioJitterBufferSize();
+}
+
+void QmlSettings::setAudioJitterBufferSize(uint v)
+{
+    settings->SetAudioJitterBufferSize(v);
+    emit audioJitterBufferSizeChanged();
+}
+
+uint QmlSettings::idrRetryIntervalMs() const
+{
+    return settings->GetIdrRetryIntervalMs();
+}
+
+void QmlSettings::setIdrRetryIntervalMs(uint v)
+{
+    settings->SetIdrRetryIntervalMs(v);
+    emit idrRetryIntervalMsChanged();
+}
+
+uint QmlSettings::congestionControlIntervalMs() const
+{
+    return settings->GetCongestionControlIntervalMs();
+}
+
+void QmlSettings::setCongestionControlIntervalMs(uint v)
+{
+    settings->SetCongestionControlIntervalMs(v);
+    emit congestionControlIntervalMsChanged();
+}
+
+uint QmlSettings::inputPollIntervalMs() const
+{
+    return settings->GetInputPollIntervalMs();
+}
+
+void QmlSettings::setInputPollIntervalMs(uint v)
+{
+    settings->SetInputPollIntervalMs(v);
+    emit inputPollIntervalMsChanged();
+}
+
+bool QmlSettings::autoUpdateCheck() const
+{
+    return settings->GetAutoUpdateCheck();
+}
+
+void QmlSettings::setAutoUpdateCheck(bool enabled)
+{
+    settings->SetAutoUpdateCheck(enabled);
+    emit autoUpdateCheckChanged();
+}
+
 int QmlSettings::audioVolume() const
 {
     return settings->GetAudioVolume();
@@ -2036,6 +2131,14 @@ void QmlSettings::refreshAllPlaceboKeys()
     emit placeboToneMappingToneLutSizeChanged();
     emit placeboToneMappingContrastRecoveryChanged();
     emit placeboChanged();
+    emit latencyPresetChanged();
+    emit avReorderTimeoutUsChanged();
+    emit audioJitterPrefillChanged();
+    emit audioJitterBufferSizeChanged();
+    emit idrRetryIntervalMsChanged();
+    emit congestionControlIntervalMsChanged();
+    emit inputPollIntervalMsChanged();
+    emit autoUpdateCheckChanged();
 }
 
 void QmlSettings::exportSettings()

@@ -1,22 +1,36 @@
 #!/usr/bin/env bash
 # Regenerer la traduction francaise a partir des sources QML et C++.
 #
-# Outils requis : lupdate et lrelease (paquet qttools).
-# Sous Windows ils sont fournis par PySide6 :
-#   C:/Users/<user>/AppData/Local/Programs/Python/Python312/Lib/site-packages/PySide6/lupdate.exe
-# On peut les passer par variable d'environnement :
+# Outils requis : lupdate et lrelease.
+#  - Linux : paquet qt6-tools (lupdate6/lrelease6 ou lupdate/lrelease),
+#    ou PySide6 pip (pyside6-lupdate / pyside6-lrelease).
+#  - Windows : PySide6 fournit lupdate.exe/lrelease.exe :
+#    C:/Users/<user>/AppData/Local/Programs/Python/Python312/Lib/site-packages/PySide6/lupdate.exe
+# On peut toujours forcer les chemins par variable d'environnement :
 #   LUPDATE=/chemin/lupdate LRELEASE=/chemin/lrelease bash scripts/replay-update-translations.sh
 set -e
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-PYSIDE="${PYSIDE:-}"
-LUPDATE="${LUPDATE:-$PYSIDE/lupdate.exe}"
-LRELEASE="${LRELEASE:-$PYSIDE/lrelease.exe}"
+pick_tool() {
+	# $1 = var name, $2.. = candidate commands/paths
+	local var="$1"; shift
+	if [ -n "${!var:-}" ]; then
+		command -v "${!var}" >/dev/null 2>&1 && { echo "${!var}"; return; }
+		[ -x "${!var}" ] && { echo "${!var}"; return; }
+	fi
+	for c in "$@"; do
+		command -v "$c" >/dev/null 2>&1 && { echo "$c"; return; }
+	done
+	echo ""
+}
 
-if ! command -v "$LUPDATE" >/dev/null 2>&1 && [ ! -x "$LUPDATE" ]; then
-	echo "lupdate introuvable. Installe PySide6 (pip install PySide6-Essentials) ou passe LUPDATE=..." >&2
+LUPDATE="$(pick_tool LUPDATE lupdate lupdate6 pyside6-lupdate "${PYSIDE:-}/lupdate.exe")"
+LRELEASE="$(pick_tool LRELEASE lrelease lrelease6 pyside6-lrelease "${PYSIDE:-}/lrelease.exe")"
+
+if [ -z "$LUPDATE" ] || [ -z "$LRELEASE" ]; then
+	echo "lupdate/lrelease introuvables. Installe qt6-tools (Linux), PySide6-Essentials (pip, fournit pyside6-lupdate/pyside6-lrelease) ou passe LUPDATE=... LRELEASE=..." >&2
 	exit 1
 fi
 

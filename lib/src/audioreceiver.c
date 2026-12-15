@@ -30,6 +30,17 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_audio_receiver_init(ChiakiAudioReceiver *au
 	audio_receiver->jitter_buffer_count = 0;
 	memset(audio_receiver->jitter_buffer, 0, sizeof(audio_receiver->jitter_buffer));
 
+	// Latency knobs from the connect info; 0 means library default. The jitter
+	// buffer array is fixed-size, so clamp to its capacity.
+	uint32_t prefill = session->connect_info.audio_jitter_prefill;
+	uint32_t buf_max = session->connect_info.audio_jitter_buffer_size;
+	audio_receiver->jitter_prefill = prefill ? prefill : CHIAKI_AUDIO_JITTER_PREFILL;
+	audio_receiver->jitter_buffer_max = buf_max ? buf_max : CHIAKI_AUDIO_JITTER_BUFFER_SIZE;
+	if(audio_receiver->jitter_buffer_max > sizeof(audio_receiver->jitter_buffer) / sizeof(audio_receiver->jitter_buffer[0]))
+		audio_receiver->jitter_buffer_max = sizeof(audio_receiver->jitter_buffer) / sizeof(audio_receiver->jitter_buffer[0]);
+	if(audio_receiver->jitter_prefill > audio_receiver->jitter_buffer_max)
+		audio_receiver->jitter_prefill = audio_receiver->jitter_buffer_max;
+
 	ChiakiErrorCode err = chiaki_mutex_init(&audio_receiver->mutex, false);
 	if(err != CHIAKI_ERR_SUCCESS)
 		return err;
@@ -187,7 +198,7 @@ static void chiaki_audio_receiver_frame(ChiakiAudioReceiver *audio_receiver, Chi
 			buf_size = 0;
 		}
 
-		if(!audio_receiver->playback_started && audio_receiver->jitter_buffer_count >= CHIAKI_AUDIO_JITTER_PREFILL)
+		if(!audio_receiver->playback_started && audio_receiver->jitter_buffer_count >= audio_receiver->jitter_prefill)
 		{
 			int oldest = chiaki_audio_receiver_find_oldest_audio_slot(audio_receiver);
 			if(oldest >= 0)
@@ -224,9 +235,9 @@ static void chiaki_audio_receiver_frame(ChiakiAudioReceiver *audio_receiver, Chi
 				bool can_conceal_loss = false;
 				if(newer_audio_buffered && newest >= 0)
 				{
-					if(audio_receiver->jitter_buffer_count >= CHIAKI_AUDIO_JITTER_PREFILL)
+					if(audio_receiver->jitter_buffer_count >= audio_receiver->jitter_prefill)
 					{
-						ChiakiSeqNum16 required_lookahead = audio_receiver->next_frame_index + CHIAKI_AUDIO_JITTER_PREFILL;
+						ChiakiSeqNum16 required_lookahead = audio_receiver->next_frame_index + (ChiakiSeqNum16)audio_receiver->jitter_prefill;
 						can_conceal_loss = chiaki_seq_num_16_gt(audio_receiver->jitter_buffer[newest].frame_index, required_lookahead - 1);
 					}
 					else
@@ -267,7 +278,7 @@ unlock_and_exit:
 
 static void chiaki_audio_receiver_clear_jitter_buffer(ChiakiAudioReceiver *audio_receiver)
 {
-	for(size_t i = 0; i < CHIAKI_AUDIO_JITTER_BUFFER_SIZE; i++)
+	for(size_t i = 0; i < audio_receiver->jitter_buffer_max; i++)
 	{
 		free(audio_receiver->jitter_buffer[i].buf);
 		audio_receiver->jitter_buffer[i].buf = NULL;
@@ -279,7 +290,7 @@ static void chiaki_audio_receiver_clear_jitter_buffer(ChiakiAudioReceiver *audio
 
 static int chiaki_audio_receiver_find_audio_slot(const ChiakiAudioReceiver *audio_receiver, ChiakiSeqNum16 frame_index)
 {
-	for(size_t i = 0; i < CHIAKI_AUDIO_JITTER_BUFFER_SIZE; i++)
+	for(size_t i = 0; i < audio_receiver->jitter_buffer_max; i++)
 	{
 		if(audio_receiver->jitter_buffer[i].occupied && audio_receiver->jitter_buffer[i].frame_index == frame_index)
 			return (int)i;
@@ -290,7 +301,7 @@ static int chiaki_audio_receiver_find_audio_slot(const ChiakiAudioReceiver *audi
 static int chiaki_audio_receiver_find_oldest_audio_slot(const ChiakiAudioReceiver *audio_receiver)
 {
 	int oldest = -1;
-	for(size_t i = 0; i < CHIAKI_AUDIO_JITTER_BUFFER_SIZE; i++)
+	for(size_t i = 0; i < audio_receiver->jitter_buffer_max; i++)
 	{
 		if(!audio_receiver->jitter_buffer[i].occupied)
 			continue;
@@ -304,7 +315,7 @@ static int chiaki_audio_receiver_find_oldest_audio_slot(const ChiakiAudioReceive
 static int chiaki_audio_receiver_find_newest_audio_slot(const ChiakiAudioReceiver *audio_receiver)
 {
 	int newest = -1;
-	for(size_t i = 0; i < CHIAKI_AUDIO_JITTER_BUFFER_SIZE; i++)
+	for(size_t i = 0; i < audio_receiver->jitter_buffer_max; i++)
 	{
 		if(!audio_receiver->jitter_buffer[i].occupied)
 			continue;
@@ -321,7 +332,7 @@ static bool chiaki_audio_receiver_store_audio_frame_locked(ChiakiAudioReceiver *
 		return false;
 
 	int free_slot = -1;
-	for(size_t i = 0; i < CHIAKI_AUDIO_JITTER_BUFFER_SIZE; i++)
+	for(size_t i = 0; i < audio_receiver->jitter_buffer_max; i++)
 	{
 		if(!audio_receiver->jitter_buffer[i].occupied)
 		{

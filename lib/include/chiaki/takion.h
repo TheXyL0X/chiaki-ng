@@ -116,6 +116,9 @@ typedef struct chiaki_takion_connect_info_t
 	bool enable_crypt;
 	bool enable_dualsense;
 	uint8_t protocol_version;
+	// Max time in microseconds to wait for a missing AV packet head before skipping
+	// ahead. 0 = library default (TAKION_AV_REORDER_TIMEOUT_US).
+	uint32_t av_reorder_timeout_us;
 	bool close_socket; // close socket when finishing takion
 } ChiakiTakionConnectInfo;
 
@@ -157,6 +160,7 @@ typedef struct chiaki_takion_t
 	bool video_queue_initialized;
 	int64_t video_queue_head_wait_start_us;
 	uint64_t video_queue_head_wait_seq_num;
+	uint32_t av_reorder_timeout_us; // resolved effective reorder timeout (never 0 after connect)
 	ChiakiTakionSendBuffer send_buffer;
 	/**
 	 * send_buffer only exists from the end of the handshake until the receive loop ends.

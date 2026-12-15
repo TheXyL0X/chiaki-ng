@@ -73,6 +73,18 @@ enum class RenderBackend {
 	OpenGL
 };
 
+/**
+ * Built-in latency presets. "Custom" means the user tuned the individual
+ * settings by hand; the other values are applied as a bundle by
+ * Settings::ApplyLatencyPreset().
+ */
+enum class LatencyPreset {
+	Custom = 0,
+	Balanced = 1,
+	LowLatency = 2,
+	UltraLowLatency = 3
+};
+
 enum class WindowType {
 	SelectedResolution,
 	CustomResolution,
@@ -428,6 +440,36 @@ class Settings : public QObject
 		void SetPortGuessCount(int count);
 		int GetPortGuessSocketCount() const;
 		void SetPortGuessSocketCount(int count);
+
+		// --- Latency tuning knobs (0 = library default) ---
+		LatencyPreset GetLatencyPreset() const;
+		void SetLatencyPreset(LatencyPreset preset);
+		/**
+		 * Write the whole bundle of settings managed by the given preset.
+		 * Custom only stores the preset value without touching anything else.
+		 */
+		void ApplyLatencyPreset(LatencyPreset preset);
+
+		uint32_t GetAvReorderTimeoutUs() const { return settings.value("settings/av_reorder_timeout_us", 0).toUInt(); }
+		void SetAvReorderTimeoutUs(uint32_t us) { settings.setValue("settings/av_reorder_timeout_us", us); }
+		uint32_t GetAudioJitterPrefill() const { return settings.value("settings/audio_jitter_prefill", 0).toUInt(); }
+		void SetAudioJitterPrefill(uint32_t v) { settings.setValue("settings/audio_jitter_prefill", v); }
+		uint32_t GetAudioJitterBufferSize() const { return settings.value("settings/audio_jitter_buffer_size", 0).toUInt(); }
+		void SetAudioJitterBufferSize(uint32_t v) { settings.setValue("settings/audio_jitter_buffer_size", v); }
+		uint32_t GetIdrRetryIntervalMs() const { return settings.value("settings/idr_retry_interval_ms", 0).toUInt(); }
+		void SetIdrRetryIntervalMs(uint32_t v) { settings.setValue("settings/idr_retry_interval_ms", v); }
+		uint32_t GetCongestionControlIntervalMs() const { return settings.value("settings/congestion_control_interval_ms", 0).toUInt(); }
+		void SetCongestionControlIntervalMs(uint32_t v) { settings.setValue("settings/congestion_control_interval_ms", v); }
+		uint32_t GetInputPollIntervalMs() const { return settings.value("settings/input_poll_interval_ms", 4).toUInt(); }
+		void SetInputPollIntervalMs(uint32_t v) { settings.setValue("settings/input_poll_interval_ms", v); }
+
+		// --- Auto-updater ---
+		bool GetAutoUpdateCheck() const { return settings.value("settings/auto_update_check", true).toBool(); }
+		void SetAutoUpdateCheck(bool enabled) { settings.setValue("settings/auto_update_check", enabled); }
+		qint64 GetUpdateLastCheck() const { return settings.value("update/last_check", 0).toLongLong(); }
+		void SetUpdateLastCheck(qint64 epoch_ms) { settings.setValue("update/last_check", epoch_ms); }
+		QString GetUpdateLastTag() const { return settings.value("update/last_tag", QString()).toString(); }
+		void SetUpdateLastTag(const QString &tag) { settings.setValue("update/last_tag", tag); }
 
 		QString GetPsnAuthToken() const;
 		void SetPsnAuthToken(QString auth_token);

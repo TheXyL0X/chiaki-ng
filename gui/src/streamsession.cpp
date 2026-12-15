@@ -315,6 +315,11 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	this->packet_loss_max = settings->GetPacketLossReportedMax();
 	this->audio_video_disabled = settings->GetAudioVideoDisabled();
 	this->haptic_override = settings->GetHapticOverride();
+	av_reorder_timeout_us = settings->GetAvReorderTimeoutUs();
+	audio_jitter_prefill = settings->GetAudioJitterPrefill();
+	audio_jitter_buffer_size = settings->GetAudioJitterBufferSize();
+	idr_retry_interval_ms = settings->GetIdrRetryIntervalMs();
+	congestion_control_interval_ms = settings->GetCongestionControlIntervalMs();
 #if CHIAKI_GUI_ENABLE_STEAMDECK_NATIVE
 	this->enable_steamdeck_haptics = settings->GetSteamDeckHapticsEnabled();
 	this->vertical_sdeck = settings->GetVerticalDeckEnabled();
@@ -477,6 +482,11 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	chiaki_connect_info.packet_loss_max = connect_info.packet_loss_max;
 	chiaki_connect_info.auto_regist = connect_info.auto_regist;
 	chiaki_connect_info.audio_video_disabled = connect_info.audio_video_disabled;
+	chiaki_connect_info.av_reorder_timeout_us = connect_info.av_reorder_timeout_us;
+	chiaki_connect_info.audio_jitter_prefill = connect_info.audio_jitter_prefill;
+	chiaki_connect_info.audio_jitter_buffer_size = connect_info.audio_jitter_buffer_size;
+	chiaki_connect_info.idr_retry_interval_ms = connect_info.idr_retry_interval_ms;
+	chiaki_connect_info.congestion_control_interval_ms = connect_info.congestion_control_interval_ms;
 
 	dpad_touch_shortcut1 = connect_info.dpad_touch_shortcut1;
 	dpad_touch_shortcut2 = connect_info.dpad_touch_shortcut2;
@@ -629,7 +639,14 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 			orient_dirty = false;
 		}
 	});
-	timer->start(SETSU_UPDATE_INTERVAL_MS);
+	// Poll the touchpad at the configured input poll interval (latency preset
+	// friendly): clamp to 1..100 ms like ControllerManager::SetUpdateIntervalMs.
+	uint setsu_interval = settings ? settings->GetInputPollIntervalMs() : SETSU_UPDATE_INTERVAL_MS;
+	if(setsu_interval < 1)
+		setsu_interval = 1;
+	if(setsu_interval > 100)
+		setsu_interval = 100;
+	timer->start((int)setsu_interval);
 #endif
 
 #if CHIAKI_GUI_ENABLE_STEAMDECK_NATIVE

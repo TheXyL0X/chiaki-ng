@@ -73,6 +73,9 @@ class QmlMainWindow : public QWindow
     Q_PROPERTY(double pendingFrameAge READ pendingFrameAge NOTIFY pendingFrameAgeChanged)
 
 public:
+    /// Debug helper: invoke a method on the root QML object (e.g. showSettingsDialog).
+    void DebugInvokeRootMethod(const QString &method, const QVariant &arg = QVariant());
+
     enum class UpdateRequestReason {
         Unknown,
         SceneChanged,

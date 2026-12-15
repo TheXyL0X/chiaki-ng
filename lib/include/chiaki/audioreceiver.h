@@ -45,6 +45,8 @@ typedef struct chiaki_audio_receiver_t
 		size_t buf_size;
 	} jitter_buffer[8];
 	size_t jitter_buffer_count;
+	size_t jitter_prefill;    // frames to buffer before playback starts (<= 8)
+	size_t jitter_buffer_max; // max frames actually used in jitter_buffer (<= 8)
 } ChiakiAudioReceiver;
 
 CHIAKI_EXPORT ChiakiErrorCode chiaki_audio_receiver_init(ChiakiAudioReceiver *audio_receiver, struct chiaki_session_t *session, ChiakiPacketStats *packet_stats);

@@ -1,5 +1,11 @@
 
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
+
+# CMake 4.x refuses projects that declare a minimum below 3.5; some bundled
+# third-party submodules still do, so allow them when building with CMake 4+.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.0)
+	set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+endif()
 
 project(chiaki)
 
@@ -118,7 +124,11 @@ if(CHIAKI_ENABLE_SPEEX)
 	endif()
 endif()
 
-find_package(PythonInterp 3 REQUIRED) # Make sure nanopb doesn't find Python 2.7 because Python 2 should just die.
+# Python 3 for the nanopb generator. FindPythonInterp was removed in CMake 4.0,
+# so use the modern Python3 module (available since CMake 3.12).
+find_package(Python3 3 REQUIRED COMPONENTS Interpreter)
+# Legacy variable still referenced by the nanopb protobuf generation.
+set(PYTHON_EXECUTABLE "${Python3_EXECUTABLE}")
 
 if(CHIAKI_USE_SYSTEM_NANOPB)
 	if(CHIAKI_USE_SYSTEM_NANOPB STREQUAL AUTO)
@@ -137,6 +147,22 @@ endif()
 add_subdirectory(third-party)
 
 add_definitions(-DCHIAKI_VERSION_MAJOR=${CHIAKI_VERSION_MAJOR} -DCHIAKI_VERSION_MINOR=${CHIAKI_VERSION_MINOR} -DCHIAKI_VERSION_PATCH=${CHIAKI_VERSION_PATCH} -DCHIAKI_VERSION=\"${CHIAKI_VERSION}\")
+
+# Short commit sha of the current checkout, embedded so the built-in updater can
+# tell two builds of the same version apart (replay-<version>-<sha> tags).
+set(CHIAKI_GIT_SHA "unknown")
+find_package(Git QUIET)
+if(GIT_FOUND)
+	execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
+		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+		OUTPUT_VARIABLE CHIAKI_GIT_SHA_RAW
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET)
+	if(CHIAKI_GIT_SHA_RAW)
+		set(CHIAKI_GIT_SHA ${CHIAKI_GIT_SHA_RAW})
+	endif()
+endif()
+add_definitions(-DCHIAKI_GIT_SHA=\"${CHIAKI_GIT_SHA}\")
 
 if(CHIAKI_LIB_ENABLE_MBEDTLS)
 	add_definitions(-DCHIAKI_LIB_ENABLE_MBEDTLS)

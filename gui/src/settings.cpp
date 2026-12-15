@@ -699,6 +699,115 @@ void Settings::SetPlaceboPreset(PlaceboPreset preset)
 	settings.setValue("settings/placebo_preset", placebo_preset_values[preset]);
 }
 
+static const QMap<LatencyPreset, QString> latency_preset_values = {
+	{ LatencyPreset::Custom, "custom" },
+	{ LatencyPreset::Balanced, "balanced" },
+	{ LatencyPreset::LowLatency, "low_latency" },
+	{ LatencyPreset::UltraLowLatency, "ultra_low_latency" }
+};
+
+static const LatencyPreset latency_preset_default = LatencyPreset::Custom;
+
+LatencyPreset Settings::GetLatencyPreset() const
+{
+	auto v = settings.value("settings/latency_preset", latency_preset_values[latency_preset_default]).toString();
+	return latency_preset_values.key(v, latency_preset_default);
+}
+
+void Settings::SetLatencyPreset(LatencyPreset preset)
+{
+	settings.setValue("settings/latency_preset", latency_preset_values[preset]);
+}
+
+void Settings::ApplyLatencyPreset(LatencyPreset preset)
+{
+	SetLatencyPreset(preset);
+
+	// Common latency-relevant settings for all non-custom presets
+	if(preset != LatencyPreset::Custom)
+	{
+		SetVSyncEnabled(false);
+		SetIDROnFECFailureEnabled(true);
+		SetPlaceboFrameMixer(PlaceboFrameMixer::None);
+		SetDirectFrameMapping(true);
+		SetPlaceboDeinterlaceEnabled(false);
+		SetPlaceboDebandEnabled(false);
+		SetUseZeroCopy(true);
+		SetVulkanDeferredSwap(false);
+		SetPlaceboPreset(PlaceboPreset::Fast);
+		SetFPSLocalPS4(CHIAKI_VIDEO_FPS_PRESET_60);
+		SetFPSRemotePS4(CHIAKI_VIDEO_FPS_PRESET_60);
+		SetFPSLocalPS5(CHIAKI_VIDEO_FPS_PRESET_60);
+		SetFPSRemotePS5(CHIAKI_VIDEO_FPS_PRESET_60);
+		SetBitrateLocalPS4(0);
+		SetBitrateRemotePS4(0);
+		SetBitrateLocalPS5(0);
+		SetBitrateRemotePS5(0);
+	}
+
+	switch(preset)
+	{
+		case LatencyPreset::Balanced:
+			// Reference: the upstream defaults.
+			SetResolutionLocalPS4(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
+			SetResolutionRemotePS4(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
+			SetResolutionLocalPS5(CHIAKI_VIDEO_RESOLUTION_PRESET_1080p);
+			SetResolutionRemotePS5(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
+			SetCodecPS4(CHIAKI_CODEC_H264);
+			SetCodecLocalPS5(CHIAKI_CODEC_H265);
+			SetCodecRemotePS5(CHIAKI_CODEC_H265);
+			SetAudioBufferSize(0); // auto -> 9600 bytes (~50 ms)
+			SetAudioJitterPrefill(0);
+			SetAudioJitterBufferSize(0);
+			SetAvReorderTimeoutUs(0);
+			SetIdrRetryIntervalMs(0);
+			SetCongestionControlIntervalMs(0);
+			SetInputPollIntervalMs(4);
+			SetPacketLossReportedMax(0.05f);
+			SetPlaceboPreset(PlaceboPreset::HighQuality);
+			break;
+		case LatencyPreset::LowLatency:
+			SetResolutionLocalPS4(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
+			SetResolutionRemotePS4(CHIAKI_VIDEO_RESOLUTION_PRESET_540p);
+			SetResolutionLocalPS5(CHIAKI_VIDEO_RESOLUTION_PRESET_1080p);
+			SetResolutionRemotePS5(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
+			SetCodecPS4(CHIAKI_CODEC_H264);
+			SetCodecLocalPS5(CHIAKI_CODEC_H265);
+			SetCodecRemotePS5(CHIAKI_CODEC_H264); // less bandwidth on WAN = less queuing
+			SetAudioBufferSize(4800);  // ~25 ms @48 kHz stereo s16
+			SetAudioJitterPrefill(2);
+			SetAudioJitterBufferSize(6);
+			SetAvReorderTimeoutUs(8000);   // ~half a frame @60 fps
+			SetIdrRetryIntervalMs(500);
+			SetCongestionControlIntervalMs(100);
+			SetInputPollIntervalMs(2);
+			SetPacketLossReportedMax(0.02f);
+			break;
+		case LatencyPreset::UltraLowLatency:
+			SetResolutionLocalPS4(CHIAKI_VIDEO_RESOLUTION_PRESET_540p);
+			SetResolutionRemotePS4(CHIAKI_VIDEO_RESOLUTION_PRESET_360p);
+			SetResolutionLocalPS5(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
+			SetResolutionRemotePS5(CHIAKI_VIDEO_RESOLUTION_PRESET_540p);
+			SetCodecPS4(CHIAKI_CODEC_H264);
+			SetCodecLocalPS5(CHIAKI_CODEC_H264); // fastest decode path everywhere
+			SetCodecRemotePS5(CHIAKI_CODEC_H264);
+			SetAudioBufferSize(1920);  // ~10 ms @48 kHz stereo s16
+			SetAudioJitterPrefill(1);
+			SetAudioJitterBufferSize(4);
+			SetAvReorderTimeoutUs(4000);   // quarter frame @60 fps
+			SetIdrRetryIntervalMs(200);
+			SetCongestionControlIntervalMs(50);
+			SetInputPollIntervalMs(1);
+			SetPacketLossReportedMax(0.01f);
+			SetHardwareDecoder("auto");
+			break;
+		case LatencyPreset::Custom:
+			break;
+	}
+
+	Sync();
+}
+
 static const QMap<RenderBackend, QString> render_backend_values = {
 	{ RenderBackend::Vulkan, "vulkan" },
 	{ RenderBackend::OpenGL, "opengl" },

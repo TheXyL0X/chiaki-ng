@@ -18,6 +18,7 @@ nav:
     - Done: updates/done.md
     - Planned: updates/planned.md
   - DIY:
+    - Building on Linux: linux-build.md
     - Building the Flatpak Yourself: diy/buildit.md
     - Locally Building Documentation: diy/builddocs.md
     - Developing chiaki-ng on Steam Deck: diy/steamdeckdev.md

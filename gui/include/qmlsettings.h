@@ -161,6 +161,14 @@ class QmlSettings : public QObject
     Q_PROPERTY(int placeboToneMappingToneLutSize READ placeboToneMappingToneLutSize WRITE setPlaceboToneMappingToneLutSize NOTIFY placeboToneMappingToneLutSizeChanged)
     Q_PROPERTY(float placeboToneMappingContrastRecovery READ placeboToneMappingContrastRecovery WRITE setPlaceboToneMappingContrastRecovery NOTIFY placeboToneMappingContrastRecoveryChanged)
     Q_PROPERTY(float placeboToneMappingContrastSmoothness READ placeboToneMappingContrastSmoothness WRITE setPlaceboToneMappingContrastSmoothness NOTIFY placeboToneMappingContrastSmoothnessChanged)
+    Q_PROPERTY(int latencyPreset READ latencyPreset WRITE setLatencyPreset NOTIFY latencyPresetChanged)
+    Q_PROPERTY(uint avReorderTimeoutUs READ avReorderTimeoutUs WRITE setAvReorderTimeoutUs NOTIFY avReorderTimeoutUsChanged)
+    Q_PROPERTY(uint audioJitterPrefill READ audioJitterPrefill WRITE setAudioJitterPrefill NOTIFY audioJitterPrefillChanged)
+    Q_PROPERTY(uint audioJitterBufferSize READ audioJitterBufferSize WRITE setAudioJitterBufferSize NOTIFY audioJitterBufferSizeChanged)
+    Q_PROPERTY(uint idrRetryIntervalMs READ idrRetryIntervalMs WRITE setIdrRetryIntervalMs NOTIFY idrRetryIntervalMsChanged)
+    Q_PROPERTY(uint congestionControlIntervalMs READ congestionControlIntervalMs WRITE setCongestionControlIntervalMs NOTIFY congestionControlIntervalMsChanged)
+    Q_PROPERTY(uint inputPollIntervalMs READ inputPollIntervalMs WRITE setInputPollIntervalMs NOTIFY inputPollIntervalMsChanged)
+    Q_PROPERTY(bool autoUpdateCheck READ autoUpdateCheck WRITE setAutoUpdateCheck NOTIFY autoUpdateCheckChanged)
 
 public:
     QmlSettings(Settings *settings, QObject *parent = nullptr);
@@ -319,6 +327,24 @@ public:
     int rendererBackend() const;
     void setRendererBackend(int backend);
     Q_INVOKABLE bool restartApplication();
+
+    int latencyPreset() const;
+    void setLatencyPreset(int preset);
+    Q_INVOKABLE void applyLatencyPreset(int preset);
+    uint avReorderTimeoutUs() const;
+    void setAvReorderTimeoutUs(uint us);
+    uint audioJitterPrefill() const;
+    void setAudioJitterPrefill(uint v);
+    uint audioJitterBufferSize() const;
+    void setAudioJitterBufferSize(uint v);
+    uint idrRetryIntervalMs() const;
+    void setIdrRetryIntervalMs(uint v);
+    uint congestionControlIntervalMs() const;
+    void setCongestionControlIntervalMs(uint v);
+    uint inputPollIntervalMs() const;
+    void setInputPollIntervalMs(uint v);
+    bool autoUpdateCheck() const;
+    void setAutoUpdateCheck(bool enabled);
 
     QString autoConnectMac() const;
     void setAutoConnectMac(const QString &mac);
@@ -766,6 +792,14 @@ signals:
     void placeboToneMappingContrastRecoveryChanged();
     void placeboToneMappingContrastSmoothnessChanged();
     void placeboChanged();
+    void latencyPresetChanged();
+    void avReorderTimeoutUsChanged();
+    void audioJitterPrefillChanged();
+    void audioJitterBufferSizeChanged();
+    void idrRetryIntervalMsChanged();
+    void congestionControlIntervalMsChanged();
+    void inputPollIntervalMsChanged();
+    void autoUpdateCheckChanged();
 
 private:
     Settings *settings = {};

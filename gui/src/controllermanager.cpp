@@ -153,9 +153,9 @@ ControllerManager::ControllerManager(QObject *parent)
 	if(SDL_Init(SDL_INIT_GAMECONTROLLER) < 0)
 		return;
 
-	auto timer = new QTimer(this);
-	connect(timer, &QTimer::timeout, this, &ControllerManager::HandleEvents);
-	timer->start(UPDATE_INTERVAL_MS);
+	event_timer = new QTimer(this);
+	connect(event_timer, &QTimer::timeout, this, &ControllerManager::HandleEvents);
+	event_timer->start(UPDATE_INTERVAL_MS);
 	auto move_timer = new QTimer(this);
 	connect(move_timer, &QTimer::timeout, this, &ControllerManager::CheckMoved);
 	move_timer->start(MOVE_CHECK_MS);
@@ -169,6 +169,20 @@ ControllerManager::~ControllerManager()
 #ifdef CHIAKI_GUI_ENABLE_SDL_GAMECONTROLLER
 	open_controllers.clear();
 	SDL_Quit();
+#endif
+}
+
+void ControllerManager::SetUpdateIntervalMs(uint ms)
+{
+	// Clamp to a sane range: 1 ms for the most responsive polling, 100 ms cap
+	// so a bad value can never make input feel dead.
+	if(ms < 1)
+		ms = 1;
+	if(ms > 100)
+		ms = 100;
+#ifdef CHIAKI_GUI_ENABLE_SDL_GAMECONTROLLER
+	if(event_timer)
+		event_timer->setInterval((int)ms);
 #endif
 }
 

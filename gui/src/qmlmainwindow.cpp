@@ -4917,6 +4917,13 @@ void QmlMainWindow::doneOpenGLContextCurrent()
     }, Qt::BlockingQueuedConnection);
 }
 
+void QmlMainWindow::DebugInvokeRootMethod(const QString &method, const QVariant &arg)
+{
+    if(!quick_item)
+        return;
+    QMetaObject::invokeMethod(quick_item, method.toUtf8().constData(), Q_ARG(QVariant, arg));
+}
+
 void QmlMainWindow::init(Settings *settings, bool exit_app_on_stream_exit)
 {
     bypass_frame_queue = settings->GetDirectFrameMapping();

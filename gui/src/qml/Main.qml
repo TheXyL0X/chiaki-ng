@@ -188,8 +188,8 @@ Item {
         stack.push(registDialogComponent, {host: host, ps5: ps5});
     }
 
-    function showSettingsDialog() {
-        stack.push(settingsDialogComponent);
+    function showSettingsDialog(openAbout) {
+        stack.push(settingsDialogComponent, {showAboutOnOpen: !!openAbout});
     }
 
     function showDisplaySettingsDialog() {

@@ -16,6 +16,8 @@ DialogView {
     }
     property int selectedConsole: SettingsDialog.Console.PS5
     property bool quitControllerMapping: true
+    property bool showAboutOnOpen: false
+    onVisibleChanged: if(visible && showAboutOnOpen) { showAboutOnOpen = false; aboutDialog.open() }
     id: dialog
     title: qsTr("Settings")
     header: qsTr("* Defaults in () to right of value or marked with (Default)")
@@ -1110,6 +1112,126 @@ DialogView {
                         columns: 3
                         rowSpacing: 10
                         columnSpacing: 20
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("Latency Preset:")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Applies a bundle of settings optimized for low input-to-display latency. Switch back to Custom to tune everything by hand.")
+                        }
+
+                        C.ComboBox {
+                            id: latencyPresetCombo
+                            property bool applyingPreset: false
+                            Layout.preferredWidth: 400
+                            Layout.alignment: Qt.AlignLeft
+                            model: [qsTr("Custom (manual)"), qsTr("Balanced (defaults)"), qsTr("Low Latency"), qsTr("Ultra Low Latency")]
+                            currentIndex: Chiaki.settings.latencyPreset
+                            onActivated: (index) => {
+                                applyingPreset = true
+                                Chiaki.settings.applyLatencyPreset(index)
+                                applyingPreset = false
+                            }
+                            Connections {
+                                target: Chiaki.settings
+                                // Any manual change to a preset-managed setting switches back to Custom.
+                                function onResolutionLocalPS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onResolutionRemotePS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onResolutionLocalPS4Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onResolutionRemotePS4Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onAudioBufferSizeChanged() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onVSyncEnabledChanged() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onVideoPresetChanged() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onBitrateLocalPS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                function onCodecLocalPS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                            }
+                        }
+
+                        Label {
+                            text: qsTr("(applies resolution, codec, audio buffer, vsync, renderer preset…)")
+                            color: Theme.textFaint
+                            font.pixelSize: Theme.tiny
+                            wrapMode: Text.Wrap
+                            Layout.preferredWidth: 220
+                        }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("AV reorder timeout")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Max time in microseconds to wait for a lost video packet before skipping ahead. Lower = less latency on lossy links, but more FEC failures.")
+                        }
+                        C.TextField {
+                            Layout.preferredWidth: 400
+                            text: Chiaki.settings.avReorderTimeoutUs
+                            onEditingFinished: Chiaki.settings.avReorderTimeoutUs = parseInt(text) || 0
+                        }
+                        Label { text: qsTr("µs (0 = 16000 default)"); color: Theme.textFaint; font.pixelSize: Theme.tiny }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("Audio jitter prefill")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
+                        }
+                        C.TextField {
+                            Layout.preferredWidth: 400
+                            text: Chiaki.settings.audioJitterPrefill
+                            onEditingFinished: Chiaki.settings.audioJitterPrefill = parseInt(text) || 0
+                        }
+                        Label { text: qsTr("frames (0 = 3 default)"); color: Theme.textFaint; font.pixelSize: Theme.tiny }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("Audio jitter buffer size")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
+                        }
+                        C.TextField {
+                            Layout.preferredWidth: 400
+                            text: Chiaki.settings.audioJitterBufferSize
+                            onEditingFinished: Chiaki.settings.audioJitterBufferSize = parseInt(text) || 0
+                        }
+                        Label { text: qsTr("frames (0 = 8 default)"); color: Theme.textFaint; font.pixelSize: Theme.tiny }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("IDR retry interval")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("How often (ms) a keyframe is re-requested while waiting after a FEC failure. Lower = faster recovery after heavy loss.")
+                        }
+                        C.TextField {
+                            Layout.preferredWidth: 400
+                            text: Chiaki.settings.idrRetryIntervalMs
+                            onEditingFinished: Chiaki.settings.idrRetryIntervalMs = parseInt(text) || 0
+                        }
+                        Label { text: qsTr("ms (0 = 1000 default)"); color: Theme.textFaint; font.pixelSize: Theme.tiny }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("Congestion report interval")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("How often (ms) packet-loss stats are reported to the console. Lower = faster reaction to congestion.")
+                        }
+                        C.TextField {
+                            Layout.preferredWidth: 400
+                            text: Chiaki.settings.congestionControlIntervalMs
+                            onEditingFinished: Chiaki.settings.congestionControlIntervalMs = parseInt(text) || 0
+                        }
+                        Label { text: qsTr("ms (0 = 200 default)"); color: Theme.textFaint; font.pixelSize: Theme.tiny }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("Controller poll interval")
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
+                        }
+                        C.TextField {
+                            Layout.preferredWidth: 400
+                            text: Chiaki.settings.inputPollIntervalMs
+                            onEditingFinished: Chiaki.settings.inputPollIntervalMs = parseInt(text) || 4
+                        }
+                        Label { text: qsTr("ms (4 default)"); color: Theme.textFaint; font.pixelSize: Theme.tiny }
 
                         Label {
                             Layout.alignment: Qt.AlignRight
@@ -3315,11 +3437,14 @@ DialogView {
             Material.roundedScale: Material.MediumScale
             onAboutToHide: aboutButton.forceActiveFocus(Qt.TabFocusReason)
 
-            RowLayout {
-                spacing: 50
+            ColumnLayout {
+                spacing: 24
                 onVisibleChanged: if (visible) forceActiveFocus(Qt.TabFocusReason)
                 Keys.onReturnPressed: aboutDialog.close()
                 Keys.onEscapePressed: aboutDialog.close()
+
+              RowLayout {
+                spacing: 50
 
                 Image {
                     Layout.preferredWidth: 200
@@ -3344,6 +3469,84 @@ DialogView {
                         MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
                         GNU General Public License for more details.</p>".arg(Qt.application.version)
                 }
+              }
+
+              ColumnLayout {
+                    spacing: 10
+                    Layout.fillWidth: true
+
+                    Rectangle { height: 1; color: Theme.border; Layout.fillWidth: true }
+
+                    Label {
+                        text: qsTr("Updates")
+                        font.weight: Font.DemiBold
+                        font.pixelSize: Theme.body
+                        color: Theme.text
+                    }
+                    Label {
+                        text: qsTr("Current version: %1 (commit %2) — checking %3")
+                            .arg(Chiaki.updater.currentVersion).arg(Chiaki.updater.currentSha).arg(Chiaki.updater.repo)
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.tiny
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    C.CheckBox {
+                        text: qsTr("Check for updates automatically at startup")
+                        checked: Chiaki.settings.autoUpdateCheck
+                        onToggled: Chiaki.settings.autoUpdateCheck = checked
+                    }
+                    Label {
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.small
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                        text: {
+                            switch(Chiaki.updater.state) {
+                                case UpdateManager.Checking: return qsTr("Checking for updates…")
+                                case UpdateManager.NoUpdate: return qsTr("You are up to date.")
+                                case UpdateManager.UpdateAvailable: return qsTr("Update available: %1 (version %2)").arg(Chiaki.updater.latestTag).arg(Chiaki.updater.latestVersion)
+                                case UpdateManager.Downloading: return qsTr("Downloading %1… %2%").arg(Chiaki.updater.assetName).arg(Chiaki.updater.downloadProgress)
+                                case UpdateManager.Downloaded: return qsTr("Downloaded %1 — ready to install.").arg(Chiaki.updater.assetName)
+                                case UpdateManager.NotSupported: return qsTr("No self-update available for this install type (Flatpak / package / from source) — use the release page.")
+                                case UpdateManager.Error: return qsTr("Error: %1").arg(Chiaki.updater.errorString)
+                                default: return ""
+                            }
+                        }
+                    }
+                    ProgressBar {
+                        visible: Chiaki.updater.state === UpdateManager.Downloading
+                        from: 0; to: 100; value: Chiaki.updater.downloadProgress
+                        Layout.fillWidth: true
+                    }
+                    RowLayout {
+                        spacing: 8
+                        C.Button {
+                            text: qsTr("Check now")
+                            enabled: Chiaki.updater.state !== UpdateManager.Checking && Chiaki.updater.state !== UpdateManager.Downloading
+                            onClicked: Chiaki.updater.checkForUpdates(true)
+                        }
+                        C.Button {
+                            text: qsTr("Download update")
+                            visible: Chiaki.updater.state === UpdateManager.UpdateAvailable
+                            onClicked: Chiaki.updater.downloadUpdate()
+                        }
+                        C.Button {
+                            text: qsTr("Install & restart")
+                            visible: Chiaki.updater.state === UpdateManager.Downloaded
+                            onClicked: Chiaki.updater.installUpdate()
+                        }
+                        C.Button {
+                            text: qsTr("Release page")
+                            onClicked: Chiaki.updater.openReleasePage()
+                        }
+                        C.Button {
+                            text: qsTr("Dismiss")
+                            visible: Chiaki.updater.updateAvailable && Chiaki.updater.latestTag !== Chiaki.updater.dismissedTag
+                            onClicked: Chiaki.updater.dismissUpdate()
+                        }
+                    }
+              }
             }
         }
 

@@ -1,0 +1,191 @@
+name: Replay release - Linux AppImage + Windows builds
+
+# Publie sur la release GitHub du tag replay-* :
+#   - chiaki-ng.AppImage_x86_64                 (Linux, utilisé par l'auto-updater)
+#   - chiaki-ng-win_x64-MSYS2-portable-<tag>.zip (Windows portable)
+#   - chiaki-ng-windows-installer.exe           (Windows, installeur Inno Setup signé)
+# Les noms d'assets sont lus par l'updater intégré (gui/src/updatemanager.cpp).
+on:
+  push:
+    tags:
+      - 'replay-*'
+
+permissions:
+  contents: write
+
+jobs:
+  appimage_x64:
+    name: Build AppImage x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Podman
+        run: |
+          sudo apt update
+          sudo apt-get -y install podman
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+          path: 'chiaki-ng'
+
+      - name: Add QmlWebEngine Import
+        working-directory: chiaki-ng
+        run: |
+          cp scripts/qtwebengine_import.qml gui/src/qml/
+  
+      - name: Run build script
+        working-directory: chiaki-ng
+        run: |
+          set -xe
+          podman run --rm \
+            -v "`pwd`:/build/chiaki" \
+            -w "/build/chiaki" \
+            --device /dev/fuse \
+            --cap-add SYS_ADMIN \
+            -t docker.io/streetpea/chiaki-ng-builder:qt6.9.3 \
+            /bin/bash -c "sudo -E scripts/build-appimage.sh /build/appdir"
+          
+
+
+      - name: Rename AppImage asset for the updater
+        working-directory: chiaki-ng
+        run: mv appimage/chiaki-ng.AppImage chiaki-ng.AppImage_x86_64
+
+      - name: Upload to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: chiaki-ng/chiaki-ng.AppImage_x86_64
+          prerelease: true
+          make_latest: false
+
+  windows_x64:
+    name: Build Windows x64 (portable zip + signed installer)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Disable autocrlf
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: mingw64
+          update: true
+          install: git diffutils
+          pacboy: >-
+            ca-certificates:p
+            cc:p
+            cmake:p
+            curl:p
+            fast_float:p
+            fftw:p
+            json-c:p
+            libevent:p
+            lcms2:p
+            libdovi:p
+            meson:p
+            miniupnpc:p
+            gcc:p
+            nasm:p
+            ninja:p
+            openssl:p
+            opus:p
+            pkgconf:p
+            protobuf:p
+            python:p
+            python-psutil:p
+            python-glad:p
+            python-jinja:p
+            python-pip:p
+            qt6-base:p
+            qt6-declarative:p
+            qt6-svg:p
+            shaderc:p
+            speexdsp:p
+            spirv-cross:p
+            vulkan:p
+            vulkan-headers:p
+            
+      - name: Install python protobuf and zip
+        run: |
+          pip install protobuf
+          pacman -S git make unzip zip --noconfirm
+
+      - name: Build libbplacebo
+        run: |
+          scripts/build-libplacebo-windows.sh
+        env:
+          LIBPLACEBO_VERSION: ${{ github.event.inputs.libplacebo_version }}
+
+      - name: Setup ffmpeg
+        run: |
+          curl -LO https://github.com/streetpea/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
+          unzip ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/bin/." /mingw64/bin
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/include/." /mingw64/include
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/lib/." /mingw64/lib
+
+      - name: Build sdl2-compat
+        run: |
+          INSTALL_PREFIX=/mingw64 scripts/build-sdl2-compat.sh .
+          INSTALL_PREFIX=/mingw64 scripts/build-hidapi.sh .
+          cp /mingw64/lib/pkgconfig/sdl2-compat.pc /mingw64/lib/pkgconfig/sdl2.pc
+
+      - name: Configure chiaki-ng
+        run: |
+          cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCHIAKI_ENABLE_CLI=OFF
+
+      - name: Build chiaki-ng
+        run: |
+          cmake --build build --config Release --clean-first --target chiaki
+          
+      - name: Deploy chiaki-ng
+        run: |
+          ./scripts/deploy-windows-msys2.sh chiaki-ng-Win build/gui/chiaki.exe "${{ github.workspace }}/build/third-party/cpp-steam-tools" /mingw64 gui/src/qml
+
+      - name: Sign binaries (Smart App Control / Device Guard)
+        shell: pwsh
+        env:
+          REPLAY_SIGNING_PFX_B64: ${{ secrets.REPLAY_SIGNING_PFX_B64 }}
+          REPLAY_SIGNING_PWD: ${{ secrets.REPLAY_SIGNING_PWD }}
+        run: |
+          & "$env:GITHUB_WORKSPACE/scripts/sign-windows-build.ps1" "chiaki-ng-Win"
+
+      - name: Package chiaki-ng
+        run: |
+          CHIAKI_VERSION_MAJOR="$(grep 'CHIAKI_VERSION_MAJOR' CMakeLists.txt | grep -Eo '[0-9]+')"
+          CHIAKI_VERSION_MINOR="$(grep 'CHIAKI_VERSION_MINOR' CMakeLists.txt | grep -Eo '[0-9]+')"
+          CHIAKI_VERSION_PATCH="$(grep 'CHIAKI_VERSION_PATCH' CMakeLists.txt | grep -Eo '[0-9]+')"
+          RELEASE_PACKAGE_FILE="chiaki-ng-win_x64-MSYS2-portable-${{ github.ref_name }}.zip"
+          zip -r $RELEASE_PACKAGE_FILE chiaki-ng-Win
+          echo "RELEASE_PACKAGE_PATH=${RELEASE_PACKAGE_FILE}" >> $GITHUB_ENV
+
+      - name: Compile .ISS to .EXE Installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.9
+        with:
+          path: "scripts/chiaki-ng.iss"
+          options: /O+
+
+      - name: Sign installer
+        shell: pwsh
+        env:
+          REPLAY_SIGNING_PFX_B64: ${{ secrets.REPLAY_SIGNING_PFX_B64 }}
+          REPLAY_SIGNING_PWD: ${{ secrets.REPLAY_SIGNING_PWD }}
+        run: |
+          & "$env:GITHUB_WORKSPACE/scripts/sign-windows-build.ps1" "chiaki-ng-windows-installer.exe"
+
+      - name: Upload to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.RELEASE_PACKAGE_PATH }}
+            chiaki-ng-windows-installer.exe
+          prerelease: true
+          make_latest: false

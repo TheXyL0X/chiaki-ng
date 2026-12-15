@@ -118,6 +118,12 @@ class SdeckHapticsWorker;
 		QString duid;
 		QString psn_token;
 		QString psn_account_id;
+		// Latency knobs forwarded to ChiakiConnectInfo (0 = lib default)
+		uint32_t av_reorder_timeout_us = 0;
+		uint32_t audio_jitter_prefill = 0;
+		uint32_t audio_jitter_buffer_size = 0;
+		uint32_t idr_retry_interval_ms = 0;
+		uint32_t congestion_control_interval_ms = 0;
 		uint16_t dpad_touch_increment;
 		uint dpad_touch_shortcut1;
 		uint dpad_touch_shortcut2;

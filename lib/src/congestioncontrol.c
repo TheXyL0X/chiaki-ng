@@ -15,7 +15,7 @@ static void *congestion_control_thread_func(void *user)
 
 	while(true)
 	{
-		err = chiaki_bool_pred_cond_timedwait(&control->stop_cond, CONGESTION_CONTROL_INTERVAL_MS);
+		err = chiaki_bool_pred_cond_timedwait(&control->stop_cond, control->interval_ms);
 		if(err != CHIAKI_ERR_TIMEOUT)
 			break;
 
@@ -43,12 +43,13 @@ static void *congestion_control_thread_func(void *user)
 	return NULL;
 }
 
-CHIAKI_EXPORT ChiakiErrorCode chiaki_congestion_control_start(ChiakiCongestionControl *control, ChiakiTakion *takion, ChiakiPacketStats *stats, double packet_loss_max)
+CHIAKI_EXPORT ChiakiErrorCode chiaki_congestion_control_start(ChiakiCongestionControl *control, ChiakiTakion *takion, ChiakiPacketStats *stats, double packet_loss_max, uint32_t interval_ms)
 {
 	control->takion = takion;
 	control->stats = stats;
 	control->packet_loss_max = packet_loss_max;
 	control->packet_loss = 0;
+	control->interval_ms = interval_ms ? interval_ms : CONGESTION_CONTROL_INTERVAL_MS;
 
 	ChiakiErrorCode err = chiaki_bool_pred_cond_init(&control->stop_cond);
 	if(err != CHIAKI_ERR_SUCCESS)

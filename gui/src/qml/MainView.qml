@@ -198,6 +198,26 @@ Item {
             }
 
             Button {
+                id: updateButton
+                visible: Chiaki.updater.updateAvailable && Chiaki.updater.latestTag !== Chiaki.updater.dismissedTag
+                flat: true
+                focusPolicy: Qt.NoFocus
+                leftPadding: 14
+                rightPadding: 18
+                topPadding: 10
+                bottomPadding: 10
+                font.pixelSize: Theme.body
+                text: qsTr("⬇ Update %1 available").arg(Chiaki.updater.latestVersion)
+                onClicked: root.showSettingsDialog(true)
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: updateButton.hovered ? Theme.surfaceHover : Theme.surface
+                    border.width: 1
+                    border.color: updateButton.hovered ? Theme.accent : Theme.accent
+                }
+            }
+
+            Button {
                 id: addHostButton
                 text: qsTr("Add Console")
                 flat: true
