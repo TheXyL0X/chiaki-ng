@@ -182,7 +182,7 @@ Item {
                 contentItem: RowLayout {
                     spacing: 8
                     Image {
-                        source: "qrc:/icons/r1.svg"
+                        source: "qrc:/icons/refresh-24px.svg"
                         sourceSize: Qt.size(18, 18)
                         Layout.preferredWidth: 18
                         Layout.preferredHeight: 18

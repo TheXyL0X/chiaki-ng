@@ -2568,6 +2568,8 @@ DialogView {
                                     property bool lastInFocusChain: index == (chiakiKeys.count - 1)
                                     Layout.preferredWidth: 110
                                     Layout.preferredHeight: 42
+                                    leftPadding: 8
+                                    rightPadding: 8
                                     text: modelData.keyName
                                     Material.roundedScale: Material.SmallScale
                                     Material.background: visualFocus ? Material.accent : undefined
@@ -2988,6 +2990,7 @@ DialogView {
                                 id: dpadShortcut1
                                 implicitContentWidthPolicy: ComboBox.WidestText
                                 Layout.preferredWidth: 235
+                                font.pixelSize: Theme.small
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut1
@@ -3008,6 +3011,7 @@ DialogView {
                                 id: dpadShortcut2
                                 implicitContentWidthPolicy: ComboBox.WidestText
                                 Layout.preferredWidth: 235
+                                font.pixelSize: Theme.small
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut2
@@ -3028,6 +3032,7 @@ DialogView {
                                 id: dpadShortcut3
                                 implicitContentWidthPolicy: ComboBox.WidestText
                                 Layout.preferredWidth: 235
+                                font.pixelSize: Theme.small
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut3
@@ -3048,6 +3053,7 @@ DialogView {
                                 id: dpadShortcut4
                                 implicitContentWidthPolicy: ComboBox.WidestText
                                 Layout.preferredWidth: 235
+                                font.pixelSize: Theme.small
                                 firstInFocusChain: false
                                 model: [qsTr("Not Used"), qsTr("Cross"), qsTr("Moon"), qsTr("Box"), qsTr("Pyramid"), qsTr("Dpad Left"), qsTr("Dpad Right"), qsTr("Dpad Up"), qsTr("Dpad Down"), qsTr("L1"), qsTr("R1"), qsTr("L3"), qsTr("R3"), qsTr("Options"), qsTr("Share"), qsTr("Touchpad"), qsTr("PS")]
                                 currentIndex: Chiaki.settings.dpadTouchShortcut4
@@ -3346,6 +3352,7 @@ DialogView {
 
                         C.Button {
                             id: profile
+                            Layout.preferredWidth: 360
                             firstInFocusChain: true
                             text: qsTr("Manage Profiles")
                             onClicked: {
@@ -3356,6 +3363,7 @@ DialogView {
 
                     C.Button {
                         id: exportButton
+                        Layout.preferredWidth: 360
                         text: qsTr("Export settings to file")
                         onClicked: {
                             Chiaki.settings.exportSettings();
@@ -3365,6 +3373,7 @@ DialogView {
 
                     C.Button {
                         id: importButton
+                        Layout.preferredWidth: 360
                         text: qsTr("Import settings from file")
                         onClicked: {
                             Chiaki.settings.importSettings();
@@ -3374,6 +3383,7 @@ DialogView {
 
                     C.Button {
                         id: aboutButton
+                        Layout.preferredWidth: 360
                         text: qsTr("About Replay")
                         onClicked: aboutDialog.open()
                         Material.roundedScale: Material.SmallScale
@@ -3448,10 +3458,10 @@ DialogView {
                 Keys.onEscapePressed: aboutDialog.close()
 
               RowLayout {
-                spacing: 50
+                spacing: 32
 
                 Image {
-                    Layout.preferredWidth: 140
+                    Layout.preferredWidth: 120
                     Layout.alignment: Qt.AlignTop
                     fillMode: Image.PreserveAspectFit
                     verticalAlignment: Image.AlignTop
@@ -3459,7 +3469,7 @@ DialogView {
                 }
 
                 Label {
-                    Layout.preferredWidth: 420
+                    Layout.preferredWidth: 520
                     verticalAlignment: Text.AlignTop
                     wrapMode: Text.Wrap
                     textFormat: Text.RichText
@@ -3484,7 +3494,7 @@ DialogView {
                         color: Theme.text
                     }
                     Label {
-                        text: qsTr("Current version: %1 (commit %2) — checking %3")
+                        text: qsTr("Current version: %1 (commit %2) — repository: %3")
                             .arg(Chiaki.updater.currentVersion).arg(Chiaki.updater.currentSha).arg(Chiaki.updater.repo)
                         color: Theme.textMuted
                         font.pixelSize: Theme.tiny

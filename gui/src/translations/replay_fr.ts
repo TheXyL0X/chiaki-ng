@@ -2001,7 +2001,7 @@ Cela active :
     <message>
         <location filename="../qmlmainwindow.cpp" line="5069"/>
         <source>chiaki-ng closed while starting Vulkan last time, so it now uses OpenGL. You can switch back under Settings &gt; Video &gt; Renderer Backend.</source>
-        <translation>chiaki-ng s&apos;est fermé lors du démarrage de Vulkan la dernière fois, il utilise donc désormais OpenGL. Vous pouvez revenir en arrière dans Réglages &amp;gt; Vidéo &amp;gt; Backend de rendu.</translation>
+        <translation>chiaki-ng s&apos;est fermé lors du démarrage de Vulkan la dernière fois, il utilise donc désormais OpenGL. Vous pouvez revenir en arrière dans Réglages &gt; Vidéo &gt; Backend de rendu.</translation>
     </message>
     <message>
         <location filename="../qmlmainwindow.cpp" line="6120"/>
@@ -2151,17 +2151,17 @@ Raison : %1</translation>
     <message>
         <location filename="../qml/RegistDialog.qml" line="176"/>
         <source>PS4 Firmware &lt; 7.0</source>
-        <translation>PS4 Firmware &amp;lt; 7.0</translation>
+        <translation>PS4 Firmware &lt; 7.0</translation>
     </message>
     <message>
         <location filename="../qml/RegistDialog.qml" line="182"/>
         <source>PS4 Firmware &gt;= 7.0, &lt; 8.0</source>
-        <translation>PS4 Firmware &amp;gt;= 7.0, &amp;lt; 8.0</translation>
+        <translation>PS4 Firmware &gt;= 7.0, &lt; 8.0</translation>
     </message>
     <message>
         <location filename="../qml/RegistDialog.qml" line="188"/>
         <source>PS4 Firmware &gt;= 8.0</source>
-        <translation>PS4 Firmware &amp;gt;= 8.0</translation>
+        <translation>PS4 Firmware &gt;= 8.0</translation>
     </message>
     <message>
         <location filename="../qml/RegistDialog.qml" line="196"/>
@@ -2487,8 +2487,8 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="1835"/>
         <location filename="../qml/SettingsDialog.qml" line="1969"/>
         <location filename="../qml/SettingsDialog.qml" line="1985"/>
-        <location filename="../qml/SettingsDialog.qml" line="3099"/>
-        <location filename="../qml/SettingsDialog.qml" line="3243"/>
+        <location filename="../qml/SettingsDialog.qml" line="3105"/>
+        <location filename="../qml/SettingsDialog.qml" line="3249"/>
         <source>(Unchecked)</source>
         <translation>(Décoché)</translation>
     </message>
@@ -2557,8 +2557,8 @@ Cela active :
     <message>
         <location filename="../qml/SettingsDialog.qml" line="649"/>
         <location filename="../qml/SettingsDialog.qml" line="923"/>
-        <location filename="../qml/SettingsDialog.qml" line="2903"/>
-        <location filename="../qml/SettingsDialog.qml" line="2931"/>
+        <location filename="../qml/SettingsDialog.qml" line="2905"/>
+        <location filename="../qml/SettingsDialog.qml" line="2933"/>
         <source>(Checked)</source>
         <translation>(Coché)</translation>
     </message>
@@ -2572,10 +2572,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Not Used</source>
         <translation>Non utilisé</translation>
     </message>
@@ -2584,10 +2584,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Cross</source>
         <translation>Croix</translation>
     </message>
@@ -2596,10 +2596,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Moon</source>
         <translation>Rond</translation>
     </message>
@@ -2608,10 +2608,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Box</source>
         <translation>Carré</translation>
     </message>
@@ -2620,10 +2620,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Pyramid</source>
         <translation>Triangle</translation>
     </message>
@@ -2632,10 +2632,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Dpad Left</source>
         <translation>Croix directionnelle gauche</translation>
     </message>
@@ -2644,10 +2644,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Dpad Right</source>
         <translation>Croix directionnelle droite</translation>
     </message>
@@ -2656,10 +2656,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Dpad Up</source>
         <translation>Croix directionnelle haut</translation>
     </message>
@@ -2668,10 +2668,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Dpad Down</source>
         <translation>Croix directionnelle bas</translation>
     </message>
@@ -2680,10 +2680,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>L1</source>
         <translation>L1</translation>
     </message>
@@ -2692,10 +2692,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>R1</source>
         <translation>R1</translation>
     </message>
@@ -2704,10 +2704,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>L3</source>
         <translation>L3</translation>
     </message>
@@ -2716,10 +2716,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>R3</source>
         <translation>R3</translation>
     </message>
@@ -2728,10 +2728,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Options</source>
         <translation>Options</translation>
     </message>
@@ -2740,10 +2740,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Share</source>
         <translation>Partager</translation>
     </message>
@@ -2752,10 +2752,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>Touchpad</source>
         <translation>Pavé tactile</translation>
     </message>
@@ -2764,10 +2764,10 @@ Cela active :
         <location filename="../qml/SettingsDialog.qml" line="684"/>
         <location filename="../qml/SettingsDialog.qml" line="703"/>
         <location filename="../qml/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/SettingsDialog.qml" line="2992"/>
-        <location filename="../qml/SettingsDialog.qml" line="3012"/>
-        <location filename="../qml/SettingsDialog.qml" line="3032"/>
-        <location filename="../qml/SettingsDialog.qml" line="3052"/>
+        <location filename="../qml/SettingsDialog.qml" line="2995"/>
+        <location filename="../qml/SettingsDialog.qml" line="3016"/>
+        <location filename="../qml/SettingsDialog.qml" line="3037"/>
+        <location filename="../qml/SettingsDialog.qml" line="3058"/>
         <source>PS</source>
         <translation>PS</translation>
     </message>
@@ -3365,7 +3365,7 @@ Cela active :
     <message>
         <location filename="../qml/SettingsDialog.qml" line="1920"/>
         <source>&gt;= %1% dropped packets</source>
-        <translation>&amp;gt;= %1 % de paquets perdus</translation>
+        <translation>≥ %1 % de pertes</translation>
     </message>
     <message>
         <location filename="../qml/SettingsDialog.qml" line="1926"/>
@@ -3380,7 +3380,7 @@ Cela active :
     <message>
         <location filename="../qml/SettingsDialog.qml" line="1948"/>
         <source>%1% packet loss</source>
-        <translation>%1 % de pertes de paquets</translation>
+        <translation>%1 % de pertes</translation>
     </message>
     <message>
         <location filename="../qml/SettingsDialog.qml" line="1954"/>
@@ -3469,203 +3469,203 @@ Cela active :
         <translation>Activer le pavé tactile de la souris</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2871"/>
+        <location filename="../qml/SettingsDialog.qml" line="2873"/>
         <source>Change Controller Mapping</source>
         <translation>Modifier la configuration de la manette</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2879"/>
+        <location filename="../qml/SettingsDialog.qml" line="2881"/>
         <source>Reset Controller Mapping</source>
         <translation>Réinitialiser la configuration de la manette</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2890"/>
+        <location filename="../qml/SettingsDialog.qml" line="2892"/>
         <source>Background Controller Events:</source>
         <translation>Événements de manette en arrière-plan :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2894"/>
+        <location filename="../qml/SettingsDialog.qml" line="2896"/>
         <source>Process controller input when application is in background</source>
         <translation>Traiter les entrées de la manette lorsque l&apos;application est en arrière-plan</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2911"/>
+        <location filename="../qml/SettingsDialog.qml" line="2913"/>
         <source>Dpad Touchpad Emulation</source>
         <translation>Émulation du pavé tactile par la croix directionnelle</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2942"/>
+        <location filename="../qml/SettingsDialog.qml" line="2944"/>
         <source>Dpad Touch Increment:</source>
         <translation>Incrément tactile de la croix :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2960"/>
+        <location filename="../qml/SettingsDialog.qml" line="2962"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2975"/>
+        <location filename="../qml/SettingsDialog.qml" line="2977"/>
         <source>(0.3 mm)</source>
         <translation>(0,3 mm)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2984"/>
+        <location filename="../qml/SettingsDialog.qml" line="2986"/>
         <source>Dpad Regular/Touch Combo:</source>
         <translation>Combinaison croix normale/tactile :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3069"/>
+        <location filename="../qml/SettingsDialog.qml" line="3075"/>
         <source>(L1+R1+dpad Up)</source>
         <translation>(L1+R1+croix haut)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3077"/>
+        <location filename="../qml/SettingsDialog.qml" line="3083"/>
         <source>Buttons By Position:</source>
         <translation>Boutons par position :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3082"/>
+        <location filename="../qml/SettingsDialog.qml" line="3088"/>
         <source>Use buttons by position instead of by label</source>
         <translation>Utiliser les boutons par position plutôt que par libellé</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3107"/>
+        <location filename="../qml/SettingsDialog.qml" line="3113"/>
         <source>Rumble Haptics:</source>
         <translation>Haptique de vibration :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3113"/>
+        <location filename="../qml/SettingsDialog.qml" line="3119"/>
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3113"/>
+        <location filename="../qml/SettingsDialog.qml" line="3119"/>
         <source>Very Weak</source>
         <translation>Très faible</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3113"/>
+        <location filename="../qml/SettingsDialog.qml" line="3119"/>
         <source>Weak</source>
         <translation>Faible</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3113"/>
+        <location filename="../qml/SettingsDialog.qml" line="3119"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3113"/>
+        <location filename="../qml/SettingsDialog.qml" line="3119"/>
         <source>Strong</source>
         <translation>Fort</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3113"/>
+        <location filename="../qml/SettingsDialog.qml" line="3119"/>
         <source>Very Strong</source>
         <translation>Très fort</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3120"/>
+        <location filename="../qml/SettingsDialog.qml" line="3126"/>
         <source>(Normal)</source>
         <translation>(Normal)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3128"/>
+        <location filename="../qml/SettingsDialog.qml" line="3134"/>
         <source>True Haptics Intensity:</source>
         <translation>Intensité du retour haptique réel :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3148"/>
+        <location filename="../qml/SettingsDialog.qml" line="3154"/>
         <source>console setting</source>
         <translation>réglage de la console</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3150"/>
+        <location filename="../qml/SettingsDialog.qml" line="3156"/>
         <source> % console setting</source>
         <translation> % du réglage de la console</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3158"/>
+        <location filename="../qml/SettingsDialog.qml" line="3164"/>
         <source>(console setting)</source>
         <translation>(réglage de la console)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3199"/>
+        <location filename="../qml/SettingsDialog.qml" line="3205"/>
         <source>Login to PSN</source>
         <translation>Se connecter à PSN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3213"/>
+        <location filename="../qml/SettingsDialog.qml" line="3219"/>
         <source>Clear PSN Token</source>
         <translation>Effacer le jeton PSN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3231"/>
+        <location filename="../qml/SettingsDialog.qml" line="3237"/>
         <source>Hole Punching Port Guessing:</source>
         <translation>Estimation de port par hole punching :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3236"/>
+        <location filename="../qml/SettingsDialog.qml" line="3242"/>
         <source>Force STUN port guessing</source>
         <translation>Forcer l&apos;estimation de port STUN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3248"/>
+        <location filename="../qml/SettingsDialog.qml" line="3254"/>
         <source>Port Guess Count:</source>
         <translation>Nombre d&apos;estimations de port :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3266"/>
+        <location filename="../qml/SettingsDialog.qml" line="3272"/>
         <source> guesses</source>
         <translation> estimations</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3273"/>
+        <location filename="../qml/SettingsDialog.qml" line="3279"/>
         <source>(75)</source>
         <translation>(75)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3278"/>
+        <location filename="../qml/SettingsDialog.qml" line="3284"/>
         <source>Port Guess Socket Count:</source>
         <translation>Nombre de sockets d&apos;estimation de port :</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3297"/>
+        <location filename="../qml/SettingsDialog.qml" line="3303"/>
         <source> sockets</source>
         <translation> sockets</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3303"/>
+        <location filename="../qml/SettingsDialog.qml" line="3309"/>
         <source>(250)</source>
         <translation>(250)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3341"/>
+        <location filename="../qml/SettingsDialog.qml" line="3347"/>
         <source>Current Profile: </source>
         <translation>Profil actuel : </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3343"/>
+        <location filename="../qml/SettingsDialog.qml" line="3349"/>
         <source>Current Profile: default</source>
         <translation>Profil actuel : default</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3350"/>
+        <location filename="../qml/SettingsDialog.qml" line="3357"/>
         <source>Manage Profiles</source>
         <translation>Gérer les profils</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3359"/>
+        <location filename="../qml/SettingsDialog.qml" line="3367"/>
         <source>Export settings to file</source>
         <translation>Exporter les réglages vers un fichier</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3368"/>
+        <location filename="../qml/SettingsDialog.qml" line="3377"/>
         <source>Import settings from file</source>
         <translation>Importer les réglages depuis un fichier</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3377"/>
-        <location filename="../qml/SettingsDialog.qml" line="3438"/>
+        <location filename="../qml/SettingsDialog.qml" line="3387"/>
+        <location filename="../qml/SettingsDialog.qml" line="3448"/>
         <source>About Replay</source>
         <translation>À propos de Replay</translation>
     </message>
@@ -3674,149 +3674,149 @@ Cela active :
         <translation type="vanished">À propos de %1-ng</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3383"/>
+        <location filename="../qml/SettingsDialog.qml" line="3393"/>
         <source>Sanitize Logs (checked)</source>
         <translation>Nettoyer les journaux (coché)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3389"/>
+        <location filename="../qml/SettingsDialog.qml" line="3399"/>
         <source>Verbose Logging (unchecked)</source>
         <translation>Journalisation détaillée (décoché)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3467"/>
+        <location filename="../qml/SettingsDialog.qml" line="3477"/>
         <source>Remote Play client for PS4 and PS5, free and open source.</source>
         <translation>Client Remote Play pour PS4 et PS5, gratuit et open source.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3468"/>
+        <location filename="../qml/SettingsDialog.qml" line="3478"/>
         <source>Built on chiaki-ng %1 by Street Pea, itself a fork of Chiaki by Florian Markl (version 2.1.1).</source>
         <translation>Basé sur chiaki-ng %1 de Street Pea, lui-même un fork de Chiaki de Florian Markl (version 2.1.1).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3469"/>
+        <location filename="../qml/SettingsDialog.qml" line="3479"/>
         <source>This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License version 3 as published by the Free Software Foundation.</source>
         <translation>Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le modifier selon les termes de la licence GNU Affero General Public License, version 3, publiée par la Free Software Foundation.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3470"/>
+        <location filename="../qml/SettingsDialog.qml" line="3480"/>
         <source>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</source>
         <translation>Ce programme est distribué dans l&apos;espoir qu&apos;il sera utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de COMMERCIALISATION ou de CONVENANCE À UN USAGE PARTICULIER. Voir la licence GNU General Public License pour plus de détails.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3481"/>
+        <location filename="../qml/SettingsDialog.qml" line="3491"/>
         <source>Updates</source>
         <translation>Mises à jour</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3487"/>
-        <source>Current version: %1 (commit %2) — checking %3</source>
-        <translation>Version actuelle : %1 (commit %2) — vérifie %3</translation>
+        <location filename="../qml/SettingsDialog.qml" line="3497"/>
+        <source>Current version: %1 (commit %2) — repository: %3</source>
+        <translation>Version actuelle : %1 (commit %2) — dépôt : %3</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3495"/>
+        <location filename="../qml/SettingsDialog.qml" line="3505"/>
         <source>Check for updates automatically at startup</source>
         <translation>Vérifier les mises à jour automatiquement au démarrage</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3506"/>
+        <location filename="../qml/SettingsDialog.qml" line="3516"/>
         <source>Checking for updates…</source>
         <translation>Vérification des mises à jour…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3507"/>
+        <location filename="../qml/SettingsDialog.qml" line="3517"/>
         <source>You are up to date.</source>
         <translation>Vous êtes à jour.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3508"/>
+        <location filename="../qml/SettingsDialog.qml" line="3518"/>
         <source>Update available: %1 (version %2)</source>
         <translation>Mise à jour disponible : %1 (version %2)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3509"/>
+        <location filename="../qml/SettingsDialog.qml" line="3519"/>
         <source>Downloading %1… %2%</source>
         <translation>Téléchargement de %1… %2 %</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3510"/>
+        <location filename="../qml/SettingsDialog.qml" line="3520"/>
         <source>Downloaded %1 — ready to install.</source>
         <translation>%1 téléchargé — prêt à installer.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3511"/>
+        <location filename="../qml/SettingsDialog.qml" line="3521"/>
         <source>No self-update available for this install type (Flatpak / package / from source) — use the release page.</source>
         <translation>Pas de mise à jour auto pour ce type d&apos;installation (Flatpak / paquet / source) — utilisez la page de la release.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3512"/>
+        <location filename="../qml/SettingsDialog.qml" line="3522"/>
         <source>Error: %1</source>
         <translation>Erreur : %1</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3525"/>
+        <location filename="../qml/SettingsDialog.qml" line="3535"/>
         <source>Check now</source>
         <translation>Vérifier maintenant</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3530"/>
+        <location filename="../qml/SettingsDialog.qml" line="3540"/>
         <source>Download update</source>
         <translation>Télécharger la mise à jour</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3535"/>
+        <location filename="../qml/SettingsDialog.qml" line="3545"/>
         <source>Install &amp; restart</source>
         <translation>Installer et redémarrer</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3540"/>
+        <location filename="../qml/SettingsDialog.qml" line="3550"/>
         <source>Release page</source>
         <translation>Page de la release</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3544"/>
+        <location filename="../qml/SettingsDialog.qml" line="3554"/>
         <source>Dismiss</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3562"/>
+        <location filename="../qml/SettingsDialog.qml" line="3572"/>
         <source>Key Capture</source>
         <translation>Capture de touche</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3590"/>
+        <location filename="../qml/SettingsDialog.qml" line="3600"/>
         <source>Press any key to configure button or click close</source>
         <translation>Appuyez sur une touche pour configurer le bouton, ou cliquez sur fermer</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3606"/>
+        <location filename="../qml/SettingsDialog.qml" line="3616"/>
         <source>Controller Capture</source>
         <translation>Capture de manette</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3641"/>
+        <location filename="../qml/SettingsDialog.qml" line="3651"/>
         <source>Choose the controller by pressing any button on the controller</source>
         <translation>Choisissez la manette en appuyant sur n&apos;importe quel bouton de celle-ci</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3651"/>
+        <location filename="../qml/SettingsDialog.qml" line="3661"/>
         <source>Controller Managed by Steam</source>
         <translation>Manette gérée par Steam</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="3670"/>
+        <location filename="../qml/SettingsDialog.qml" line="3680"/>
         <source>This controller is managed by Steam.
 Please use Steam to map controller or disable Steam Input for the controller before mapping here.</source>
         <translation>Cette manette est gérée par Steam.
 Veuillez utiliser Steam pour mapper la manette ou désactiver Steam Input pour cette manette avant de la mapper ici.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2750"/>
+        <location filename="../qml/SettingsDialog.qml" line="2752"/>
         <source>DualSense layout</source>
         <translation>Disposition de la DualSense</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsDialog.qml" line="2766"/>
+        <location filename="../qml/SettingsDialog.qml" line="2768"/>
         <source>Hover a control to locate it on the controller</source>
         <translation>Survolez une action pour la repérer sur la manette</translation>
     </message>
