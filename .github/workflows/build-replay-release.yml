@@ -56,8 +56,24 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: chiaki-ng/chiaki-ng.AppImage_x86_64
-          prerelease: true
-          make_latest: false
+          body: |
+            ## Replay ${{ github.ref_name }}
+
+            Client Remote Play PS4 / PS5 libre, gratuit et open source (fork de chiaki-ng, AGPL-3.0).
+
+            ### Windows
+            - `chiaki-ng-windows-installer.exe` : installateur signe (certificat `Replay Dev Signing`).
+            - `chiaki-ng-win_x64-MSYS2-portable-<tag>.zip` : version portable, decompresser puis lancer `chiaki.exe`.
+
+            ### Linux
+            - `chiaki-ng.AppImage_x86_64` : `chmod +x` puis lancer. L'auto-updater remplace l'AppImage a la prochaine mise a jour.
+
+            Si Windows Smart App Control bloque encore l'installateur, lancer `scripts/Allow-Replay-WDAC.ps1`
+            ou desactiver Smart App Control (Securite Windows > Controle des applications et du navigateur).
+
+            Credits : chiaki-ng par Street Pea, Chiaki par Florian Markl (voir A propos dans l'application).
+          prerelease: false
+          make_latest: true
 
   windows_x64:
     name: Build Windows x64 (portable zip + signed installer)
@@ -192,5 +208,21 @@ jobs:
           files: |
             ${{ env.RELEASE_PACKAGE_PATH }}
             chiaki-ng-windows-installer.exe
-          prerelease: true
-          make_latest: false
+          body: |
+            ## Replay ${{ github.ref_name }}
+
+            Client Remote Play PS4 / PS5 libre, gratuit et open source (fork de chiaki-ng, AGPL-3.0).
+
+            ### Windows
+            - `chiaki-ng-windows-installer.exe` : installateur signe (certificat `Replay Dev Signing`).
+            - `chiaki-ng-win_x64-MSYS2-portable-<tag>.zip` : version portable, decompresser puis lancer `chiaki.exe`.
+
+            ### Linux
+            - `chiaki-ng.AppImage_x86_64` : `chmod +x` puis lancer. L'auto-updater remplace l'AppImage a la prochaine mise a jour.
+
+            Si Windows Smart App Control bloque encore l'installateur, lancer `scripts/Allow-Replay-WDAC.ps1`
+            ou desactiver Smart App Control (Securite Windows > Controle des applications et du navigateur).
+
+            Credits : chiaki-ng par Street Pea, Chiaki par Florian Markl (voir A propos dans l'application).
+          prerelease: false
+          make_latest: true
