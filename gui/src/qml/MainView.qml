@@ -17,9 +17,7 @@ Item {
             else if(Chiaki.settings.remotePlayAsk)
             {
                 if(!Chiaki.settings.psnRefreshToken || !Chiaki.settings.psnAuthToken || !Chiaki.settings.psnAuthTokenExpiry || !Chiaki.settings.psnAccountId)
-                    root.showRemindDialog(qsTr("Remote Play via PSN"), qsTr("Would you like to connect to PSN?\nThis enables:\n- Automatic registration\n- Playing outside of your home network without port forwarding?") + "\n\n" + qsTr("(Note: If you select no now and want to do this later, go to the Config section of the settings.)"), true, () => root.showPSNTokenDialog(false));
-                else
-                    Chiaki.settings.remotePlayAsk = false;
+                    root.showPsnView();
             }
         }
     }
@@ -33,9 +31,11 @@ Item {
     function isOnline(host) {
         if (!host)
             return false;
+        if (host.discovered)
+            return host.state === "active";
         if (host.duid)
             return true;
-        return host.discovered && host.state !== "standby";
+        return false;
     }
 
     function isStandby(host) {
@@ -54,12 +54,12 @@ Item {
         if (!host)
             return "";
         if (host.duid)
-            return qsTr("REMOTE");
+            return qsTr("À DISTANCE");
         if (isStandby(host))
-            return qsTr("STANDBY");
+            return qsTr("EN VEILLE");
         if (isOnline(host))
-            return qsTr("ONLINE");
-        return qsTr("OFFLINE");
+            return qsTr("EN LIGNE");
+        return qsTr("HORS LIGNE");
     }
 
     function subtitle(host) {
@@ -73,84 +73,27 @@ Item {
         if (host.address)
             parts.push(Chiaki.settings.streamerMode ? "•••" : host.address);
         if (host.registered)
-            parts.push(qsTr("paired"));
+            parts.push(qsTr("appairé"));
         else if (host.duid)
-            parts.push(qsTr("registration without PIN available"));
+            parts.push(qsTr("enregistrement sans PIN disponible"));
         else
-            parts.push(qsTr("not paired"));
-        if (host.app)
-            parts.push(host.app);
-        return parts.join("  ·  ");
-    }
-
-    Keys.onUpPressed: {
-        if (hostsView.currentItem && hostsView.currentItem.visible) {
-            hostsView.decrementCurrentIndex()
-            while (!hostsView.currentItem.visible)
-                hostsView.decrementCurrentIndex()
-        }
-    }
-    Keys.onDownPressed: {
-        if (hostsView.currentItem && hostsView.currentItem.visible) {
-            hostsView.incrementCurrentIndex()
-            while (!hostsView.currentItem.visible)
-                hostsView.incrementCurrentIndex()
-        }
-    }
-    Keys.onMenuPressed: settingsButton.clicked()
-    Keys.onReturnPressed: if (hostsView.currentItem) hostsView.currentItem.connectToHost()
-    Keys.onYesPressed: if (hostsView.currentItem) hostsView.currentItem.wakeUpHost()
-    Keys.onNoPressed: if (hostsView.currentItem) hostsView.currentItem.deleteHost()
-    Keys.onEscapePressed: root.showConfirmDialog(qsTr("Quit"), qsTr("Are you sure you want to quit?"), () => Qt.quit())
-    Keys.onPressed: (event) => {
-        if (event.modifiers)
-            return;
-        switch (event.key) {
-        case Qt.Key_PageUp:
-            if (hostsView.currentItem) hostsView.currentItem.setConsolePin();
-            event.accepted = true;
-            break;
-        case Qt.Key_PageDown:
-            if (Chiaki.settings.psnAuthToken) Chiaki.refreshPsnToken();
-            event.accepted = true;
-            break;
-        case Qt.Key_F1:
-            if (typeof Chiaki.createSteamShortcut === "function") root.showSteamShortcutDialog(false);
-            event.accepted = true;
-            break;
-        case Qt.Key_F2:
-            root.showManualHostDialog();
-            event.accepted = true;
-            break;
-        }
-    }
-
-    // ---------------------------------------------------------------- fond
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.bg
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#0C1421" }
-            GradientStop { position: 0.45; color: Theme.bg }
-        }
+            parts.push(qsTr("non appairé"));
+        return parts.join(" · ");
     }
 
     // ---------------------------------------------------------------- en-tete
     Item {
         id: header
         anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: 84
+        height: 72
 
         RowLayout {
             anchors { fill: parent; leftMargin: consolePane.sideMargin; rightMargin: consolePane.sideMargin }
-            spacing: 12
+            spacing: 16
 
+            // Titre
             ColumnLayout {
-                spacing: 0
+                spacing: 2
                 Label {
                     text: "Replay"
                     color: Theme.text
@@ -165,18 +108,19 @@ Item {
                 }
             }
 
+            // Espace flexible
             Item { Layout.fillWidth: true }
 
-            // Profil joueur PSN
+            // Profil PSN (à droite, avant les boutons)
             Item {
                 id: psnProfile
                 visible: Chiaki.settings.psnAuthToken
                 Layout.alignment: Qt.AlignVCenter
                 RowLayout {
-                    spacing: 8
-                    // Avatar placeholder (cercle avec initiale)
+                    spacing: 10
+                    // Avatar placeholder
                     Rectangle {
-                        width: 32; height: 32; radius: 16
+                        width: 36; height: 36; radius: 18
                         color: Theme.accentSoft
                         border.width: 1
                         border.color: Theme.accent
@@ -184,12 +128,12 @@ Item {
                             anchors.centerIn: parent
                             text: Chiaki.settings.psnAccountId ? Chiaki.settings.psnAccountId.slice(0, 1).toUpperCase() : "?"
                             color: Theme.accent
-                            font.pixelSize: Theme.small
+                            font.pixelSize: Theme.body
                             font.weight: Font.DemiBold
                         }
                     }
                     Label {
-                        text: Chiaki.settings.psnAccountId ? qsTr("PSN Connecté") : qsTr("Connexion PSN")
+                        text: qsTr("PSN Connecté")
                         color: Theme.textMuted
                         font.pixelSize: Theme.small
                         verticalAlignment: Text.AlignVCenter
@@ -197,109 +141,115 @@ Item {
                 }
             }
 
-            Button {
-                id: psnButton
-                text: qsTr("Refresh PSN")
-                flat: true
-                visible: Chiaki.settings.psnAuthToken
-                focusPolicy: Qt.NoFocus
-                leftPadding: 14
-                rightPadding: 18
-                topPadding: 10
-                bottomPadding: 10
-                font.pixelSize: Theme.body
-                onClicked: Chiaki.refreshPsnToken()
-                contentItem: RowLayout {
-                    spacing: 8
-                    Image {
-                        source: "qrc:/icons/refresh-24px.svg"
-                        sourceSize: Qt.size(18, 18)
-                        Layout.preferredWidth: 18
-                        Layout.preferredHeight: 18
-                    }
-                    Text {
-                        text: psnButton.text
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.body
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                }
-                background: Rectangle {
-                    radius: Theme.radiusSmall
-                    color: psnButton.hovered ? Theme.surfaceHover : "transparent"
-                    border.width: 1
-                    border.color: psnButton.hovered ? Theme.borderStrong : Theme.border
-                }
-            }
+            // Boutons header
+            RowLayout {
+                spacing: 8
+                Layout.alignment: Qt.AlignVCenter
 
-            Button {
-                id: updateButton
-                visible: Chiaki.updater.updateAvailable && Chiaki.updater.latestTag !== Chiaki.updater.dismissedTag
-                flat: true
-                focusPolicy: Qt.NoFocus
-                leftPadding: 14
-                rightPadding: 18
-                topPadding: 10
-                bottomPadding: 10
-                font.pixelSize: Theme.body
-                text: qsTr("⬇ Update %1 available").arg(Chiaki.updater.latestVersion)
-                onClicked: root.showSettingsDialog(true)
-                background: Rectangle {
-                    radius: Theme.radiusSmall
-                    color: updateButton.hovered ? Theme.surfaceHover : Theme.surface
-                    border.width: 1
-                    border.color: updateButton.hovered ? Theme.accent : Theme.accent
-                }
-            }
-
-            Button {
-                id: addHostButton
-                text: qsTr("Add Console")
-                flat: true
-                focusPolicy: Qt.NoFocus
-                leftPadding: 14
-                rightPadding: 18
-                topPadding: 10
-                bottomPadding: 10
-                onClicked: root.showManualHostDialog()
-                contentItem: RowLayout {
-                    spacing: 8
-                    Image {
-                        source: "qrc:/icons/add-24px.svg"
-                        sourceSize: Qt.size(18, 18)
-                        Layout.preferredWidth: 18
-                        Layout.preferredHeight: 18
+                Button {
+                    id: psnButton
+                    text: qsTr("Refresh PSN")
+                    flat: true
+                    visible: Chiaki.settings.psnAuthToken
+                    focusPolicy: Qt.NoFocus
+                    leftPadding: 14
+                    rightPadding: 18
+                    topPadding: 8
+                    bottomPadding: 8
+                    font.pixelSize: Theme.body
+                    onClicked: Chiaki.refreshPsnToken()
+                    contentItem: RowLayout {
+                        spacing: 8
+                        Image {
+                            source: "qrc:/icons/refresh-24px.svg"
+                            sourceSize: Qt.size(18, 18)
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                        }
+                        Text {
+                            text: psnButton.text
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.body
+                            verticalAlignment: Text.AlignVCenter
+                        }
                     }
-                    Text {
-                        text: addHostButton.text
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.body
-                        verticalAlignment: Text.AlignVCenter
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: psnButton.hovered ? Theme.surfaceHover : "transparent"
+                        border.width: 1
+                        border.color: psnButton.hovered ? Theme.borderStrong : Theme.border
                     }
                 }
-                background: Rectangle {
-                    radius: Theme.radiusSmall
-                    color: addHostButton.hovered ? Theme.surfaceHover : "transparent"
-                    border.width: 1
-                    border.color: addHostButton.hovered ? Theme.borderStrong : Theme.border
-                }
-            }
 
-            Button {
-                id: settingsButton
-                flat: true
-                focusPolicy: Qt.NoFocus
-                implicitWidth: 44
-                implicitHeight: 40
-                onClicked: root.showSettingsDialog()
-                icon.source: "qrc:/icons/settings-20px.svg"
-                icon.width: 22
-                icon.height: 22
-                background: Rectangle {
-                    radius: Theme.radiusSmall
-                    color: settingsButton.hovered ? Theme.surfaceHover : "transparent"
-                    border.width: 1
-                    border.color: settingsButton.hovered ? Theme.borderStrong : Theme.border
+                Button {
+                    id: updateButton
+                    visible: Chiaki.updater.updateAvailable && Chiaki.updater.latestTag !== Chiaki.updater.dismissedTag
+                    flat: true
+                    focusPolicy: Qt.NoFocus
+                    leftPadding: 14
+                    rightPadding: 18
+                    topPadding: 8
+                    bottomPadding: 8
+                    font.pixelSize: Theme.body
+                    text: qsTr("⬇ Update %1 available").arg(Chiaki.updater.latestVersion)
+                    onClicked: root.showSettingsDialog(true)
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: updateButton.hovered ? Theme.surfaceHover : Theme.surface
+                        border.width: 1
+                        border.color: updateButton.hovered ? Theme.accent : Theme.accent
+                    }
+                }
+
+                Button {
+                    id: addHostButton
+                    text: qsTr("Add Console")
+                    flat: true
+                    focusPolicy: Qt.NoFocus
+                    leftPadding: 14
+                    rightPadding: 18
+                    topPadding: 8
+                    bottomPadding: 8
+                    onClicked: root.showManualHostDialog()
+                    contentItem: RowLayout {
+                        spacing: 8
+                        Image {
+                            source: "qrc:/icons/add-24px.svg"
+                            sourceSize: Qt.size(18, 18)
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                        }
+                        Text {
+                            text: addHostButton.text
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.body
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: addHostButton.hovered ? Theme.surfaceHover : "transparent"
+                        border.width: 1
+                        border.color: addHostButton.hovered ? Theme.borderStrong : Theme.border
+                    }
+                }
+
+                Button {
+                    id: settingsButton
+                    flat: true
+                    focusPolicy: Qt.NoFocus
+                    implicitWidth: 44
+                    implicitHeight: 40
+                    onClicked: root.showSettingsDialog()
+                    icon.source: "qrc:/icons/settings-20px.svg"
+                    icon.width: 22
+                    icon.height: 22
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: settingsButton.hovered ? Theme.surfaceHover : "transparent"
+                        border.width: 1
+                        border.color: settingsButton.hovered ? Theme.borderStrong : Theme.border
+                    }
                 }
             }
         }
@@ -317,7 +267,7 @@ Item {
             leftMargin: consolePane.sideMargin
             rightMargin: consolePane.sideMargin
         }
-        spacing: 10
+        spacing: 12
         clip: true
         model: Chiaki.hosts
         onCountChanged: {
@@ -339,7 +289,7 @@ Item {
             id: delegate
             visible: modelData.display
             width: hostsView.width
-            height: modelData.display ? 116 : 0
+            height: modelData.display ? 108 : 0
             highlighted: ListView.isCurrentItem
             padding: 0
             focusPolicy: Qt.NoFocus
@@ -377,35 +327,17 @@ Item {
                 border.color: delegate.highlighted ? Theme.accent : Theme.border
 
                 Behavior on color { ColorAnimation { duration: 120 } }
-
-                // Badge statut en bas à droite
-                Item {
-                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: 14; bottomMargin: 10 }
-                    visible: modelData.duid || isOnline(modelData) || isStandby(modelData)
-                    RowLayout {
-                        spacing: 4
-                        Rectangle {
-                            width: 6; height: 6; radius: 3
-                            color: consolePane.statusColor(modelData)
-                        }
-                        Label {
-                            text: consolePane.statusText(modelData)
-                            color: Theme.textFaint
-                            font.pixelSize: Theme.tiny
-                            font.weight: Font.Medium
-                        }
-                    }
-                }
             }
 
             contentItem: RowLayout {
-                spacing: 18
-                anchors { fill: parent; leftMargin: 18; rightMargin: 18; topMargin: 12; bottomMargin: 12 }
+                spacing: 16
+                anchors { fill: parent; leftMargin: 16; rightMargin: 16; topMargin: 10; bottomMargin: 10 }
 
-                // console
+                // Console icon (gauche)
                 Image {
-                    Layout.preferredWidth: 76
-                    Layout.preferredHeight: 76
+                    id: consoleIcon
+                    Layout.preferredWidth: 72
+                    Layout.preferredHeight: 72
                     Layout.alignment: Qt.AlignVCenter
                     fillMode: Image.PreserveAspectFit
                     sourceSize: Qt.size(width, height)
@@ -413,22 +345,20 @@ Item {
                             + (modelData.state == "standby" ? "#light_standby" : "#light_on")
                 }
 
-                // nom + jeu en cours + sous-titre
+                // Infos centrale (nom, jeu, sous-titre) - s'étend
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
-                    spacing: 2
+                    spacing: 3
 
-                    RowLayout {
-                        spacing: 10
-                        Label {
-                            text: modelData.name ? modelData.name : qsTr("PlayStation")
-                            color: Theme.text
-                            font.pixelSize: Theme.h2
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
+                    // Nom console
+                    Label {
+                        text: modelData.name ? modelData.name : qsTr("PlayStation")
+                        color: Theme.text
+                        font.pixelSize: Theme.h2
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
 
                     // Jeu en cours
@@ -441,6 +371,7 @@ Item {
                         visible: modelData.app && modelData.app.length > 0
                     }
 
+                    // Sous-titre (PS4/PS5, IP, statut appairé)
                     Label {
                         text: consolePane.subtitle(modelData)
                         color: Theme.textFaint
@@ -448,17 +379,38 @@ Item {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
+
+                    // Badge statut (bas gauche de la zone infos)
+                    Item {
+                        visible: modelData.duid || consolePane.isOnline(modelData) || consolePane.isStandby(modelData)
+                        Layout.alignment: Qt.AlignLeft
+                        RowLayout {
+                            spacing: 5
+                            Rectangle {
+                                width: 7; height: 7; radius: 3.5
+                                color: consolePane.statusColor(modelData)
+                            }
+                            Label {
+                                text: consolePane.statusText(modelData)
+                                color: Theme.textFaint
+                                font.pixelSize: Theme.tiny
+                                font.weight: Font.Medium
+                            }
+                        }
+                    }
                 }
 
-                // actions
+                // Actions (droite) - responsive
                 RowLayout {
+                    id: actionsRow
                     spacing: 8
                     Layout.alignment: Qt.AlignVCenter
+                    Layout.minimumWidth: 0
 
                     Button {
                         text: qsTr("Wake")
                         flat: true
-                        padding: 14
+                        padding: 12
                         font.pixelSize: Theme.small
                         visible: modelData.registered && !modelData.duid && !modelData.discovered
                         focusPolicy: Qt.NoFocus
@@ -481,7 +433,7 @@ Item {
                     Button {
                         text: qsTr("PIN Code")
                         flat: true
-                        padding: 14
+                        padding: 12
                         font.pixelSize: Theme.small
                         visible: !modelData.registered
                         focusPolicy: Qt.NoFocus
@@ -504,7 +456,7 @@ Item {
                     Button {
                         text: modelData.manual ? qsTr("Delete") : qsTr("Hide")
                         flat: true
-                        padding: 14
+                        padding: 12
                         font.pixelSize: Theme.small
                         visible: modelData.manual || (modelData.discovered && !modelData.registered)
                         focusPolicy: Qt.NoFocus
@@ -527,9 +479,9 @@ Item {
                     Button {
                         id: playButton
                         text: !modelData.registered ? qsTr("Register") : qsTr("Play")
-                        padding: 16
-                        leftPadding: 26
-                        rightPadding: 26
+                        padding: 14
+                        leftPadding: 22
+                        rightPadding: 22
                         focusPolicy: Qt.NoFocus
                         onClicked: delegate.connectToHost()
                         contentItem: Text {
@@ -593,27 +545,34 @@ Item {
                 icon.width: 20
                 icon.height: 20
                 background: Rectangle {
-                    radius: 999
-                    color: parent.checked ? Theme.accentSoft : Theme.surface
+                    radius: Theme.radiusSmall
+                    color: parent.hovered ? Theme.surfaceHover : "transparent"
                     border.width: 1
-                    border.color: parent.checked ? Theme.accent : Theme.border
+                    border.color: parent.hovered ? Theme.borderStrong : Theme.border
                 }
+                ToolTip.text: qsTr("Auto-discover consoles on local network")
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Automatic discovery")
-            }
-
-            Label {
-                text: Chiaki.discoveryEnabled ? qsTr("Auto discovery on") : qsTr("Auto discovery off")
-                color: Theme.textFaint
-                font.pixelSize: Theme.tiny
             }
 
             Item { Layout.fillWidth: true }
 
-            Label {
-                text: qsTr("Enter: play  ·  △: wake  ·  □: hide  ·  Menu: settings")
-                color: Theme.textFaint
-                font.pixelSize: Theme.tiny
+            RoundButton {
+                flat: true
+                focusPolicy: Qt.NoFocus
+                implicitWidth: 40
+                implicitHeight: 40
+                icon.source: "qrc:/icons/check-24px.svg"
+                icon.width: 20
+                icon.height: 20
+                onClicked: root.showSettingsDialog()
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: parent.hovered ? Theme.surfaceHover : "transparent"
+                    border.width: 1
+                    border.color: parent.hovered ? Theme.borderStrong : Theme.border
+                }
+                ToolTip.text: qsTr("Settings")
+                ToolTip.visible: hovered
             }
         }
     }

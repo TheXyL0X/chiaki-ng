@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
 <TS version="2.1" language="fr_FR">
 <context>
@@ -391,185 +391,209 @@ ou mettre à jour un jeu non-Steam existant avec les illustrations et la disposi
         <translation>(Remarque : si vous refusez maintenant et souhaitez le faire plus tard, cliquez sur le bouton ou appuyez sur R3 depuis le menu principal.)</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="20"/>
         <source>Remote Play via PSN</source>
-        <translation>Remote Play via PSN</translation>
+        <translation type="vanished">Remote Play via PSN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="20"/>
         <source>Would you like to connect to PSN?
 This enables:
 - Automatic registration
 - Playing outside of your home network without port forwarding?</source>
-        <translation>Voulez-vous vous connecter à PSN ?
+        <translation type="vanished">Voulez-vous vous connecter à PSN ?
 Cela active :
 - L&apos;enregistrement automatique
 - La lecture hors de votre réseau domestique sans redirection de port ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="20"/>
         <source>(Note: If you select no now and want to do this later, go to the Config section of the settings.)</source>
-        <translation>(Remarque : si vous refusez maintenant et souhaitez le faire plus tard, allez à la section Configuration des réglages.)</translation>
+        <translation type="vanished">(Remarque : si vous refusez maintenant et souhaitez le faire plus tard, allez à la section Configuration des réglages.)</translation>
+    </message>
+    <message>
+        <source>REMOTE</source>
+        <translation type="vanished">À DISTANCE</translation>
+    </message>
+    <message>
+        <source>STANDBY</source>
+        <translation type="vanished">VEILLE</translation>
+    </message>
+    <message>
+        <source>ONLINE</source>
+        <translation type="vanished">EN LIGNE</translation>
+    </message>
+    <message>
+        <source>OFFLINE</source>
+        <translation type="vanished">HORS LIGNE</translation>
+    </message>
+    <message>
+        <source>paired</source>
+        <translation type="vanished">appairé</translation>
+    </message>
+    <message>
+        <source>registration without PIN available</source>
+        <translation type="vanished">enregistrement sans PIN disponible</translation>
+    </message>
+    <message>
+        <source>not paired</source>
+        <translation type="vanished">non appairé</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation type="vanished">Quitter</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit?</source>
+        <translation type="vanished">Voulez-vous vraiment quitter ?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainView.qml" line="136"/>
+        <source>PSN Connecté</source>
+        <translation>PSN connecté</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="57"/>
-        <source>REMOTE</source>
-        <translation>À DISTANCE</translation>
+        <source>À DISTANCE</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="59"/>
-        <source>STANDBY</source>
-        <translation>VEILLE</translation>
+        <source>EN VEILLE</source>
+        <translation>EN VEILLE</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="61"/>
-        <source>ONLINE</source>
+        <source>EN LIGNE</source>
         <translation>EN LIGNE</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="62"/>
-        <source>OFFLINE</source>
+        <source>HORS LIGNE</source>
         <translation>HORS LIGNE</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="76"/>
-        <source>paired</source>
-        <translation>appairé</translation>
+        <source>appairé</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="78"/>
-        <source>registration without PIN available</source>
-        <translation>enregistrement sans PIN disponible</translation>
+        <source>enregistrement sans PIN disponible</source>
+        <translation>appairé</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="80"/>
-        <source>not paired</source>
-        <translation>non appairé</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainView.qml" line="104"/>
-        <source>Quit</source>
-        <translation>Quitter</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainView.qml" line="104"/>
-        <source>Are you sure you want to quit?</source>
-        <translation>Voulez-vous vraiment quitter ?</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainView.qml" line="192"/>
-        <source>PSN Connecté</source>
+        <source>non appairé</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="192"/>
-        <source>Connexion PSN</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/MainView.qml" line="202"/>
+        <location filename="../qml/MainView.qml" line="151"/>
         <source>Refresh PSN</source>
-        <translation>Actualiser PSN</translation>
+        <translation>enregistrement sans PIN disponible</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="245"/>
+        <location filename="../qml/MainView.qml" line="194"/>
         <source>⬇ Update %1 available</source>
         <translation>⬇ Mise à jour %1 disponible</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="257"/>
+        <location filename="../qml/MainView.qml" line="206"/>
         <source>Add Console</source>
-        <translation>Ajouter une console</translation>
+        <translation>non appairé</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="362"/>
+        <location filename="../qml/MainView.qml" line="312"/>
         <source>Delete Console</source>
         <translation>Supprimer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="362"/>
+        <location filename="../qml/MainView.qml" line="312"/>
         <source>Are you sure you want to delete this console?</source>
-        <translation>Voulez-vous vraiment supprimer cette console ?</translation>
+        <translation>Détecter automatiquement les consoles sur le réseau local</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="364"/>
+        <location filename="../qml/MainView.qml" line="314"/>
         <source>Hide Console</source>
         <translation>Masquer la console</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="364"/>
+        <location filename="../qml/MainView.qml" line="314"/>
         <source>Are you sure you want to hide this console?</source>
         <translation>Voulez-vous vraiment masquer cette console ?</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="364"/>
+        <location filename="../qml/MainView.qml" line="314"/>
         <source>Note: You can unhide from the Consoles section of the Settings under Hidden Consoles</source>
         <translation>Remarque : vous pouvez réafficher depuis la section Consoles des réglages, sous Consoles masquées</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="425"/>
+        <location filename="../qml/MainView.qml" line="356"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="459"/>
+        <location filename="../qml/MainView.qml" line="411"/>
         <source>Wake</source>
         <translation>Réveiller</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="482"/>
+        <location filename="../qml/MainView.qml" line="434"/>
         <source>PIN Code</source>
         <translation>Code PIN</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="505"/>
+        <location filename="../qml/MainView.qml" line="457"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="505"/>
+        <location filename="../qml/MainView.qml" line="457"/>
         <source>Hide</source>
         <translation>Masquer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="529"/>
+        <location filename="../qml/MainView.qml" line="481"/>
         <source>Register</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="529"/>
+        <location filename="../qml/MainView.qml" line="481"/>
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="561"/>
+        <location filename="../qml/MainView.qml" line="513"/>
         <source>No consoles yet</source>
         <translation>Aucune console pour l&apos;instant</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="567"/>
+        <location filename="../qml/MainView.qml" line="519"/>
         <source>Turn on your PlayStation, or sign in to your PSN account in Settings.</source>
         <translation>Allumez votre PlayStation ou connectez-vous à votre compte PSN dans les réglages.</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="602"/>
+        <location filename="../qml/MainView.qml" line="553"/>
+        <source>Auto-discover consoles on local network</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/MainView.qml" line="574"/>
+        <source>Settings</source>
+        <translation>Réglages</translation>
+    </message>
+    <message>
         <source>Automatic discovery</source>
-        <translation>Découverte automatique</translation>
+        <translation type="vanished">Découverte automatique</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="606"/>
         <source>Auto discovery on</source>
-        <translation>Découverte automatique activée</translation>
+        <translation type="vanished">Découverte automatique activée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="606"/>
         <source>Auto discovery off</source>
-        <translation>Découverte automatique désactivée</translation>
+        <translation type="vanished">Découverte automatique désactivée</translation>
     </message>
     <message>
-        <location filename="../qml/MainView.qml" line="614"/>
         <source>Enter: play  ·  △: wake  ·  □: hide  ·  Menu: settings</source>
-        <translation>Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages</translation>
+        <translation type="vanished">Entrée : jouer  ·  △ : réveiller  ·  □ : masquer  ·  Menu : réglages</translation>
     </message>
 </context>
 <context>
