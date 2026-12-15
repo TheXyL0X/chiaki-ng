@@ -6,10 +6,10 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <g id="light_standby">
-    <rect x="8" y="40" width="112" height="48" rx="14" fill="#FFAE2F"/>
+    <rect x="10" y="42" width="108" height="44" rx="14" fill="#FFAE2F"/>
   </g>
   <g id="light_on">
-    <rect x="8" y="40" width="112" height="48" rx="14" fill="#00A7FF"/>
+    <rect x="10" y="42" width="108" height="44" rx="14" fill="#00A7FF"/>
   </g>
   <g id="console">
     <!-- body -->

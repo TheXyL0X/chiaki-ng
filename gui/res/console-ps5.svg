@@ -7,10 +7,10 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <g id="light_standby">
-    <rect x="34" y="0" width="60" height="122" rx="16" fill="#FFAE2F"/>
+    <rect x="36" y="0" width="56" height="122" rx="16" fill="#FFAE2F"/>
   </g>
   <g id="light_on">
-    <rect x="34" y="0" width="60" height="122" rx="16" fill="#00A7FF"/>
+    <rect x="36" y="0" width="56" height="122" rx="16" fill="#00A7FF"/>
   </g>
   <g id="console">
     <!-- white outer wings -->
