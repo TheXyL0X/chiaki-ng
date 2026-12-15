@@ -3352,7 +3352,7 @@ DialogView {
 
                         C.Button {
                             id: profile
-                            Layout.preferredWidth: 360
+                            Layout.preferredWidth: 400
                             firstInFocusChain: true
                             text: qsTr("Manage Profiles")
                             onClicked: {
@@ -3363,7 +3363,7 @@ DialogView {
 
                     C.Button {
                         id: exportButton
-                        Layout.preferredWidth: 360
+                        Layout.preferredWidth: 400
                         text: qsTr("Export settings to file")
                         onClicked: {
                             Chiaki.settings.exportSettings();
@@ -3373,7 +3373,7 @@ DialogView {
 
                     C.Button {
                         id: importButton
-                        Layout.preferredWidth: 360
+                        Layout.preferredWidth: 400
                         text: qsTr("Import settings from file")
                         onClicked: {
                             Chiaki.settings.importSettings();
@@ -3383,7 +3383,7 @@ DialogView {
 
                     C.Button {
                         id: aboutButton
-                        Layout.preferredWidth: 360
+                        Layout.preferredWidth: 400
                         text: qsTr("About Replay")
                         onClicked: aboutDialog.open()
                         Material.roundedScale: Material.SmallScale
