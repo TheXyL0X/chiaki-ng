@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -27,6 +28,91 @@ Item {
     // d'un bord a l'autre (cartes trop larges) et reste centree.
     readonly property int contentMaxWidth: 1180
     readonly property int sideMargin: Math.max(24, Math.round((width - contentMaxWidth) / 2))
+
+    // Profil PSN réel (pseudo + avatar), récupéré via l'API PSN avec le jeton OAuth.
+    property string psnOnlineId: ""
+    property string psnAvatarUrl: ""
+    property var psnProfileXhr: null
+    property int psnProfileAttempts: 0
+    readonly property string psnProfileUrl: "https://us-prof.np.community.playstation.net/userProfile/v1/users/me/profile2?fields=npId,onlineId,accountId,avatarUrls"
+
+    function loadPsnProfile() {
+        var token = Chiaki.settings.psnAuthToken;
+        if (!token || !Chiaki.settings.psnAccountId) {
+            psnOnlineId = "";
+            psnAvatarUrl = "";
+            psnProfileAttempts = 0;
+            return;
+        }
+        if (psnProfileXhr && psnProfileXhr.readyState !== 4) {
+            try { psnProfileXhr.abort(); } catch (e) {}
+        }
+        var xhr = new XMLHttpRequest();
+        psnProfileXhr = xhr;
+        xhr.open("GET", psnProfileUrl);
+        xhr.setRequestHeader("Authorization", "Bearer " + token);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4 || psnProfileXhr !== xhr)
+                return;
+            if (xhr.status === 200) {
+                try {
+                    var doc = JSON.parse(xhr.responseText);
+                    var prof = doc.profile || {};
+                    psnOnlineId = prof.onlineId || "";
+                    var avatar = "";
+                    var urls = prof.avatarUrls || [];
+                    for (var i = 0; i < urls.length; i++) {
+                        if (urls[i].size === "l" && urls[i].avatarUrl) {
+                            avatar = urls[i].avatarUrl;
+                            break;
+                        }
+                    }
+                    if (!avatar && urls.length > 0)
+                        avatar = urls[0].avatarUrl || "";
+                    if (avatar.indexOf("http://") === 0)
+                        avatar = "https://" + avatar.substring(7);
+                    psnAvatarUrl = avatar;
+                    psnProfileAttempts = 0;
+                    console.log("Replay: PSN profile loaded (" + psnOnlineId + ")");
+                } catch (e) {
+                    console.log("Replay: PSN profile parse error: " + e);
+                }
+            } else {
+                console.log("Replay: PSN profile HTTP " + xhr.status);
+                if (xhr.status === 401 || xhr.status === 403)
+                    Chiaki.refreshPsnToken();
+                // Nouvelle tentative (le jeton vient peut-être d'être rafraîchi en arrière-plan)
+                if (psnProfileAttempts < 3) {
+                    psnProfileAttempts++;
+                    psnProfileRetryTimer.restart();
+                }
+            }
+        };
+        xhr.send();
+    }
+
+    Component.onCompleted: psnProfileTimer.restart()
+
+    Connections {
+        target: Chiaki.settings
+        function onPsnAuthTokenChanged() { psnProfileAttempts = 0; psnProfileTimer.restart(); }
+        function onPsnAccountIdChanged() { psnProfileAttempts = 0; psnProfileTimer.restart(); }
+    }
+
+    Timer {
+        id: psnProfileTimer
+        interval: 150
+        repeat: false
+        onTriggered: consolePane.loadPsnProfile()
+    }
+
+    Timer {
+        id: psnProfileRetryTimer
+        interval: 2500
+        repeat: false
+        onTriggered: consolePane.loadPsnProfile()
+    }
 
     function isOnline(host) {
         if (!host)
@@ -66,11 +152,10 @@ Item {
         if (!host)
             return "";
         let parts = [];
-        if (host.ps5)
-            parts.push("PlayStation 5");
-        else
-            parts.push("PlayStation 4");
-        if (host.address)
+        let typeLabel = host.ps5 ? "PlayStation 5" : "PlayStation 4";
+        parts.push(typeLabel);
+        // Evite "PlayStation 5 · PlayStation 5 ..." quand l'adresse vaut le type
+        if (host.address && host.address !== typeLabel)
             parts.push(Chiaki.settings.streamerMode ? "•••" : host.address);
         if (host.registered)
             parts.push(qsTr("appairé"));
@@ -112,32 +197,66 @@ Item {
             Item { Layout.fillWidth: true }
 
             // Profil PSN (à droite, avant les boutons)
-            Item {
+            RowLayout {
                 id: psnProfile
                 visible: Chiaki.settings.psnAuthToken
                 Layout.alignment: Qt.AlignVCenter
-                RowLayout {
-                    spacing: 10
-                    // Avatar placeholder
+                spacing: 10
+
+                // Avatar PSN (image réelle, masquée en cercle ; repli sur l'initiale)
+                Item {
+                    Layout.preferredWidth: 36
+                    Layout.preferredHeight: 36
+
                     Rectangle {
-                        width: 36; height: 36; radius: 18
+                        anchors.fill: parent
+                        radius: 18
                         color: Theme.accentSoft
                         border.width: 1
                         border.color: Theme.accent
+                        visible: avatarImage.status !== Image.Ready
                         Label {
                             anchors.centerIn: parent
-                            text: Chiaki.psnAccountId ? Chiaki.psnAccountId.slice(0, 1).toUpperCase() : "?"
+                            // Pas de chiffre mystère : initiale du pseudo une fois le profil chargé
+                            text: consolePane.psnOnlineId ? consolePane.psnOnlineId.slice(0, 1).toUpperCase() : ""
                             color: Theme.accent
                             font.pixelSize: Theme.body
                             font.weight: Font.DemiBold
                         }
                     }
-                    Label {
-                        text: qsTr("PSN Connecté")
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.small
-                        verticalAlignment: Text.AlignVCenter
+
+                    Image {
+                        id: avatarImage
+                        anchors.fill: parent
+                        source: consolePane.psnAvatarUrl
+                        sourceSize: Qt.size(72, 72)
+                        fillMode: Image.PreserveAspectCrop
+                        smooth: true
+                        visible: status === Image.Ready
+                        layer.enabled: visible
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: avatarMask
+                        }
                     }
+
+                    Rectangle {
+                        id: avatarMask
+                        anchors.fill: parent
+                        radius: 18
+                        color: "white"
+                        visible: false
+                        layer.enabled: true
+                    }
+                }
+                Label {
+                    id: psnProfileLabel
+                    Layout.alignment: Qt.AlignVCenter
+                    text: consolePane.psnOnlineId ? consolePane.psnOnlineId : qsTr("PSN connecté")
+                    color: Theme.text
+                    font.pixelSize: Theme.small
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
                 }
             }
 
@@ -380,22 +499,25 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    // Badge statut (bas gauche de la zone infos)
-                    Item {
+                    // Badge statut (sous le sous-titre, dans le flux)
+                    RowLayout {
                         visible: modelData.duid || consolePane.isOnline(modelData) || consolePane.isStandby(modelData)
                         Layout.alignment: Qt.AlignLeft
-                        RowLayout {
-                            spacing: 5
-                            Rectangle {
-                                width: 7; height: 7; radius: 3.5
-                                color: consolePane.statusColor(modelData)
-                            }
-                            Label {
-                                text: consolePane.statusText(modelData)
-                                color: Theme.textFaint
-                                font.pixelSize: Theme.tiny
-                                font.weight: Font.Medium
-                            }
+                        Layout.topMargin: 2
+                        spacing: 5
+                        Rectangle {
+                            Layout.preferredWidth: 7
+                            Layout.preferredHeight: 7
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 3.5
+                            color: consolePane.statusColor(modelData)
+                        }
+                        Label {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: consolePane.statusText(modelData)
+                            color: Theme.textFaint
+                            font.pixelSize: Theme.tiny
+                            font.weight: Font.Medium
                         }
                     }
                 }
