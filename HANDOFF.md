@@ -166,3 +166,22 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - Note de test : une fois la fen�tre pass�e en plein �cran sans bordure (pendant la connexion PSN),
   les captures d'�cran GDI/PrintWindow montrent une image fig�e de l'�cran principal (surface MPO) ;
   ce n'est pas un bug d'affichage. V�rifier via les logs ou � l'�il.
+
+## 10. Profil PSN réel + corrections de mise en page (2026-12-16, commit 0e794eb2)
+
+- **Profil PSN réel dans l'en-tête** (100 % QML, aucun changement C++) :
+  - MainView.qml interroge l'API PSN avec le jeton OAuth du compte :
+    `GET https://us-prof.np.community.playstation.net/userProfile/v1/users/me/profile2?fields=npId,onlineId,accountId,avatarUrls`
+    avec `Authorization: Bearer <psnAuthToken>` (XMLHttpRequest QML).
+  - Récupère `profile.onlineId` (pseudo) et `profile.avatarUrls` (taille `l`, http -> https).
+  - Avatar affiché en cercle via `QtQuick.Effects.MultiEffect` (masque `Rectangle` radius 18) ;
+    repli sur cercle `Theme.accentSoft` + initiale du pseudo tant que l'image n'est pas prête.
+  - Relance auto quand `psnAuthToken`/`psnAccountId` changent (connexion, déconnexion, refresh),
+    retry x3 toutes les 2,5 s sur erreur HTTP, `Chiaki.refreshPsnToken()` sur 401/403.
+  - Le chiffre « 6 » (initiale de `psnAccountId`) n'est plus affiché.
+- **Mise en page** : profil PSN et badge de statut passés de `Item` 0x0 à `RowLayout` (fini les
+  chevauchements) ; sous-titre sans doublon « PlayStation 5 · PlayStation 5 » ; warning `modelData.app`
+  corrigé (`!!modelData.app`).
+- Catalogue FR : « PSN connecté » ajoutée (778 traductions, 0 non terminée).
+- **Pas de rebuild CI lancé** (à la demande de l'utilisateur) : l'interface actuelle est testée en mode
+  dev via `REPLAY_QML_DIR` ; un build CI `build-msys2.yml` reste nécessaire pour l'installer dans le binaire.
