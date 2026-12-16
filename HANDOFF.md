@@ -150,3 +150,19 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - GitHub : utilisateur **TheXyL0X**, dépôt public `TheXyL0X/chiaki-ng`.
 - Secrets Actions : `REPLAY_SIGNING_PFX_B64`, `REPLAY_SIGNING_PWD` (ne jamais les commiter).
 - Le compte PSN de l'utilisateur est connecté dans l'app ; la PS5 doit avoir Remote Play activé.
+
+## 9. Derni�re it�ration (2026-12-16)
+
+- PsnView.qml : le BusyIndicator est remplac� par une barre de progression + pourcentage
+  en direct. Comme le moteur ne remonte pas d'avancement en octets, le pourcentage est d�riv�
+  des �tapes PsnConnectState (12 % attente Internet, 28 % initiation, 42/55 % enregistrement/liaison,
+  72 % enregistr�, 86 % connexion de donn�es, 100 % termin�) et liss� par un timer 100 ms
+  (displayProgress -> 	argetProgress).
+- Catalogue FR r�par� : des entr�es avaient �t� d�cal�es (boutons d'en-t�te affichant
+  « enregistrement sans PIN disponible »/« non appair� »). D�sormais : Actualiser PSN,
+  Ajouter une console, R�glages, etc. 778 traductions, 0 non termin�e.
+- MainView.qml : warning Unable to assign [undefined] to bool corrig� (!!modelData.app).
+- Build CI 49847398052 (commit 2765fa0) install� et sign�.
+- Note de test : une fois la fen�tre pass�e en plein �cran sans bordure (pendant la connexion PSN),
+  les captures d'�cran GDI/PrintWindow montrent une image fig�e de l'�cran principal (surface MPO) ;
+  ce n'est pas un bug d'affichage. V�rifier via les logs ou � l'�il.
