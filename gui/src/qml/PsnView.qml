@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
@@ -11,9 +12,51 @@ Rectangle {
     property bool textVisible: true
     property bool registOnly: false
     property list<Item> restoreFocusItems
-    color: "black"
+    color: Theme.bg
 
-    StackView.onActivated: infoLabel.visible = false
+    // ------------------------------------------------------------ progression
+    // Le moteur ne remonte pas d'avancement en octets : on derive un
+    // pourcentage des etapes de la connexion PSN, puis on lisse la valeur
+    // affichee pour que la barre progresse en continu.
+    property real displayProgress: 0
+    property real targetProgress: 0
+
+    function progressForState(state) {
+        switch (state) {
+        case Chiaki.PsnConnectState.NotStarted: return 0
+        case Chiaki.PsnConnectState.WaitingForInternet: return 12
+        case Chiaki.PsnConnectState.InitiatingConnection: return 28
+        case Chiaki.PsnConnectState.RegisteringConsole: return 42
+        case Chiaki.PsnConnectState.LinkingConsole: return 55
+        case Chiaki.PsnConnectState.RegistrationFinished: return 72
+        case Chiaki.PsnConnectState.DataConnectionStart: return 86
+        case Chiaki.PsnConnectState.DataConnectionFinished: return 100
+        default: return view.targetProgress
+        }
+    }
+
+    StackView.onActivated: {
+        view.displayProgress = 0
+        view.targetProgress = view.progressForState(Chiaki.connectState)
+    }
+
+    Timer {
+        id: progressTimer
+        interval: 100
+        repeat: true
+        running: view.visible && !errorTitleLabel.visible
+        onTriggered: {
+            var diff = view.targetProgress - view.displayProgress
+            if (diff <= 0.05) {
+                view.displayProgress = view.targetProgress
+                return
+            }
+            // Rattrapage rapide quand une etape est franchie, progression
+            // douce ensuite jusqu'a la valeur cible de l'etape.
+            view.displayProgress = Math.min(view.targetProgress,
+                                            view.displayProgress + Math.max(0.12, diff * 0.06))
+        }
+    }
 
     function stop() {
         if (!allowClose)
@@ -52,53 +95,22 @@ Rectangle {
         onClicked: view.stop()
     }
 
-    Label {
-        id: infoLabel
+    // ---------------------------------------------------------------- centre
+    ColumnLayout {
+        id: centerColumn
         anchors.centerIn: parent
-        opacity: textVisible ? 1.0: 0.0
-        visible: opacity
-        text: qsTr("Establishing connection with console over PSN ...")
-        Behavior on opacity { NumberAnimation { duration: 250 } }
-    }
-
-    Item {
-        anchors {
-            top: parent.verticalCenter
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-        }
-
-        BusyIndicator {
-            id: spinner
-            anchors.centerIn: parent
-            width: 70
-            height: width
-        }
-
-        Label {
-            id: closeMessageLabel
-            anchors {
-                top: spinner.bottom
-                horizontalCenter: spinner.horizontalCenter
-                topMargin: 30
-            }
-            opacity: (textVisible && !cancelling) ? 1.0: 0.0
-            visible: opacity
-            text: {
-                var typeString = registOnly ? qsTr("automatic registration") : qsTr("remote connection via PSN")
-                qsTr("Press %1 to cancel %2").arg(Chiaki.controllers.length ? (root.controllerButton("circle").includes("deck") ? "B" : "Circle") : "escape or right-click").arg(typeString)
-            }
-        }
+        width: Math.min(Math.max(340, view.width * 0.5), 520)
+        spacing: 20
 
         Label {
             id: errorTitleLabel
-            anchors {
-                bottom: spinner.top
-                horizontalCenter: spinner.horizontalCenter
-            }
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: Theme.text
             font.pixelSize: 24
-            visible: text
+            font.weight: Font.DemiBold
+            visible: text.length > 0
             onVisibleChanged: {
                 if (visible) {
                     textVisible = false
@@ -112,10 +124,84 @@ Rectangle {
 
         Label {
             id: errorTextLabel
-            anchors {
-                top: errorTitleLabel.bottom
-                horizontalCenter: errorTitleLabel.horizontalCenter
-                topMargin: 10
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: Theme.textMuted
+            font.pixelSize: Theme.body
+            visible: text.length > 0
+        }
+
+        // Bloc de connexion (masque des qu'une erreur est affichee)
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 18
+            visible: !errorTitleLabel.visible
+
+            Label {
+                id: infoLabel
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: Theme.text
+                font.pixelSize: Theme.h2
+                font.weight: Font.Medium
+                opacity: textVisible ? 1.0 : 0.0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                text: qsTr("Establishing connection with console over PSN ...")
+            }
+
+            Rectangle {
+                id: progressTrack
+                Layout.fillWidth: true
+                Layout.preferredHeight: 8
+                Layout.topMargin: 4
+                radius: height / 2
+                color: Theme.surfaceActive
+                border.width: 1
+                border.color: Theme.border
+
+                Rectangle {
+                    id: progressFill
+                    anchors {
+                        left: parent.left
+                        top: parent.top
+                        bottom: parent.bottom
+                        leftMargin: 1
+                        topMargin: 1
+                        bottomMargin: 1
+                    }
+                    width: Math.max(0, (parent.width - 2) * view.displayProgress / 100)
+                    radius: height / 2
+                    color: Theme.accent
+                    visible: width > 0
+                    Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("%1 %").arg(Math.round(view.displayProgress))
+                color: Theme.textMuted
+                font.pixelSize: Theme.body
+                font.weight: Font.Medium
+            }
+        }
+
+        Label {
+            id: closeMessageLabel
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: Theme.textFaint
+            font.pixelSize: Theme.small
+            opacity: (textVisible && !cancelling) ? 1.0 : 0.0
+            visible: opacity > 0
+            text: {
+                var typeString = registOnly ? qsTr("automatic registration") : qsTr("remote connection via PSN")
+                qsTr("Press %1 to cancel %2").arg(Chiaki.controllers.length ? (root.controllerButton("circle").includes("deck") ? "B" : "Circle") : "escape or right-click").arg(typeString)
             }
         }
     }
@@ -124,10 +210,7 @@ Rectangle {
         id: closeTimer
         interval: 1500
         running: true
-        onTriggered: {
-            view.allowClose = true
-            infoLabel.visible = infoLabel.opacity
-        }
+        onTriggered: view.allowClose = true
     }
 
     Timer {
@@ -178,6 +261,8 @@ Rectangle {
 
         function onConnectStateChanged() 
         {
+            view.targetProgress = view.progressForState(Chiaki.connectState)
+
             switch(Chiaki.connectState)
             {
                 case Chiaki.PsnConnectState.LinkingConsole:

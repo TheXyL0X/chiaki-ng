@@ -452,7 +452,7 @@ Cela active :
     <message>
         <location filename="../qml/MainView.qml" line="57"/>
         <source>À DISTANCE</source>
-        <translation type="unfinished"></translation>
+        <translation>À DISTANCE</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="59"/>
@@ -472,22 +472,22 @@ Cela active :
     <message>
         <location filename="../qml/MainView.qml" line="76"/>
         <source>appairé</source>
-        <translation type="unfinished"></translation>
+        <translation>appairé</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="78"/>
         <source>enregistrement sans PIN disponible</source>
-        <translation>appairé</translation>
+        <translation>enregistrement sans PIN disponible</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="80"/>
         <source>non appairé</source>
-        <translation type="unfinished"></translation>
+        <translation>non appairé</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="151"/>
         <source>Refresh PSN</source>
-        <translation>enregistrement sans PIN disponible</translation>
+        <translation>Actualiser PSN</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="194"/>
@@ -497,7 +497,7 @@ Cela active :
     <message>
         <location filename="../qml/MainView.qml" line="206"/>
         <source>Add Console</source>
-        <translation>non appairé</translation>
+        <translation>Ajouter une console</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="312"/>
@@ -507,7 +507,7 @@ Cela active :
     <message>
         <location filename="../qml/MainView.qml" line="312"/>
         <source>Are you sure you want to delete this console?</source>
-        <translation>Détecter automatiquement les consoles sur le réseau local</translation>
+        <translation>Voulez-vous vraiment supprimer cette console ?</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="314"/>
@@ -572,7 +572,7 @@ Cela active :
     <message>
         <location filename="../qml/MainView.qml" line="553"/>
         <source>Auto-discover consoles on local network</source>
-        <translation type="unfinished"></translation>
+        <translation>Détecter automatiquement les consoles sur le réseau local</translation>
     </message>
     <message>
         <location filename="../qml/MainView.qml" line="574"/>
@@ -1873,72 +1873,77 @@ Cela active :
 <context>
     <name>PsnView</name>
     <message>
-        <location filename="../qml/PsnView.qml" line="23"/>
+        <location filename="../qml/PsnView.qml" line="66"/>
         <source>Cancelling connection with console over PSN ...</source>
         <translation>Annulation de la connexion avec la console via PSN…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="60"/>
+        <location filename="../qml/PsnView.qml" line="152"/>
         <source>Establishing connection with console over PSN ...</source>
         <translation>Établissement de la connexion avec la console via PSN…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="89"/>
+        <location filename="../qml/PsnView.qml" line="186"/>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <location filename="../qml/PsnView.qml" line="203"/>
         <source>automatic registration</source>
         <translation>enregistrement automatique</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="89"/>
+        <location filename="../qml/PsnView.qml" line="203"/>
         <source>remote connection via PSN</source>
         <translation>connexion à distance via PSN</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="90"/>
+        <location filename="../qml/PsnView.qml" line="204"/>
         <source>Press %1 to cancel %2</source>
         <translation>Appuyez sur %1 pour annuler %2</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="145"/>
+        <location filename="../qml/PsnView.qml" line="228"/>
         <source>Console Login PIN</source>
         <translation>Code PIN de connexion à la console</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="184"/>
+        <location filename="../qml/PsnView.qml" line="269"/>
         <source>Registering PlayStation console with chiaki-ng ...</source>
         <translation>Enregistrement de la console PlayStation auprès de chiaki-ng…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="184"/>
+        <location filename="../qml/PsnView.qml" line="269"/>
         <source>Linking chiaki-ng with PlayStation console ...</source>
         <translation>Association de chiaki-ng à la console PlayStation…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="191"/>
+        <location filename="../qml/PsnView.qml" line="276"/>
         <source>Successfully registered console</source>
         <translation>Console enregistrée avec succès</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="195"/>
+        <location filename="../qml/PsnView.qml" line="280"/>
         <source>Console Linked ... Establishing data connection with console over PSN ...</source>
         <translation>Console associée… Établissement de la connexion de données avec la console via PSN…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="203"/>
+        <location filename="../qml/PsnView.qml" line="288"/>
         <source>Connection over PSN failed closing ...</source>
         <translation>Échec de la connexion via PSN, fermeture…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="208"/>
+        <location filename="../qml/PsnView.qml" line="293"/>
         <source>PSN couldn&apos;t establish connection with PlayStation. Please try again ...</source>
         <translation>PSN n&apos;a pas pu établir la connexion avec la PlayStation. Veuillez réessayer…</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="213"/>
+        <location filename="../qml/PsnView.qml" line="298"/>
         <source>Couldn&apos;t contact PlayStation over established connection, likely unsupported network type</source>
         <translation>Impossible de contacter la PlayStation via la connexion établie, type de réseau probablement non pris en charge</translation>
     </message>
     <message>
-        <location filename="../qml/PsnView.qml" line="217"/>
+        <location filename="../qml/PsnView.qml" line="302"/>
         <source>Establishing Internet Connection to PSN...</source>
         <translation>Établissement de la connexion Internet à PSN…</translation>
     </message>

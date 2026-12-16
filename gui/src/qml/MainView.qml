@@ -368,7 +368,7 @@ Item {
                         font.pixelSize: Theme.small
                         elide: Text.ElideRight
                         Layout.fillWidth: true
-                        visible: modelData.app && modelData.app.length > 0
+                        visible: !!modelData.app && modelData.app.length > 0
                     }
 
                     // Sous-titre (PS4/PS5, IP, statut appairé)
