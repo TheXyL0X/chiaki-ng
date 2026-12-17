@@ -1015,24 +1015,6 @@ Item {
                     }
                 }
 
-                Button {
-                    id: settingsButton
-                    flat: true
-                    focusPolicy: Qt.NoFocus
-                    hoverEnabled: true
-                    implicitWidth: 44
-                    implicitHeight: 40
-                    onClicked: root.showSettingsDialog()
-                    icon.source: "qrc:/icons/settings-20px.svg"
-                    icon.width: 22
-                    icon.height: 22
-                    background: Rectangle {
-                        radius: Theme.radiusSmall
-                        color: settingsButton.hovered ? Theme.surfaceHover : "transparent"
-                        border.width: 1
-                        border.color: settingsButton.hovered ? Theme.borderStrong : Theme.border
-                    }
-                }
             }
         }
     }
@@ -1758,14 +1740,15 @@ Item {
             Item { Layout.fillWidth: true }
 
             RoundButton {
+                id: settingsButton
                 flat: true
                 focusPolicy: Qt.NoFocus
                 hoverEnabled: true
                 implicitWidth: 40
                 implicitHeight: 40
-                icon.source: "qrc:/icons/check-24px.svg"
-                icon.width: 20
-                icon.height: 20
+                icon.source: "qrc:/icons/settings-20px.svg"
+                icon.width: 22
+                icon.height: 22
                 onClicked: root.showSettingsDialog()
                 background: Rectangle {
                     radius: Theme.radiusSmall
