@@ -297,11 +297,11 @@ Régénérer : `scripts/replay-update-translations.sh`.
     dans la grille) + bordure rouge sur la vignette, effacé au bout de 12 s ;
   - `chips` : badge « EN COURS » (vert) ou « DERNIER JEU » (gris), info
     « Dernière partie : <aujourd'hui/hier/il y a N jours/dd/mm/aaaa> · <taille> ».
-  - bouton « Réduire / Développer » dans la rangée d'actions de la console, à gauche de
-    « Jouer » (même hauteur, pastille `surfaceHover` bordée, chevron dans une puce
-    `accentSoft` qui passe en accent au survol) : replie la carte vedette + la grille
-    (état par console dans `collapsedHosts`, **déroulé par défaut**, désactivé pendant un
-    lancement) ; la hauteur de la tuile s'ajuste seule.
+  - bouton « Réduire / Développer » à droite de la ligne « Autres jeux (N) » (pastille
+    `surfaceHover` bordée, bordure accent au survol, chevron accent sans fond, padding
+    14/16 × 9) : replie la carte vedette + la grille (état par console dans
+    `collapsedHosts`, **déroulé par défaut**, désactivé pendant un lancement) ; la
+    hauteur de la tuile s'ajuste seule.
 - **Statut de la console (badge sous le nom)** : plus de « À DISTANCE » permanent.
   - en ligne = découverte LAN `state == "active"` OU `consoleAvailability.availabilityStatus`
     du profil PSN (`profile2`, champ ajouté à `psnProfileUrl`) différent de `offline` ;
