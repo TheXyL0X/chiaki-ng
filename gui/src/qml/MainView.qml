@@ -33,15 +33,19 @@ Item {
     // Profil PSN réel (pseudo + avatar), récupéré via l'API PSN avec le jeton OAuth.
     property string psnOnlineId: ""
     property string psnAvatarUrl: ""
+    property string psnConsoleAvailability: ""
+    property bool psnProfileLoaded: false
     property var psnProfileXhr: null
     property int psnProfileAttempts: 0
-    readonly property string psnProfileUrl: "https://us-prof.np.community.playstation.net/userProfile/v1/users/me/profile2?fields=npId,onlineId,accountId,avatarUrls"
+    readonly property string psnProfileUrl: "https://us-prof.np.community.playstation.net/userProfile/v1/users/me/profile2?fields=npId,onlineId,accountId,avatarUrls,consoleAvailability,presences(@default,onlineStatus,lastOnlineDate)"
 
     function loadPsnProfile() {
         var token = Chiaki.settings.psnAuthToken;
         if (!token || !Chiaki.settings.psnAccountId) {
             psnOnlineId = "";
             psnAvatarUrl = "";
+            psnConsoleAvailability = "";
+            psnProfileLoaded = false;
             psnProfileAttempts = 0;
             return;
         }
@@ -74,8 +78,14 @@ Item {
                     if (avatar.indexOf("http://") === 0)
                         avatar = "https://" + avatar.substring(7);
                     psnAvatarUrl = avatar;
+                    var avail = (prof.consoleAvailability && prof.consoleAvailability.availabilityStatus)
+                            ? String(prof.consoleAvailability.availabilityStatus) : "";
+                    var firstLoad = !psnProfileLoaded;
+                    psnConsoleAvailability = avail;
+                    psnProfileLoaded = true;
                     psnProfileAttempts = 0;
-                    console.log("Replay: PSN profile loaded (" + psnOnlineId + ")");
+                    if (firstLoad)
+                        console.log("Replay: PSN profile loaded (" + psnOnlineId + ", console=" + (avail || "?") + ")");
                 } catch (e) {
                     console.log("Replay: PSN profile parse error: " + e);
                 }
@@ -142,6 +152,29 @@ Item {
     property int cloudRevision: 0
     property double cloudLastFetchMs: 0
     property var cloudXhr: null
+    // Cartes console repliées (clé = hostKey) ; par défaut tout est déroulé
+    property var collapsedHosts: ({})
+
+    function isGamesCollapsed(key) {
+        return !!(collapsedHosts && collapsedHosts[key]);
+    }
+
+    function setGamesCollapsed(key, collapsed) {
+        if (!key)
+            return;
+        var copy = {};
+        for (var k in collapsedHosts)
+            copy[k] = collapsedHosts[k];
+        if (collapsed)
+            copy[key] = true;
+        else
+            delete copy[key];
+        collapsedHosts = copy;
+    }
+
+    function toggleGames(key) {
+        setGamesCollapsed(key, !isGamesCollapsed(key));
+    }
 
     // État de lancement de jeu (un seul à la fois, toutes consoles confondues)
     property bool launchBusy: false
@@ -246,10 +279,25 @@ Item {
                 });
             }
             games.sort(function(a, b) { return b.lastAccessMs - a.lastAccessMs; });
+            // Dernière synchronisation connue de la console avec PSN = dernière fois vue en ligne
+            var seenCandidates = [
+                c.updatedDateTime,
+                c.device ? c.device.updatedDateTime : "",
+                st.updatedDateTime,
+                (st.installedTitles ? st.installedTitles.updatedDateTime : ""),
+                (st.storage ? st.storage.updatedDateTime : "")
+            ];
+            var lastSeenMs = 0;
+            for (var s = 0; s < seenCandidates.length; s++) {
+                var sm = Date.parse(seenCandidates[s] || "");
+                if (!isNaN(sm) && sm > lastSeenMs)
+                    lastSeenMs = sm;
+            }
             out.push({
                 duid: c.duid,
                 name: (c.device && c.device.name) ? c.device.name : "",
                 platform: c.platform || "PS5",
+                lastSeenMs: lastSeenMs,
                 games: games
             });
         }
@@ -654,6 +702,18 @@ Item {
         }
     }
 
+    // Rafraîchit périodiquement la présence (en ligne / hors ligne) et l'inventaire cloud
+    Timer {
+        id: presenceRefreshTimer
+        interval: 45000
+        repeat: true
+        running: !!Chiaki.settings.psnAuthToken
+        onTriggered: {
+            consolePane.loadCloudGames(true);
+            consolePane.loadPsnProfile();
+        }
+    }
+
     Timer {
         id: launchErrorTimer
         interval: 12000
@@ -664,18 +724,64 @@ Item {
         }
     }
 
+    // Disponibilité remontée par PSN (consoleAvailability) : "offline" = hors ligne,
+    // toute autre valeur (ex. "available") = joignable ; "standby" = veille.
+    function psnConsoleOnline() {
+        return psnProfileLoaded && psnConsoleAvailability.length > 0
+                && psnConsoleAvailability !== "offline"
+                && psnConsoleAvailability.toLowerCase().indexOf("standby") < 0;
+    }
+
+    function psnConsoleStandby() {
+        return psnProfileLoaded && psnConsoleAvailability.toLowerCase().indexOf("standby") >= 0;
+    }
+
+    function consoleCloudOnline(host) {
+        return !!cloudConsoleForHost(host) && psnConsoleOnline();
+    }
+
     function isOnline(host) {
         if (!host)
             return false;
         if (host.discovered)
             return host.state === "active";
-        if (host.duid)
-            return true;
-        return false;
+        return consoleCloudOnline(host);
     }
 
     function isStandby(host) {
-        return host && host.discovered && host.state === "standby";
+        if (!host)
+            return false;
+        if (host.discovered)
+            return host.state === "standby";
+        return !!cloudConsoleForHost(host) && psnConsoleStandby();
+    }
+
+    function lastSeenForHost(host) {
+        var cc = cloudConsoleForHost(host);
+        if (!cc || !cc.lastSeenMs)
+            return 0;
+        // Si la console est en ligne, la dernière synchro est maintenant
+        if (isOnline(host))
+            return 0;
+        return cc.lastSeenMs;
+    }
+
+    function formatLastSeen(ms) {
+        if (!ms)
+            return "";
+        var now = new Date();
+        var d = new Date(ms);
+        var hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+        var dayNow = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        var dayThen = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        var days = Math.round((dayNow - dayThen) / 86400000);
+        if (days <= 0)
+            return qsTr("today at %1").arg(hh);
+        if (days === 1)
+            return qsTr("yesterday at %1").arg(hh);
+        if (days < 7)
+            return qsTr("%1 days ago").arg(days);
+        return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
     }
 
     function statusColor(host) {
@@ -689,12 +795,13 @@ Item {
     function statusText(host) {
         if (!host)
             return "";
-        if (host.duid)
-            return qsTr("À DISTANCE");
-        if (isStandby(host))
-            return qsTr("EN VEILLE");
         if (isOnline(host))
             return qsTr("EN LIGNE");
+        if (isStandby(host))
+            return qsTr("EN VEILLE");
+        var seen = lastSeenForHost(host);
+        if (seen > 0)
+            return qsTr("HORS LIGNE · VU %1").arg(formatLastSeen(seen).toUpperCase());
         return qsTr("HORS LIGNE");
     }
 
@@ -975,6 +1082,7 @@ Item {
             readonly property var otherGames: consolePane.otherGamesForHost(launchGames, featuredInfo)
             readonly property bool hasHostError: hostKey.length > 0 && consolePane.launchErrorKey.indexOf(hostKey + "|") === 0
             readonly property bool hasOtherError: hasHostError && (!featuredInfo || consolePane.launchErrorKey !== (hostKey + "|" + featuredInfo.game.titleId))
+            readonly property bool gamesExpanded: !consolePane.collapsedHosts[hostKey]
 
             function isGameLaunching(game) {
                 return !!game && consolePane.launchBusy && consolePane.launchKey === (hostKey + "|" + game.titleId);
@@ -1083,7 +1191,6 @@ Item {
 
                             // Badge statut (sous le sous-titre, dans le flux)
                             RowLayout {
-                                visible: modelData.duid || consolePane.isOnline(modelData) || consolePane.isStandby(modelData)
                                 Layout.alignment: Qt.AlignLeft
                                 Layout.topMargin: 2
                                 spacing: 5
@@ -1227,6 +1334,61 @@ Item {
                             Layout.preferredHeight: 1
                             color: Theme.border
                         }
+
+                        // --- En-tête de section : compteur + bouton dérouler/rétracter
+                        RowLayout {
+                            visible: delegate.otherGames.length > 0
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Label {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: qsTr("Other games (%1)").arg(delegate.otherGames.length)
+                                color: Theme.textMuted
+                                font.pixelSize: Theme.small
+                                font.weight: Font.DemiBold
+                            }
+                            Item { Layout.fillWidth: true }
+                            Button {
+                                id: gamesToggleButton
+                                text: delegate.gamesExpanded
+                                      ? "▴ " + qsTr("Collapse")
+                                      : "▾ " + qsTr("Show games")
+                                padding: 10
+                                topPadding: 5
+                                bottomPadding: 5
+                                focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
+                                enabled: !consolePane.launchBusy
+                                opacity: enabled ? 1.0 : 0.5
+                                onClicked: consolePane.toggleGames(delegate.hostKey)
+                                contentItem: Text {
+                                    text: gamesToggleButton.text
+                                    color: gamesToggleButton.hovered ? Theme.text : Theme.textMuted
+                                    font.pixelSize: Theme.tiny
+                                    font.weight: Font.Medium
+                                    verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusSmall
+                                    color: gamesToggleButton.hovered ? Theme.surfaceHover : "transparent"
+                                    border.width: 1
+                                    border.color: gamesToggleButton.hovered ? Theme.borderStrong : Theme.border
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                }
+                                HoverHandler {
+                                    cursorShape: gamesToggleButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                }
+                            }
+                        }
+
+                        // --- Corps repliable : jeu en cours / dernier jeu + grille
+                        ColumnLayout {
+                            id: gamesBody
+                            visible: delegate.gamesExpanded
+                            Layout.fillWidth: true
+                            spacing: 12
 
                         // --- Jeu en cours / dernier jeu joué (carte vedette cliquable)
                         Rectangle {
@@ -1387,16 +1549,6 @@ Item {
                             }
                         }
 
-                        // --- Titre de la grille
-                        Label {
-                            visible: delegate.otherGames.length > 0
-                            Layout.topMargin: 2
-                            text: qsTr("Other games (%1)").arg(delegate.otherGames.length)
-                            color: Theme.textMuted
-                            font.pixelSize: Theme.small
-                            font.weight: Font.DemiBold
-                        }
-
                         // --- Grille des autres jeux (retour à la ligne automatique)
                         Flow {
                             id: gamesFlow
@@ -1481,6 +1633,7 @@ Item {
                                 }
                             }
                         }
+                        }
                     }
                 }
             }
@@ -1490,6 +1643,7 @@ Item {
     Connections {
         target: consolePane
         function onCloudRevisionChanged() { hostsView.forceLayout(); }
+        function onCollapsedHostsChanged() { hostsView.forceLayout(); }
     }
 
     // ---------------------------------------------------------------- vignette de jeu

@@ -71,7 +71,7 @@ gh run download <run-id> --repo TheXyL0X/chiaki-ng
 | Fonctionnalité | Où |
 |---|---|
 | Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
-| i18n EN (source) + FR, **741 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| i18n EN (source) + FR, **745 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
 | Lanceur de jeux dans la carte console (jeu en cours / dernier jeu + grille de tous les jeux, clic → lancement + session) | `gui/src/qml/MainView.qml` 100 % QML (API cloud PSN `cloudAssistedNavigation`, pochettes via l'API publique du PS Store) — voir §16 |
 | Appairage PS5 **sans PIN** via PSN | `gui/src/qmlbackend.cpp` : `psn_auto_hosts`, `visiblePsnAutoHosts()`, `displayServerAt()`, `autoRegister()` (holepunch PSN, `pin = 0`) ; carte « DISTANT » → Enregistrer |
 | Boutons d'action **sous** les formulaires | `gui/src/qml/DialogView.qml` (`buttonInToolbar: false` + `footerBar`), `ManualHostDialog.qml`, `RegistDialog.qml`, `PSNLoginDialog.qml` |
@@ -297,14 +297,27 @@ Régénérer : `scripts/replay-update-translations.sh`.
     dans la grille) + bordure rouge sur la vignette, effacé au bout de 12 s ;
   - `chips` : badge « EN COURS » (vert) ou « DERNIER JEU » (gris), info
     « Dernière partie : <aujourd'hui/hier/il y a N jours/dd/mm/aaaa> · <taille> ».
+  - bouton « Rétracter / Afficher les jeux » dans l'en-tête de la section jeux : replie
+    la carte vedette + la grille (état par console dans `collapsedHosts`, **déroulé par
+    défaut**, désactivé pendant un lancement) ; la hauteur de la tuile s'ajuste seule.
+- **Statut de la console (badge sous le nom)** : plus de « À DISTANCE » permanent.
+  - en ligne = découverte LAN `state == "active"` OU `consoleAvailability.availabilityStatus`
+    du profil PSN (`profile2`, champ ajouté à `psnProfileUrl`) différent de `offline` ;
+  - en veille = découverte LAN `state == "standby"` ;
+  - hors ligne = « HORS LIGNE · VU <dernière synchro cloud> » (max de `updatedDateTime`
+    du client / `device` / `systemData` dans la réponse `clients`), format
+    aujourd'hui/hier à HH:mm, « il y a N jours », sinon date jj/mm/aaaa ;
+  - rafraîchi toutes les 45 s (`presenceRefreshTimer` : `loadCloudGames(true)` +
+    `loadPsnProfile()`).
 - **Limitation documentée** : la durée de jeu (`playDuration` de `gamelist/v2`) exige le
   scope mobile, refusé (403) avec le jeton chiaki ; `basicPresences` également (403) →
   la « dernière partie » (date `lastAccessDateTime` de l'inventaire cloud, mis à jour par
   la console) remplace le temps de jeu. `lastAccessDateTime` peut dater si la console n'a
-  pas resynchronisé son inventaire.
-- Traductions FR : 23 nouvelles chaînes (`fill` via `lupdate ..\qml -ts replay_fr.ts`
-  depuis `gui/src/translations` puis `lrelease`) → **741 traductions actives, 0 non
-  terminée** (57 anciennes chaînes mortes passées en `vanished` par lupdate).
+  pas resynchronisé son inventaire. De même `consoleAvailability` est au niveau du compte
+  (une seule console disponible), pas par console.
+- Traductions FR : 28 nouvelles chaînes (23 + 5) (`fill` via `lupdate ..\qml -ts replay_fr.ts`
+  depuis `gui/src/translations` puis `lrelease`) → **745 traductions actives, 0 non
+  terminée** (58 anciennes chaînes mortes passées en `vanished` par lupdate).
 - Testé en mode dev (console PS5-155 hors ligne / introuvable) : inventaire 1 console
   / 24 jeux chargé, pochettes OK, survol + clic sur une vignette → POST `launchTitle`
   accepté (`commandId`), état « lancement » (spinner, autres vignettes grisées), puis
