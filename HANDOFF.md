@@ -8,8 +8,8 @@
 - Dépôt **public** : `https://github.com/TheXyL0X/chiaki-ng`, branche `main`.
   Tout le travail est poussé ; `git pull` suffit.
 - Dernier commit : voir `git log -1`. Depuis la dernière release : `93cbdd06` (engrenage
-  déplacé dans le pied de page, bouton check supprimé) et le commit d'accueil premier
-  lancement (§17), non encore publiés.
+  déplacé dans le pied de page, bouton check supprimé), le commit d'accueil premier
+  lancement (§17) et la détection automatique de console (§18), non encore publiés.
 - Releases :
   - `replay-1.10.1-2f8cc218` (**Latest**, stable, 17/12/2026) — `build-replay-release.yml`
     run `50125001252` : installateur Windows signé + zip portable + AppImage Linux, notes FR.
@@ -74,8 +74,9 @@ gh run download <run-id> --repo TheXyL0X/chiaki-ng
 | Fonctionnalité | Où |
 |---|---|
 | Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
-| i18n EN (source) + FR, **752 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| i18n EN (source) + FR, **757 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
 | Écran d'accueil premier lancement (aucune console + aucun compte PSN) : deux cartes « Connecter mon compte PSN » / « Ajouter ma PlayStation » | `gui/src/qml/MainView.qml` (`onboardingPane`) — voir §17 |
+| Détection automatique PS5 / version PS4 dans « Ajouter une console » (adresse IP → type + firmware, combo pré-sélectionné) | `gui/src/qmlbackend.cpp` (`probeHost`/`cancelHostProbe`, SRCH unicast) + `gui/src/qml/ManualHostDialog.qml` — voir §18 |
 | Lanceur de jeux dans la carte console (jeu en cours / dernier jeu + grille de tous les jeux, clic → lancement + session) | `gui/src/qml/MainView.qml` 100 % QML (API cloud PSN `cloudAssistedNavigation`, pochettes via l'API publique du PS Store) — voir §16 |
 | Appairage PS5 **sans PIN** via PSN | `gui/src/qmlbackend.cpp` : `psn_auto_hosts`, `visiblePsnAutoHosts()`, `displayServerAt()`, `autoRegister()` (holepunch PSN, `pin = 0`) ; carte « DISTANT » → Enregistrer |
 | Boutons d'action **sous** les formulaires | `gui/src/qml/DialogView.qml` (`buttonInToolbar: false` + `footerBar`), `ManualHostDialog.qml`, `RegistDialog.qml`, `PSNLoginDialog.qml` |
@@ -364,3 +365,52 @@ Régénérer : `scripts/replay-update-translations.sh`.
   flèche → accueil, clic carte PlayStation → « Add Console », retour → accueil ;
   au redémarrage avec `remote_play_ask=true` et aucune console → accueil (plus l'écran de
   connexion PSN). Aucun workflow CI lancé.
+
+## 18. Détection automatique du type de console (2026-12-17)
+
+- **But** : dans « Ajouter une console » (`ManualHostDialog.qml`), le choix
+  « Console : » (PS5 / PS4 firmware ≥ 8.0 / ≥ 7.0 / < 7.0, dans les options avancées)
+  n'est plus à faire à la main : dès qu'une adresse IP/nom d'hôte valide est saisie,
+  l'app détecte la console et pré-sélectionne la bonne cible d'enregistrement.
+- **C++ (`qmlbackend.cpp` / `qmlbackend.h`)** :
+  - `Q_INVOKABLE void probeHost(const QString &host, const QJSValue &callback)` et
+    `Q_INVOKABLE void cancelHostProbe()` ;
+  - envoi des paquets **SRCH unicast** (même format que `chiaki_discovery_packet_fmt`)
+    via deux `QUdpSocket` : port **987** avec `device-discovery-protocol-version:00020020`
+    (PS4) et port **9302** avec `00030010` (PS5) ; résolution DNS async (`QHostInfo`) ;
+    4 envois espacés de 600 ms puis timeout (~2,4 s) ; Windows : les erreurs ICMP
+    « port unreachable » sur l'autre port sont ignorées ;
+  - réponse parsée à la main (`parseHostProbeResponse`, exige `host-id`), type PS5 via
+    `chiaki_discovery_host_is_ps5` (ou `host-type: PS5`), version via
+    `chiaki_discovery_host_system_version_target` ; cible normalisée : PS5 → `1000100`,
+    PS4 ≥ 8.0 → `1000`, 7.x → `900`, < 7.0 → `800` (PS4 inconnue → `1000` par défaut) ;
+  - `QJSValue` ne convertit pas un `QVariantMap` : le callback reçoit **9 arguments
+    simples** `(found, ps5, target, name, state, error, mac, systemVersion, address)` ;
+    `state` = `ready` / `standby` / `unknown`, `error` = `invalid` / `resolve` / `timeout` ;
+  - un compteur `probe_generation` invalide les détections précédentes (nouveau texte,
+    nouvelle détection ou fermeture) ; `cancelHostProbe()` ferme sockets + timer.
+- **QML (`ManualHostDialog.qml`)** :
+  - `probeSupported = typeof Chiaki.probeHost === "function"` → **mode dégradé silencieux**
+    avec l'ancien binaire en dev (`REPLAY_QML_DIR`) : pas de détection, comportement inchangé ;
+  - `hostField.onTextChanged → scheduleProbe()` (anti-rebond **450 ms**), `startProbe()`
+    passe l'adresse et applique `applyProbeResult(...)` ; `probeSeq` ignore les callbacks
+    obsolètes ; fermeture du dialogue → `cancelHostProbe()` ;
+  - ligne d'état **sous le champ IP** : « Recherche de la console… » (gris),
+    « Console détectée : PS5 · PS5-155 » (vert `Theme.success`, + « (en veille) » si
+    standby), « Aucune console détectée… » (orange `Theme.warning`) ;
+  - `consoleTypeCombo.currentIndex = comboIndexForTarget(target)` ; si l'utilisateur choisit
+    manuellement dans les options avancées (`onActivated → manualTargetOverride`), son choix
+    est conservé jusqu'au prochain changement d'adresse ;
+  - `canSubmit` est **bloqué pendant la détection** (`probeState === "probing"`) pour
+    éviter un enregistrement avec la mauvaise cible.
+- **Traductions** : 5 chaînes source FR (« Recherche de la console… », « Console détectée : %1 »,
+  « en veille », etc.) + traduction FR des anciennes étiquettes PS4
+  (« PS4 Firmware >= 8.0 » → « PS4 (micrologiciel ≥ 8.0) », etc.) → **757 actives,
+  0 non terminée**.
+- **Vérifications** : `qmlbackend.cpp` validé par `g++ -fsyntax-only` (MSYS2 MINGW64,
+  Qt 6.12, stub `libplacebo/config.h` temporaire dans `%TEMP%\opencode\plstub`) ; rendu QML
+  vérifié en dev par simulation temporaire (fichier réel restauré ensuite) : ligne verte
+  « Console détectée : PS4 Firmware >= 8.0 · Ma PS4 (en veille) » et combo avancé
+  pré-sélectionné, sans erreur QML. **La détection réelle n'a pas encore pu être testée**
+  (PS5 hors ligne + ancien binaire en dev) : nécessite un **nouveau build/release** (C++)
+  et une console allumée avec Remote Play actif. Aucun workflow CI lancé.

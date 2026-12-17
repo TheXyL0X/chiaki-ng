@@ -21,6 +21,8 @@
 #include <QWebEngineUrlRequestInterceptor>
 #endif
 
+class QUdpSocket;
+
 class SystemdInhibit;
 #ifdef Q_OS_MACOS
     class MacWakeSleep;
@@ -193,6 +195,8 @@ public:
     Q_INVOKABLE void hideHost(const QString &mac_string, const QString &host_nickname);
     Q_INVOKABLE void unhideHost(const QString &mac_string);
     Q_INVOKABLE bool registerHost(const QString &host, const QString &psn_id, const QString &pin, const QString &cpin, bool broadcast, int target, const QJSValue &callback);
+    Q_INVOKABLE void probeHost(const QString &host, const QJSValue &callback);
+    Q_INVOKABLE void cancelHostProbe();
     Q_INVOKABLE void connectToHost(int index, QString nickname = QString());
     Q_INVOKABLE void stopSession(bool sleep);
     Q_INVOKABLE void sessionGoHome();
@@ -281,6 +285,7 @@ private:
     void updateControllers();
     void updateControllerMappings();
     void updateDiscoveryHosts();
+    void finishHostProbe(int generation, const QVariantMap &result);
     void updatePsnHosts();
     void updatePsnHostsThread();
     void updateAudioVolume();
@@ -351,6 +356,12 @@ private:
     // list indices stay in sync.
     QList<PsnHost> visiblePsnAutoHosts() const;
     QMap<QString, PsnHost> psn_nickname_hosts = {};
+    // Détection unicast d'une console à une adresse donnée (type PS5 / version PS4).
+    QList<QUdpSocket*> probe_sockets;
+    QTimer *probe_timer = nullptr;
+    QJSValue probe_callback;
+    int probe_generation = 0;
+    int probe_pings_left = 0;
 #ifdef CHIAKI_HAVE_WEBENGINE
     SecUaRequestInterceptor * request_interceptor = {};
 #endif

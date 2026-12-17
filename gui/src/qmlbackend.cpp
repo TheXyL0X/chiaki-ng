@@ -33,6 +33,9 @@
 #include <QDesktopServices>
 #include <QtConcurrent>
 #include <QTimer>
+#include <QHostInfo>
+#include <QUdpSocket>
+#include <QHash>
 
 extern "C" {
 #include <chiaki/time.h>
@@ -1479,6 +1482,237 @@ bool QmlBackend::registerHost(const QString &host, const QString &psn_id, const 
         }
     });
     return true;
+}
+
+// --- Détection automatique d'une console à une adresse (PS5 / version PS4) ---
+// Envoie les requêtes de découverte chiaki (SRCH) en unicast sur les ports PS4 (987)
+// et PS5 (9302), puis renvoie la première réponse avec la cible d'enregistrement
+// correspondante. Contrairement au broadcast LAN, cela fonctionne pour l'adresse
+// exacte saisie dans « Ajouter une console », même sur un autre sous-réseau.
+
+static QVariantMap hostProbeError(const QString &error)
+{
+    QVariantMap result;
+    result.insert(QStringLiteral("found"), false);
+    result.insert(QStringLiteral("error"), error);
+    return result;
+}
+
+static bool parseHostProbeResponse(const QByteArray &datagram, QVariantMap &out)
+{
+    QByteArray text = datagram;
+    const int nul = text.indexOf('\0');
+    if (nul >= 0)
+        text.truncate(nul);
+    const QList<QByteArray> lines = text.split('\n');
+    if (lines.isEmpty())
+        return false;
+    const QByteArray status = lines.first().trimmed();
+    if (!status.startsWith("HTTP/"))
+        return false;
+    int code = 0;
+    const QList<QByteArray> status_parts = status.split(' ');
+    if (status_parts.size() >= 2)
+        code = status_parts.at(1).toInt();
+
+    QHash<QString, QString> headers;
+    for (int i = 1; i < lines.size(); i++) {
+        const QByteArray line = lines.at(i).trimmed();
+        const int colon = line.indexOf(':');
+        if (colon <= 0)
+            continue;
+        headers.insert(QString::fromLatin1(line.left(colon).trimmed()).toLower(),
+                       QString::fromUtf8(line.mid(colon + 1).trimmed()));
+    }
+    const QString host_id = headers.value(QStringLiteral("host-id"));
+    if (host_id.isEmpty())
+        return false;
+
+    const QString proto = headers.value(QStringLiteral("device-discovery-protocol-version"));
+    const QString host_type = headers.value(QStringLiteral("host-type"));
+    const QString sysver = headers.value(QStringLiteral("system-version"));
+    const QByteArray sysb = sysver.toUtf8();
+    const QByteArray protob = proto.toUtf8();
+    const QByteArray hosttypeb = host_type.toUtf8();
+    ChiakiDiscoveryHost host = {};
+    host.system_version = sysb.constData();
+    host.device_discovery_protocol_version = protob.constData();
+    host.host_type = hosttypeb.constData();
+    const bool ps5 = chiaki_discovery_host_is_ps5(&host)
+            || host_type.compare(QStringLiteral("PS5"), Qt::CaseInsensitive) == 0;
+    const ChiakiTarget raw_target = chiaki_discovery_host_system_version_target(&host);
+
+    int target = CHIAKI_TARGET_PS5_1;
+    if (!ps5) {
+        if (raw_target == CHIAKI_TARGET_PS4_9)
+            target = CHIAKI_TARGET_PS4_9;
+        else if (raw_target == CHIAKI_TARGET_PS4_8)
+            target = CHIAKI_TARGET_PS4_8;
+        else
+            target = CHIAKI_TARGET_PS4_10;
+    }
+
+    out.insert(QStringLiteral("found"), true);
+    out.insert(QStringLiteral("ps5"), ps5);
+    out.insert(QStringLiteral("target"), target);
+    out.insert(QStringLiteral("name"), headers.value(QStringLiteral("host-name")));
+    out.insert(QStringLiteral("mac"), host_id);
+    out.insert(QStringLiteral("hostType"), host_type);
+    out.insert(QStringLiteral("systemVersion"), sysver);
+    out.insert(QStringLiteral("protocolVersion"), proto);
+    out.insert(QStringLiteral("state"), code == 200 ? QStringLiteral("ready")
+                                                   : (code == 620 ? QStringLiteral("standby")
+                                                                  : QStringLiteral("unknown")));
+    return true;
+}
+
+void QmlBackend::cancelHostProbe()
+{
+    probe_generation++;
+    const auto sockets = probe_sockets;
+    probe_sockets.clear();
+    for (auto *sock : sockets) {
+        sock->disconnect(this);
+        sock->close();
+        sock->deleteLater();
+    }
+    if (probe_timer) {
+        probe_timer->stop();
+        probe_timer->deleteLater();
+        probe_timer = nullptr;
+    }
+    probe_callback = QJSValue();
+}
+
+static void callHostProbeCallback(const QJSValue &callback, const QVariantMap &result)
+{
+    if (!callback.isCallable())
+        return;
+    // QJSValue ne convertit pas directement un QVariantMap : on passe des arguments
+    // simples (found, ps5, target, name, state, error, mac, systemVersion, address).
+    QJSValueList args;
+    args << QJSValue(result.value(QStringLiteral("found")).toBool())
+         << QJSValue(result.value(QStringLiteral("ps5")).toBool())
+         << QJSValue(result.value(QStringLiteral("target")).toInt())
+         << QJSValue(result.value(QStringLiteral("name")).toString())
+         << QJSValue(result.value(QStringLiteral("state")).toString())
+         << QJSValue(result.value(QStringLiteral("error")).toString())
+         << QJSValue(result.value(QStringLiteral("mac")).toString())
+         << QJSValue(result.value(QStringLiteral("systemVersion")).toString())
+         << QJSValue(result.value(QStringLiteral("address")).toString());
+    callback.call(args);
+}
+
+void QmlBackend::finishHostProbe(int generation, const QVariantMap &result)
+{
+    if (generation != probe_generation)
+        return;
+    QJSValue callback = probe_callback;
+    cancelHostProbe();
+    callHostProbeCallback(callback, result);
+}
+
+void QmlBackend::probeHost(const QString &host, const QJSValue &callback)
+{
+    cancelHostProbe();
+
+    const int generation = probe_generation;
+    const QString target_host = host.trimmed();
+    if (target_host.isEmpty() || !callback.isCallable()) {
+        callHostProbeCallback(callback, hostProbeError(QStringLiteral("invalid")));
+        return;
+    }
+    probe_callback = callback;
+
+    QHostInfo::lookupHost(target_host, this, [this, generation](const QHostInfo &info) {
+        if (generation != probe_generation)
+            return;
+        if (info.error() != QHostInfo::NoError) {
+            finishHostProbe(generation, hostProbeError(QStringLiteral("resolve")));
+            return;
+        }
+        QHostAddress address;
+        for (const QHostAddress &candidate : info.addresses()) {
+            if (candidate.protocol() == QAbstractSocket::IPv4Protocol
+                    || candidate.protocol() == QAbstractSocket::IPv6Protocol) {
+                address = candidate;
+                break;
+            }
+        }
+        if (address.isNull()) {
+            finishHostProbe(generation, hostProbeError(QStringLiteral("resolve")));
+            return;
+        }
+
+        const bool ipv6 = address.protocol() == QAbstractSocket::IPv6Protocol;
+        auto makeSocket = [this, generation, address, ipv6](uint16_t port, const char *protocol) -> QUdpSocket * {
+            auto *sock = new QUdpSocket(this);
+            probe_sockets.append(sock);
+            if (!sock->bind(ipv6 ? QHostAddress::AnyIPv6 : QHostAddress::AnyIPv4, 0))
+                return sock;
+            connect(sock, &QUdpSocket::readyRead, this, [this, generation, sock, address]() {
+                if (generation != probe_generation)
+                    return;
+                while (sock->hasPendingDatagrams()) {
+                    const qint64 pending = sock->pendingDatagramSize();
+                    if (pending <= 0)
+                        break;
+                    QByteArray datagram(int(pending), Qt::Uninitialized);
+                    QHostAddress sender;
+                    quint16 sender_port = 0;
+                    const qint64 read = sock->readDatagram(datagram.data(), datagram.size(), &sender, &sender_port);
+                    if (read <= 0)
+                        continue;
+                    datagram.truncate(int(read));
+                    QVariantMap result;
+                    if (parseHostProbeResponse(datagram, result)) {
+                        result.insert(QStringLiteral("address"), address.toString());
+                        finishHostProbe(generation, result);
+                        return;
+                    }
+                }
+                // Sur Windows, un port fermé (ICMP port unreachable) peut remonter une
+                // erreur de lecture sur le socket UDP : on l'ignore, l'autre port répond.
+                if (sock->error() == QAbstractSocket::ConnectionRefusedError)
+                    sock->readAll();
+            });
+            QByteArray packet("SRCH * HTTP/1.1\ndevice-discovery-protocol-version:");
+            packet += protocol;
+            packet += '\n';
+            packet.append('\0');
+            sock->writeDatagram(packet, address, port);
+            return sock;
+        };
+
+        QUdpSocket *const ps4_sock = makeSocket(CHIAKI_DISCOVERY_PORT_PS4, CHIAKI_DISCOVERY_PROTOCOL_VERSION_PS4);
+        QUdpSocket *const ps5_sock = makeSocket(CHIAKI_DISCOVERY_PORT_PS5, CHIAKI_DISCOVERY_PROTOCOL_VERSION_PS5);
+
+        // Quelques renvois rapprochés (UDP peut perdre un paquet), puis abandon.
+        probe_pings_left = 3;
+        probe_timer = new QTimer(this);
+        probe_timer->setInterval(600);
+        connect(probe_timer, &QTimer::timeout, this, [this, generation, address, ps4_sock, ps5_sock]() {
+            if (generation != probe_generation)
+                return;
+            if (probe_pings_left <= 0) {
+                finishHostProbe(generation, hostProbeError(QStringLiteral("timeout")));
+                return;
+            }
+            probe_pings_left--;
+            const auto resend = [&address](QUdpSocket *sock, uint16_t port, const char *protocol) {
+                if (!sock)
+                    return;
+                QByteArray packet("SRCH * HTTP/1.1\ndevice-discovery-protocol-version:");
+                packet += protocol;
+                packet += '\n';
+                packet.append('\0');
+                sock->writeDatagram(packet, address, port);
+            };
+            resend(ps4_sock, CHIAKI_DISCOVERY_PORT_PS4, CHIAKI_DISCOVERY_PROTOCOL_VERSION_PS4);
+            resend(ps5_sock, CHIAKI_DISCOVERY_PORT_PS5, CHIAKI_DISCOVERY_PROTOCOL_VERSION_PS5);
+        });
+        probe_timer->start();
+    });
 }
 
 void QmlBackend::autoRegister()

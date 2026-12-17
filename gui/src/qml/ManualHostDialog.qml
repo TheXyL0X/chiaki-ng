@@ -23,6 +23,13 @@ DialogView {
     readonly property bool registrationRequired: !selectedIsPaired
     property bool showAdvanced: false
 
+    // --- Détection automatique de la console à l'adresse saisie (PS5 / version PS4) ---
+    readonly property bool probeSupported: typeof Chiaki.probeHost === "function"
+    property string probeState: "idle" // "idle" | "probing" | "found" | "notfound"
+    property var probeResult: null
+    property bool manualTargetOverride: false
+    property int probeSeq: 0
+
     readonly property int selectedTarget: {
         const item = consoleTypeCombo.model[consoleTypeCombo.currentIndex];
         return item ? item.target : 1000100;
@@ -31,6 +38,127 @@ DialogView {
     StackView.onActivated: {
         if (Chiaki.settings.psnAccountId)
             accountId.text = Chiaki.settings.psnAccountId
+        scheduleProbe()
+    }
+
+    Component.onDestruction: {
+        if (probeTimer)
+            probeTimer.stop()
+        if (probeSupported)
+            Chiaki.cancelHostProbe()
+    }
+
+    function comboIndexForTarget(target) {
+        if (target === 1000100 || target === 1000000)
+            return 0;
+        if (target === 900)
+            return 2;
+        if (target === 800)
+            return 3;
+        return 1; // PS4 >= 8.0
+    }
+
+    function targetLabel(target) {
+        switch (target) {
+        case 1000100:
+        case 1000000:
+            return qsTr("PS5");
+        case 1000:
+            return qsTr("PS4 Firmware >= 8.0");
+        case 900:
+            return qsTr("PS4 Firmware >= 7.0, < 8.0");
+        case 800:
+            return qsTr("PS4 Firmware < 7.0");
+        default:
+            return "";
+        }
+    }
+
+    function probeAddressEligible() {
+        if (!probeSupported || !registrationRequired)
+            return false;
+        const a = enteredAddress;
+        return a.length > 0 && isValidHostAddress(a) && !addressAlreadyListed(a);
+    }
+
+    function scheduleProbe() {
+        if (!probeTimer)
+            return;
+        probeTimer.stop();
+        probeSeq += 1; // ignore le résultat d'une détection précédente encore en cours
+        probeState = "idle";
+        probeResult = null;
+        manualTargetOverride = false;
+        if (!probeAddressEligible()) {
+            if (probeSupported)
+                Chiaki.cancelHostProbe();
+            return;
+        }
+        probeTimer.restart();
+    }
+
+    function applyProbeResult(found, ps5, target, name, state, error, mac, systemVersion, resolvedAddress) {
+        if (found) {
+            probeResult = {
+                found: true,
+                ps5: ps5,
+                target: target,
+                name: name,
+                state: state,
+                mac: mac,
+                systemVersion: systemVersion,
+                address: resolvedAddress
+            };
+            probeState = "found";
+            if (!manualTargetOverride)
+                consoleTypeCombo.currentIndex = comboIndexForTarget(target);
+        } else {
+            probeResult = { found: false, error: error };
+            probeState = "notfound";
+        }
+    }
+
+    function startProbe() {
+        if (!probeAddressEligible())
+            return;
+        const address = enteredAddress;
+        probeSeq += 1;
+        const seq = probeSeq;
+        probeState = "probing";
+        probeResult = null;
+        Chiaki.probeHost(address, function(found, ps5, target, name, state, error, mac, systemVersion, resolvedAddress) {
+            if (seq !== dialog.probeSeq || !dialog.probeAddressEligible())
+                return;
+            dialog.applyProbeResult(found, ps5, target, name, state, error, mac, systemVersion, resolvedAddress);
+        });
+    }
+
+    readonly property string probeStatusText: {
+        if (!probeSupported || !registrationRequired || !probeAddressEligible())
+            return "";
+        if (probeState === "probing")
+            return qsTr("Recherche de la console…");
+        if (probeState === "found" && probeResult) {
+            let summary = targetLabel(probeResult.target);
+            const consoleName = probeResult.name ? String(probeResult.name) : "";
+            if (consoleName.length > 0) {
+                if (summary.length > 0)
+                    summary += " · ";
+                summary += consoleName;
+            }
+            if (probeResult.state === "standby") {
+                if (summary.length > 0)
+                    summary += " ";
+                summary += "(" + qsTr("en veille") + ")";
+            }
+            return qsTr("Console détectée : %1").arg(summary);
+        }
+        if (probeState === "notfound") {
+            if (probeResult && probeResult.error === "resolve")
+                return qsTr("Impossible de résoudre cette adresse.");
+            return qsTr("Aucune console détectée. Vérifiez qu'elle est allumée et que la connexion à distance est activée.");
+        }
+        return "";
     }
 
     // Vrai si l'adresse saisie correspond à une console déjà présente dans la liste
@@ -133,6 +261,9 @@ DialogView {
     readonly property bool canSubmit: {
         if (enteredAddress.length === 0 || validationMessage.length > 0)
             return false;
+        // Pendant la détection, on attend le bon type de console pour éviter un mauvais ciblage.
+        if (probeSupported && probeState === "probing")
+            return false;
         if (selectedIsPaired)
             return true;
         if (!pin.acceptableInput || !cpin.acceptableInput)
@@ -196,6 +327,13 @@ DialogView {
     }
 
     Item {
+        Timer {
+            id: probeTimer
+            interval: 450
+            repeat: false
+            onTriggered: dialog.startProbe()
+        }
+
         ColumnLayout {
             anchors.centerIn: parent
             width: Math.min(620, parent.width - 48)
@@ -231,6 +369,19 @@ DialogView {
                     firstInFocusChain: true
                     font.pixelSize: Theme.body
                     placeholderText: "192.168.1.50"
+                    onTextChanged: dialog.scheduleProbe()
+                }
+
+                Label {
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    visible: dialog.probeStatusText.length > 0
+                    text: dialog.probeStatusText
+                    color: dialog.probeState === "found" ? Theme.success
+                         : (dialog.probeState === "notfound" ? Theme.warning : Theme.textMuted)
+                    font.pixelSize: Theme.small
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
                 }
 
                 Label {
@@ -309,6 +460,9 @@ DialogView {
                         { name: qsTr("PS4 Firmware >= 7.0, < 8.0"), target: 900 },
                         { name: qsTr("PS4 Firmware < 7.0"), target: 800 }
                     ]
+                    // Choix manuel dans les options avancées : on ne l'écrase plus tant
+                    // que l'adresse n'a pas changé.
+                    onActivated: dialog.manualTargetOverride = true
                 }
 
                 Label {

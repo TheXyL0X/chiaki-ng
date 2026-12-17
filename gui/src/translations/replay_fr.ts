@@ -911,112 +911,141 @@ Cela active :
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="85" />
+        <location filename="../qml/ManualHostDialog.qml" line="136" />
+        <source>Recherche de la console…</source>
+        <translation>Recherche de la console…</translation>
+    </message>
+    <message>
+        <location filename="../qml/ManualHostDialog.qml" line="148" />
+        <source>en veille</source>
+        <translation>en veille</translation>
+    </message>
+    <message>
+        <location filename="../qml/ManualHostDialog.qml" line="150" />
+        <source>Console détectée : %1</source>
+        <translation>Console détectée : %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/ManualHostDialog.qml" line="154" />
+        <source>Impossible de résoudre cette adresse.</source>
+        <translation>Impossible de résoudre cette adresse.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ManualHostDialog.qml" line="155" />
+        <source>Aucune console détectée. Vérifiez qu'elle est allumée et que la connexion à distance est activée.</source>
+        <translation>Aucune console détectée. Vérifiez qu'elle est allumée et que la connexion à distance est activée.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ManualHostDialog.qml" line="209" />
         <source>New console</source>
         <translation>Nouvelle console</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="127" />
+        <location filename="../qml/ManualHostDialog.qml" line="251" />
         <source>Enter a valid IP address or hostname (no spaces).</source>
         <translation>Saisissez une adresse IP ou un nom d'hôte valide (sans espaces).</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="129" />
+        <location filename="../qml/ManualHostDialog.qml" line="253" />
         <source>This address is already used by a console in the list.</source>
         <translation>Cette adresse est déjà utilisée par une console de la liste.</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="187" />
+        <location filename="../qml/ManualHostDialog.qml" line="314" />
         <source>Successfully registered console</source>
         <translation>Console enregistrée avec succès</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="187" />
+        <location filename="../qml/ManualHostDialog.qml" line="314" />
         <source>Registration failed</source>
         <translation>Échec de l'enregistrement</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="206" />
+        <location filename="../qml/ManualHostDialog.qml" line="340" />
         <source>Local connection by IP. To play remotely over PSN, no address is needed: the console appears automatically once PSN is connected.</source>
         <translation>Connexion locale par IP. Pour jouer à distance via PSN, aucune adresse n'est nécessaire : la console apparaît automatiquement une fois PSN connecté.</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="221" />
+        <location filename="../qml/ManualHostDialog.qml" line="355" />
         <source>Console IP address:</source>
         <translation>Adresse IP de la console :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="256" />
+        <location filename="../qml/ManualHostDialog.qml" line="403" />
         <source>Remote Play PIN:</source>
         <translation>Code PIN Remote Play :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="274" />
+        <location filename="../qml/ManualHostDialog.qml" line="421" />
         <source>Console Pin [Optional]</source>
         <translation>Code PIN de la console [facultatif]</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="292" />
+        <location filename="../qml/ManualHostDialog.qml" line="439" />
         <source>Console:</source>
         <translation>Console :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="307" />
+        <location filename="../qml/ManualHostDialog.qml" line="65" />
+        <location filename="../qml/ManualHostDialog.qml" line="454" />
         <source>PS5</source>
         <translation>PS5</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="308" />
+        <location filename="../qml/ManualHostDialog.qml" line="67" />
+        <location filename="../qml/ManualHostDialog.qml" line="455" />
         <source>PS4 Firmware &gt;= 8.0</source>
-        <translation>PS4 Firmware &gt;= 8.0</translation>
+        <translation>PS4 (micrologiciel ≥ 8.0)</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="309" />
+        <location filename="../qml/ManualHostDialog.qml" line="69" />
+        <location filename="../qml/ManualHostDialog.qml" line="456" />
         <source>PS4 Firmware &gt;= 7.0, &lt; 8.0</source>
-        <translation>PS4 Firmware &gt;= 7.0, &lt; 8.0</translation>
+        <translation>PS4 (micrologiciel ≥ 7.0, &lt; 8.0)</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="310" />
+        <location filename="../qml/ManualHostDialog.qml" line="71" />
+        <location filename="../qml/ManualHostDialog.qml" line="457" />
         <source>PS4 Firmware &lt; 7.0</source>
-        <translation>PS4 Firmware &lt; 7.0</translation>
+        <translation>PS4 (micrologiciel &lt; 7.0)</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="316" />
+        <location filename="../qml/ManualHostDialog.qml" line="466" />
         <source>PSN Online-ID:</source>
         <translation>PSN Online-ID :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="326" />
+        <location filename="../qml/ManualHostDialog.qml" line="476" />
         <source>username, case-sensitive</source>
         <translation>nom d'utilisateur, sensible à la casse</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="334" />
+        <location filename="../qml/ManualHostDialog.qml" line="484" />
         <source>PSN Account-ID:</source>
         <translation>PSN Account-ID :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="350" />
+        <location filename="../qml/ManualHostDialog.qml" line="500" />
         <source>base64</source>
         <translation>base64</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="357" />
+        <location filename="../qml/ManualHostDialog.qml" line="507" />
         <source>PSN Login</source>
         <translation>Connexion PSN</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="365" />
+        <location filename="../qml/ManualHostDialog.qml" line="515" />
         <source>Public Lookup</source>
         <translation>Recherche publique</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="378" />
+        <location filename="../qml/ManualHostDialog.qml" line="528" />
         <source>Advanced options</source>
         <translation>Options avancées</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="408" />
+        <location filename="../qml/ManualHostDialog.qml" line="558" />
         <source>Register Console</source>
         <translation>Enregistrer la console</translation>
     </message>
@@ -1029,7 +1058,7 @@ Cela active :
         <translation type="vanished">Adresse de la console :</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="238" />
+        <location filename="../qml/ManualHostDialog.qml" line="385" />
         <source>Registered Consoles:</source>
         <translation>Consoles enregistrées :</translation>
     </message>
@@ -1042,7 +1071,7 @@ Cela active :
         <translation type="vanished">Sélectionner une option</translation>
     </message>
     <message>
-        <location filename="../qml/ManualHostDialog.qml" line="89" />
+        <location filename="../qml/ManualHostDialog.qml" line="213" />
         <source>hidden</source>
         <translation>masqué</translation>
     </message>
@@ -2570,17 +2599,17 @@ Raison : %1</translation>
     <message>
         <location filename="../qml/RegistDialog.qml" line="176" />
         <source>PS4 Firmware &lt; 7.0</source>
-        <translation>PS4 Firmware &lt; 7.0</translation>
+        <translation>PS4 (micrologiciel &lt; 7.0)</translation>
     </message>
     <message>
         <location filename="../qml/RegistDialog.qml" line="182" />
         <source>PS4 Firmware &gt;= 7.0, &lt; 8.0</source>
-        <translation>PS4 Firmware &gt;= 7.0, &lt; 8.0</translation>
+        <translation>PS4 (micrologiciel ≥ 7.0, &lt; 8.0)</translation>
     </message>
     <message>
         <location filename="../qml/RegistDialog.qml" line="188" />
         <source>PS4 Firmware &gt;= 8.0</source>
-        <translation>PS4 Firmware &gt;= 8.0</translation>
+        <translation>PS4 (micrologiciel ≥ 8.0)</translation>
     </message>
     <message>
         <location filename="../qml/RegistDialog.qml" line="196" />
