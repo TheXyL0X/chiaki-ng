@@ -243,3 +243,18 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - Testé en mode dev : formulaire épuré (note, IP, PIN, Options avancées), bascule avancée
   affiche Code PIN console + Console=PS5, PSN Account-ID absent (compte connecté).
   Aucun workflow CI lancé.
+
+## 14. Carte console : seul le bouton Jouer lance la session + animation au survol (2026-12-17)
+
+- MainView.qml :
+  - suppression du onClicked: connectToHost() sur le delegate de la carte : cliquer n'importe
+    où sur la tuile ne lance plus le contrôle à distance ; seul le bouton « Jouer » (ou
+    « Enregistrer » pour une console non appairée) appelle delegate.connectToHost() ;
+  - bouton Jouer : hoverEnabled: true (indispensable, le survol était inactif par défaut),
+    mise à l'échelle animée (1.05 au survol, 0.95 à l'appui, easing OutCubic 140 ms), couleur
+    éclaircie (#4A93FF), bordure claire et halo bleu qui s'étend/s'estompe (160-180 ms), curseur main ;
+  - hoverEnabled: true ajouté aux autres boutons de l'en-tête, des actions de tuile et du pied
+    qui utilisaient déjà hovered (leur survol est maintenant visible).
+- Testé en mode dev : survol de « Jouer » → halo + agrandissement + éclaircissement (pixel #4A93FF),
+  clic au centre de la tuile → aucune nouvelle ligne de log / aucun lancement de session.
+- Aucune nouvelle chaîne (traductions inchangées). Aucun workflow CI lancé.

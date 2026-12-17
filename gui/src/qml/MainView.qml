@@ -271,6 +271,7 @@ Item {
                     flat: true
                     visible: Chiaki.settings.psnAuthToken
                     focusPolicy: Qt.NoFocus
+                    hoverEnabled: true
                     leftPadding: 14
                     rightPadding: 18
                     topPadding: 8
@@ -325,6 +326,7 @@ Item {
                     text: qsTr("Add Console")
                     flat: true
                     focusPolicy: Qt.NoFocus
+                    hoverEnabled: true
                     leftPadding: 14
                     rightPadding: 18
                     topPadding: 8
@@ -357,6 +359,7 @@ Item {
                     id: settingsButton
                     flat: true
                     focusPolicy: Qt.NoFocus
+                    hoverEnabled: true
                     implicitWidth: 44
                     implicitHeight: 40
                     onClicked: root.showSettingsDialog()
@@ -412,7 +415,6 @@ Item {
             highlighted: ListView.isCurrentItem
             padding: 0
             focusPolicy: Qt.NoFocus
-            onClicked: connectToHost()
 
             function connectToHost() {
                 if (modelData.discovered)
@@ -536,6 +538,7 @@ Item {
                         font.pixelSize: Theme.small
                         visible: modelData.registered && !modelData.duid && !modelData.discovered
                         focusPolicy: Qt.NoFocus
+                        hoverEnabled: true
                         onClicked: delegate.wakeUpHost()
                         contentItem: Text {
                             text: parent.text
@@ -559,6 +562,7 @@ Item {
                         font.pixelSize: Theme.small
                         visible: !modelData.registered
                         focusPolicy: Qt.NoFocus
+                        hoverEnabled: true
                         onClicked: delegate.setConsolePin()
                         contentItem: Text {
                             text: parent.text
@@ -582,6 +586,7 @@ Item {
                         font.pixelSize: Theme.small
                         visible: modelData.manual || (modelData.discovered && !modelData.registered)
                         focusPolicy: Qt.NoFocus
+                        hoverEnabled: true
                         onClicked: delegate.deleteHost()
                         contentItem: Text {
                             text: parent.text
@@ -598,27 +603,57 @@ Item {
                         }
                     }
 
-                    Button {
-                        id: playButton
-                        text: !modelData.registered ? qsTr("Register") : qsTr("Play")
-                        padding: 14
-                        leftPadding: 22
-                        rightPadding: 22
-                        focusPolicy: Qt.NoFocus
-                        onClicked: delegate.connectToHost()
-                        contentItem: Text {
-                            text: playButton.text
-                            color: "#FFFFFF"
-                            font.pixelSize: Theme.body
-                            font.weight: Font.DemiBold
-                            verticalAlignment: Text.AlignVCenter
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                        background: Rectangle {
+                    Item {
+                        id: playButtonWrap
+                        Layout.preferredWidth: playButton.implicitWidth
+                        Layout.preferredHeight: playButton.implicitHeight
+                        Layout.alignment: Qt.AlignVCenter
+
+                        // Halo qui s'étend et s'estompe au survol du bouton Jouer
+                        Rectangle {
+                            id: playGlow
+                            anchors.centerIn: playButton
+                            width: playButton.width
+                            height: playButton.height
                             radius: Theme.radiusSmall
-                            color: playButton.pressed ? Theme.accentPress
-                                   : (playButton.hovered ? "#3A8AFF" : Theme.accent)
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            color: Theme.accent
+                            opacity: playButton.hovered ? 0.35 : 0.0
+                            scale: playButton.hovered ? 1.15 : 1.0
+                            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        }
+
+                        Button {
+                            id: playButton
+                            anchors.fill: parent
+                            text: !modelData.registered ? qsTr("Register") : qsTr("Play")
+                            padding: 14
+                            leftPadding: 22
+                            rightPadding: 22
+                            focusPolicy: Qt.NoFocus
+                            hoverEnabled: true
+                            onClicked: delegate.connectToHost()
+                            scale: playButton.pressed ? 0.95 : (playButton.hovered ? 1.05 : 1.0)
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            contentItem: Text {
+                                text: playButton.text
+                                color: "#FFFFFF"
+                                font.pixelSize: Theme.body
+                                font.weight: Font.DemiBold
+                                verticalAlignment: Text.AlignVCenter
+                                horizontalAlignment: Text.AlignHCenter
+                            }
+                            background: Rectangle {
+                                radius: Theme.radiusSmall
+                                color: playButton.pressed ? Theme.accentPress
+                                       : (playButton.hovered ? "#4A93FF" : Theme.accent)
+                                border.width: playButton.hovered ? 1 : 0
+                                border.color: "#A9C8FF"
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                            }
+                            HoverHandler {
+                                cursorShape: Qt.PointingHandCursor
+                            }
                         }
                     }
                 }
@@ -661,6 +696,7 @@ Item {
                 checked: Chiaki.discoveryEnabled
                 onToggled: Chiaki.discoveryEnabled = !Chiaki.discoveryEnabled
                 focusPolicy: Qt.NoFocus
+                hoverEnabled: true
                 implicitWidth: 40
                 implicitHeight: 40
                 icon.source: "qrc:/icons/discover-" + (checked ? "" : "off-") + "24px.svg"
@@ -681,6 +717,7 @@ Item {
             RoundButton {
                 flat: true
                 focusPolicy: Qt.NoFocus
+                hoverEnabled: true
                 implicitWidth: 40
                 implicitHeight: 40
                 icon.source: "qrc:/icons/check-24px.svg"
