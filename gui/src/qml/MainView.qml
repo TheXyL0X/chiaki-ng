@@ -21,6 +21,7 @@ Item {
                     root.showPsnView();
             }
         }
+        consolePane.loadCloudGames(false);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -92,12 +93,27 @@ Item {
         xhr.send();
     }
 
-    Component.onCompleted: psnProfileTimer.restart()
+    Component.onCompleted: {
+        psnProfileTimer.restart();
+        cloudRefreshTimer.restart();
+    }
 
     Connections {
         target: Chiaki.settings
-        function onPsnAuthTokenChanged() { psnProfileAttempts = 0; psnProfileTimer.restart(); }
-        function onPsnAccountIdChanged() { psnProfileAttempts = 0; psnProfileTimer.restart(); }
+        function onPsnAuthTokenChanged() {
+            psnProfileAttempts = 0;
+            psnProfileTimer.restart();
+            cloudAttempts = 0;
+            cloudLoaded = false;
+            cloudRefreshTimer.restart();
+        }
+        function onPsnAccountIdChanged() {
+            psnProfileAttempts = 0;
+            psnProfileTimer.restart();
+            cloudAttempts = 0;
+            cloudLoaded = false;
+            cloudRefreshTimer.restart();
+        }
     }
 
     Timer {
@@ -112,6 +128,540 @@ Item {
         interval: 2500
         repeat: false
         onTriggered: consolePane.loadPsnProfile()
+    }
+
+    // ---------------------------------------------------------------- jeux (PSN)
+    // Inventaire des jeux installés par console, via l'API cloud PSN
+    // (cloudAssistedNavigation : mêmes endpoints que l'app PlayStation / holepunch.c).
+    readonly property string cloudClientsUrl: "https://web.np.playstation.com/api/cloudAssistedNavigation/v2/users/me/clients?platform=PS5&includeFields=device,systemData&limit=10&offset=0"
+    readonly property string cloudCommandsUrl: "https://web.np.playstation.com/api/cloudAssistedNavigation/v2/users/me/commands"
+    property var cloudConsoles: []
+    property bool cloudLoaded: false
+    property bool cloudLoading: false
+    property int cloudAttempts: 0
+    property int cloudRevision: 0
+    property double cloudLastFetchMs: 0
+    property var cloudXhr: null
+
+    // État de lancement de jeu (un seul à la fois, toutes consoles confondues)
+    property bool launchBusy: false
+    property string launchKey: ""
+    property string launchStage: ""
+    property string launchErrorKey: ""
+    property string launchErrorText: ""
+    property var launchPending: null
+    property bool launchPollInFlight: false
+
+    function loadCloudGames(force) {
+        var token = Chiaki.settings.psnAuthToken;
+        if (!token) {
+            cloudConsoles = [];
+            cloudLoaded = false;
+            cloudLoading = false;
+            cloudRevision++;
+            return;
+        }
+        if (cloudLoading)
+            return;
+        if (!force && cloudLoaded && (Date.now() - cloudLastFetchMs) < 120000)
+            return;
+        cloudLoading = true;
+        if (cloudXhr) {
+            try { cloudXhr.abort(); } catch (e) {}
+        }
+        var xhr = new XMLHttpRequest();
+        cloudXhr = xhr;
+        xhr.open("GET", cloudClientsUrl);
+        xhr.setRequestHeader("Authorization", "Bearer " + token);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.setRequestHeader("Accept-Language", "fr-FR");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4 || cloudXhr !== xhr)
+                return;
+            cloudXhr = null;
+            cloudLoading = false;
+            if (xhr.status === 200) {
+                try {
+                    parseCloudConsoles(xhr.responseText);
+                    cloudLoaded = true;
+                    cloudLastFetchMs = Date.now();
+                    cloudAttempts = 0;
+                    cloudRevision++;
+                    console.log("Replay: PSN cloud consoles loaded (" + cloudConsoles.length + ", games=" + countCloudGames() + ")");
+                } catch (e) {
+                    console.log("Replay: PSN cloud parse error: " + e);
+                    cloudRevision++;
+                    if (cloudAttempts < 2) {
+                        cloudAttempts++;
+                        cloudRetryTimer.restart();
+                    }
+                }
+            } else {
+                console.log("Replay: PSN cloud HTTP " + xhr.status);
+                cloudRevision++;
+                if (xhr.status === 401 || xhr.status === 403)
+                    Chiaki.refreshPsnToken();
+                if (cloudAttempts < 2) {
+                    cloudAttempts++;
+                    cloudRetryTimer.restart();
+                }
+            }
+        };
+        xhr.send();
+    }
+
+    function parseCloudConsoles(text) {
+        var doc = JSON.parse(text);
+        var arr = (doc && doc.clients) ? doc.clients : [];
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+            var c = arr[i];
+            if (!c || !c.duid)
+                continue;
+            var st = c.systemData || {};
+            var titles = (st.installedTitles && st.installedTitles.titles) ? st.installedTitles.titles : [];
+            var games = [];
+            var seen = {};
+            for (var j = 0; j < titles.length; j++) {
+                var t = titles[j];
+                if (!t || t.displayLocationSpace !== "game" || !t.titleId)
+                    continue;
+                if (seen[t.titleId])
+                    continue;
+                seen[t.titleId] = true;
+                var ms = Date.parse(t.lastAccessDateTime || "");
+                if (isNaN(ms))
+                    ms = 0;
+                var np = t.npTitleId || (t.titleId + "_00");
+                games.push({
+                    titleId: t.titleId,
+                    npTitleId: np,
+                    name: t.comment || t.titleId,
+                    conceptId: t.conceptId || "",
+                    platform: t.psPlatform || "",
+                    size: t.size || 0,
+                    lastAccess: t.lastAccessDateTime || "",
+                    lastAccessMs: ms,
+                    coverUrl: consolePane.coverUrlFor(np)
+                });
+            }
+            games.sort(function(a, b) { return b.lastAccessMs - a.lastAccessMs; });
+            out.push({
+                duid: c.duid,
+                name: (c.device && c.device.name) ? c.device.name : "",
+                platform: c.platform || "PS5",
+                games: games
+            });
+        }
+        cloudConsoles = out;
+    }
+
+    function countCloudGames() {
+        var list = cloudConsoles || [];
+        var n = 0;
+        for (var i = 0; i < list.length; i++)
+            n += (list[i].games ? list[i].games.length : 0);
+        return n;
+    }
+
+    // Pochette du jeu via l'API publique du PlayStation Store (même visuel que la fiche produit).
+    function coverUrlFor(npTitleId) {
+        var id = npTitleId || "";
+        if (id.length === 0)
+            return "";
+        if (id.indexOf("_") < 0)
+            id += "_00";
+        return "https://store.playstation.com/store/api/chihiro/00_09_000/titlecontainer/FR/fr/999/"
+                + encodeURIComponent(id) + "/image?w=300&h=300";
+    }
+
+    function cloudConsoleForHost(host) {
+        var rev = cloudRevision;
+        if (!host)
+            return null;
+        var list = cloudConsoles || [];
+        if (host.duid) {
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].duid === host.duid)
+                    return list[i];
+            }
+        }
+        if (host.name) {
+            for (var j = 0; j < list.length; j++) {
+                if (list[j].name && list[j].name === host.name)
+                    return list[j];
+            }
+        }
+        return null;
+    }
+
+    function hostKeyOf(host) {
+        if (!host)
+            return "";
+        if (host.mac)
+            return "mac:" + host.mac;
+        if (host.duid)
+            return "duid:" + host.duid;
+        return "name:" + (host.name || "");
+    }
+
+    function runningTitleId(host) {
+        if (!host || !host.discovered || host.state !== "active" || !host.titleId)
+            return "";
+        return String(host.titleId).split("_")[0];
+    }
+
+    function gamesForHost(host) {
+        var rev = cloudRevision;
+        if (!host || !host.ps5 || !host.registered)
+            return [];
+        var cc = cloudConsoleForHost(host);
+        if (!cc)
+            return [];
+        var games = cc.games.slice();
+        // Jeu lancé sur la console (découverte locale) absent de l'inventaire cloud
+        var run = runningTitleId(host);
+        if (run && host.app) {
+            var found = false;
+            for (var i = 0; i < games.length; i++) {
+                if (games[i].titleId === run) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                games.unshift({
+                    titleId: run,
+                    npTitleId: host.titleId || (run + "_00"),
+                    name: host.app,
+                    conceptId: "",
+                    platform: "PS5",
+                    size: 0,
+                    lastAccess: "",
+                    lastAccessMs: Date.now(),
+                    coverUrl: consolePane.coverUrlFor(host.titleId || (run + "_00"))
+                });
+            }
+        }
+        return games;
+    }
+
+    function featuredForHost(host, games) {
+        if (!games || games.length === 0)
+            return null;
+        var run = runningTitleId(host);
+        if (run) {
+            for (var i = 0; i < games.length; i++) {
+                if (games[i].titleId === run)
+                    return { game: games[i], running: true };
+            }
+        }
+        return { game: games[0], running: false };
+    }
+
+    function otherGamesForHost(games, featured) {
+        if (!games)
+            return [];
+        if (!featured)
+            return games;
+        var out = [];
+        for (var i = 0; i < games.length; i++) {
+            if (games[i].titleId !== featured.game.titleId)
+                out.push(games[i]);
+        }
+        return out;
+    }
+
+    function gameInitials(name) {
+        if (!name)
+            return "?";
+        var words = String(name).replace(/[\u2122\u00ae\u00a9]/g, "").trim().split(/\s+/);
+        if (words.length >= 2 && words[0].length > 0 && words[1].length > 0)
+            return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+        return words[0].slice(0, 2).toUpperCase();
+    }
+
+    function formatGameSize(bytes) {
+        if (!bytes || bytes <= 0)
+            return "";
+        var gb = bytes / 1073741824;
+        var txt = gb.toLocaleString(Qt.locale(), "f", gb >= 10 ? 0 : 1);
+        return txt + " " + qsTr("GB");
+    }
+
+    function formatLastPlayed(ms) {
+        if (!ms)
+            return "";
+        var now = new Date();
+        var d = new Date(ms);
+        var dayNow = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        var dayThen = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        var days = Math.round((dayNow - dayThen) / 86400000);
+        if (days <= 0)
+            return qsTr("today");
+        if (days === 1)
+            return qsTr("yesterday");
+        if (days < 7)
+            return qsTr("%1 days ago").arg(days);
+        return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
+    }
+
+    function gameInfoText(game, running) {
+        if (!game)
+            return "";
+        var parts = [];
+        if (running) {
+            parts.push(qsTr("Being played now"));
+        } else {
+            var when = formatLastPlayed(game.lastAccessMs);
+            if (when.length > 0)
+                parts.push(qsTr("Last played: %1").arg(when));
+        }
+        var size = formatGameSize(game.size);
+        if (size.length > 0)
+            parts.push(size);
+        return parts.join(" · ");
+    }
+
+    function showLaunchError(key, text) {
+        launchErrorKey = key;
+        launchErrorText = text;
+        launchErrorTimer.restart();
+    }
+
+    function launchStageText() {
+        if (launchStage === "waking")
+            return qsTr("Waking console…");
+        if (launchStage === "connecting")
+            return qsTr("Connecting…");
+        return qsTr("Launching…");
+    }
+
+    function clearLaunchPending() {
+        launchPollTimer.stop();
+        launchTimeoutTimer.stop();
+        launchBusy = false;
+        launchKey = "";
+        launchStage = "";
+        launchPending = null;
+        launchPollInFlight = false;
+    }
+
+    function failLaunch(text) {
+        var key = launchKey;
+        clearLaunchPending();
+        showLaunchError(key, text);
+        console.log("Replay: launch failed: " + text);
+    }
+
+    function launchGame(host, game) {
+        if (!host || !game || !game.titleId || launchBusy)
+            return;
+        var key = hostKeyOf(host) + "|" + game.titleId;
+        if (!host.ps5) {
+            showLaunchError(key, qsTr("Game launching is only available on PS5."));
+            return;
+        }
+        if (!Chiaki.settings.psnAuthToken) {
+            showLaunchError(key, qsTr("PSN sign-in required to launch a game."));
+            return;
+        }
+        var cc = cloudConsoleForHost(host);
+        if (!cc || !cc.duid) {
+            showLaunchError(key, qsTr("Console not found on your PSN account."));
+            return;
+        }
+        launchBusy = true;
+        launchKey = key;
+        launchStage = "sending";
+        launchErrorKey = "";
+        launchErrorText = "";
+        launchErrorTimer.stop();
+        launchPollInFlight = false;
+        launchPending = { host: host, game: game, duid: cc.duid, commandId: "" };
+        var payload = JSON.stringify({
+            commandDetail: {
+                platform: "PS5",
+                duid: cc.duid,
+                commandType: "launchTitle",
+                parameters: { titleIds: [ game.titleId ] }
+            }
+        });
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", cloudCommandsUrl);
+        xhr.setRequestHeader("Authorization", "Bearer " + Chiaki.settings.psnAuthToken);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.setRequestHeader("Accept-Language", "fr-FR");
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4 || launchKey !== key || !launchPending)
+                return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                var id = "";
+                try {
+                    var doc = JSON.parse(xhr.responseText);
+                    id = doc.commandId || doc.commandID || "";
+                } catch (e) {}
+                if (id.length > 0) {
+                    launchPending.commandId = id;
+                    launchStage = "waiting";
+                    launchTimeoutTimer.restart();
+                    launchPollTimer.restart();
+                    pollLaunchCommand();
+                } else {
+                    failLaunch(qsTr("Unexpected response from PSN."));
+                }
+            } else if (xhr.status === 401 || xhr.status === 403) {
+                Chiaki.refreshPsnToken();
+                failLaunch(qsTr("PSN session expired. Sign in again in Settings."));
+            } else if (xhr.status === 0) {
+                failLaunch(qsTr("No network response from PSN."));
+            } else {
+                failLaunch(qsTr("Could not launch the game (HTTP %1).").arg(xhr.status));
+            }
+        };
+        launchTimeoutTimer.restart();
+        xhr.send(payload);
+        console.log("Replay: launchTitle " + game.titleId + " -> " + cc.duid);
+    }
+
+    function pollLaunchCommand() {
+        if (!launchPending || !launchPending.commandId || launchPollInFlight)
+            return;
+        launchPollInFlight = true;
+        var key = launchKey;
+        var commandId = launchPending.commandId;
+        var url = cloudCommandsUrl + "?platform=PS5&commandIds=" + encodeURIComponent(commandId)
+                + "&commandStatus=executing%2Ccompleted&includeFields=actions%2CcommandDetail";
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", url);
+        xhr.setRequestHeader("Authorization", "Bearer " + Chiaki.settings.psnAuthToken);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.setRequestHeader("Accept-Language", "fr-FR");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4)
+                return;
+            launchPollInFlight = false;
+            if (launchKey !== key || !launchPending)
+                return;
+            if (xhr.status < 200 || xhr.status >= 300) {
+                if (xhr.status === 401 || xhr.status === 403) {
+                    Chiaki.refreshPsnToken();
+                    failLaunch(qsTr("PSN session expired. Sign in again in Settings."));
+                }
+                return;
+            }
+            var cmd = null;
+            try {
+                var doc = JSON.parse(xhr.responseText);
+                var cmds = (doc && doc.commands) ? doc.commands : [];
+                for (var i = 0; i < cmds.length; i++) {
+                    if (cmds[i].commandId === commandId) {
+                        cmd = cmds[i];
+                        break;
+                    }
+                }
+                if (!cmd && cmds.length > 0)
+                    cmd = cmds[0];
+            } catch (e) {}
+            if (!cmd)
+                return;
+            var status = cmd.commandStatus || "";
+            // Console en veille : le réveil via le cloud est en cours
+            var acts = cmd.actions || [];
+            for (var a = 0; a < acts.length; a++) {
+                var act = (acts[a] && acts[a].action) ? acts[a].action : null;
+                if (act && act.actionType === "wakeup" && act.actionState === "processing")
+                    launchStage = "waking";
+            }
+            if (status === "completed" || status === "failed" || status === "error") {
+                var result = String(cmd.commandResult || "").toLowerCase();
+                var ok = status === "completed" && (result === "" || result === "n/a" || result === "success"
+                        || result === "succeeded" || result === "ok" || result === "completed");
+                if (ok) {
+                    var p = launchPending;
+                    clearLaunchPending();
+                    console.log("Replay: launchTitle completed, connecting to console");
+                    connectHostByInfo(p.host, key);
+                } else {
+                    failLaunch(qsTr("Console unreachable: could not start the game."));
+                }
+            }
+        };
+        xhr.send();
+    }
+
+    function findHostIndex(host) {
+        var list = Chiaki.hosts || [];
+        var fallback = -1;
+        for (var i = 0; i < list.length; i++) {
+            var h = list[i];
+            if (!h || !h.display)
+                continue;
+            if (host.mac && h.mac && h.mac === host.mac)
+                return i;
+            if (host.duid && h.duid && h.duid === host.duid)
+                return i;
+            if (fallback < 0 && h.name === host.name && !!h.discovered === !!host.discovered
+                    && !!h.registered === !!host.registered)
+                fallback = i;
+        }
+        return fallback;
+    }
+
+    function connectHostByInfo(host, key) {
+        var idx = findHostIndex(host);
+        var list = Chiaki.hosts || [];
+        if (idx < 0 || !list[idx]) {
+            showLaunchError(key, qsTr("Console not found in the list."));
+            return;
+        }
+        var h = list[idx];
+        if (h.discovered)
+            Chiaki.connectToHost(idx, h.name);
+        else
+            Chiaki.connectToHost(idx);
+    }
+
+    Timer {
+        id: cloudRefreshTimer
+        interval: 250
+        repeat: false
+        onTriggered: consolePane.loadCloudGames(false)
+    }
+
+    Timer {
+        id: cloudRetryTimer
+        interval: 3000
+        repeat: false
+        onTriggered: consolePane.loadCloudGames(true)
+    }
+
+    Timer {
+        id: launchPollTimer
+        interval: 1500
+        repeat: true
+        onTriggered: consolePane.pollLaunchCommand()
+    }
+
+    Timer {
+        id: launchTimeoutTimer
+        interval: 90000
+        repeat: false
+        onTriggered: {
+            if (consolePane.launchBusy)
+                consolePane.failLaunch(qsTr("Timed out. Check that the console is on or in rest mode."));
+        }
+    }
+
+    Timer {
+        id: launchErrorTimer
+        interval: 12000
+        repeat: false
+        onTriggered: {
+            consolePane.launchErrorKey = "";
+            consolePane.launchErrorText = "";
+        }
     }
 
     function isOnline(host) {
@@ -277,7 +827,10 @@ Item {
                     topPadding: 8
                     bottomPadding: 8
                     font.pixelSize: Theme.body
-                    onClicked: Chiaki.refreshPsnToken()
+                    onClicked: {
+                        Chiaki.refreshPsnToken();
+                        consolePane.loadCloudGames(true);
+                    }
                     contentItem: RowLayout {
                         spacing: 8
                         Image {
@@ -411,10 +964,29 @@ Item {
             id: delegate
             visible: modelData.display
             width: hostsView.width
-            height: modelData.display ? 108 : 0
+            height: modelData.display ? Math.max(108, Math.ceil(tileContent.implicitHeight) + 20) : 0
             highlighted: ListView.isCurrentItem
             padding: 0
             focusPolicy: Qt.NoFocus
+
+            readonly property string hostKey: consolePane.hostKeyOf(modelData)
+            readonly property var launchGames: modelData.display ? consolePane.gamesForHost(modelData) : []
+            readonly property var featuredInfo: consolePane.featuredForHost(modelData, launchGames)
+            readonly property var otherGames: consolePane.otherGamesForHost(launchGames, featuredInfo)
+            readonly property bool hasHostError: hostKey.length > 0 && consolePane.launchErrorKey.indexOf(hostKey + "|") === 0
+            readonly property bool hasOtherError: hasHostError && (!featuredInfo || consolePane.launchErrorKey !== (hostKey + "|" + featuredInfo.game.titleId))
+
+            function isGameLaunching(game) {
+                return !!game && consolePane.launchBusy && consolePane.launchKey === (hostKey + "|" + game.titleId);
+            }
+            function isGameLaunchError(game) {
+                return !!game && consolePane.launchErrorKey !== "" && consolePane.launchErrorKey === (hostKey + "|" + game.titleId);
+            }
+            function startGame(game) {
+                if (consolePane.launchBusy || !game)
+                    return;
+                consolePane.launchGame(modelData, game);
+            }
 
             function connectToHost() {
                 if (modelData.discovered)
@@ -450,189 +1022,524 @@ Item {
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
 
-            contentItem: RowLayout {
-                spacing: 16
-                anchors { fill: parent; leftMargin: 16; rightMargin: 16; topMargin: 10; bottomMargin: 10 }
-
-                // Console icon (gauche)
-                Image {
-                    id: consoleIcon
-                    Layout.preferredWidth: 72
-                    Layout.preferredHeight: 72
-                    Layout.alignment: Qt.AlignVCenter
-                    fillMode: Image.PreserveAspectFit
-                    sourceSize: Qt.size(width, height)
-                    source: "image://svg/console-ps" + (modelData.ps5 ? "5" : "4")
-                            + (modelData.state == "standby" ? "#light_standby" : "#light_on")
-                }
-
-                // Infos centrale (nom, jeu, sous-titre) - s'étend
+            contentItem: Item {
                 ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 3
+                    id: tileContent
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 10 }
+                    spacing: 0
 
-                    // Nom console
-                    Label {
-                        text: modelData.name ? modelData.name : qsTr("PlayStation")
-                        color: Theme.text
-                        font.pixelSize: Theme.h2
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    // Jeu en cours
-                    Label {
-                        text: modelData.app ? modelData.app : ""
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.small
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        visible: !!modelData.app && modelData.app.length > 0
-                    }
-
-                    // Sous-titre (PS4/PS5, IP, statut appairé)
-                    Label {
-                        text: consolePane.subtitle(modelData)
-                        color: Theme.textFaint
-                        font.pixelSize: Theme.tiny
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    // Badge statut (sous le sous-titre, dans le flux)
+                    // ---------------------------------------------------- ligne du haut : console + actions
                     RowLayout {
-                        visible: modelData.duid || consolePane.isOnline(modelData) || consolePane.isStandby(modelData)
-                        Layout.alignment: Qt.AlignLeft
-                        Layout.topMargin: 2
-                        spacing: 5
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 88
+                        spacing: 16
+
+                        // Console icon (gauche)
+                        Image {
+                            id: consoleIcon
+                            Layout.preferredWidth: 72
+                            Layout.preferredHeight: 72
+                            Layout.alignment: Qt.AlignVCenter
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(width, height)
+                            source: "image://svg/console-ps" + (modelData.ps5 ? "5" : "4")
+                                    + (modelData.state == "standby" ? "#light_standby" : "#light_on")
+                        }
+
+                        // Infos centrale (nom, jeu, sous-titre) - s'étend
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 3
+
+                            // Nom console
+                            Label {
+                                text: modelData.name ? modelData.name : qsTr("PlayStation")
+                                color: Theme.text
+                                font.pixelSize: Theme.h2
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            // Jeu en cours
+                            Label {
+                                text: modelData.app ? modelData.app : ""
+                                color: Theme.textMuted
+                                font.pixelSize: Theme.small
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                                visible: !!modelData.app && modelData.app.length > 0
+                            }
+
+                            // Sous-titre (PS4/PS5, IP, statut appairé)
+                            Label {
+                                text: consolePane.subtitle(modelData)
+                                color: Theme.textFaint
+                                font.pixelSize: Theme.tiny
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            // Badge statut (sous le sous-titre, dans le flux)
+                            RowLayout {
+                                visible: modelData.duid || consolePane.isOnline(modelData) || consolePane.isStandby(modelData)
+                                Layout.alignment: Qt.AlignLeft
+                                Layout.topMargin: 2
+                                spacing: 5
+                                Rectangle {
+                                    Layout.preferredWidth: 7
+                                    Layout.preferredHeight: 7
+                                    Layout.alignment: Qt.AlignVCenter
+                                    radius: 3.5
+                                    color: consolePane.statusColor(modelData)
+                                }
+                                Label {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: consolePane.statusText(modelData)
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.tiny
+                                    font.weight: Font.Medium
+                                }
+                            }
+                        }
+
+                        // Actions (droite) - responsive
+                        RowLayout {
+                            id: actionsRow
+                            spacing: 8
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.minimumWidth: 0
+
+                            Button {
+                                text: qsTr("Wake")
+                                flat: true
+                                padding: 12
+                                font.pixelSize: Theme.small
+                                visible: modelData.registered && !modelData.duid && !modelData.discovered
+                                focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
+                                onClicked: delegate.wakeUpHost()
+                                contentItem: Text {
+                                    text: parent.text
+                                    color: Theme.textMuted
+                                    font.pixelSize: Theme.small
+                                    verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusSmall
+                                    color: parent.hovered ? Theme.surfaceHover : "transparent"
+                                    border.width: 1
+                                    border.color: parent.hovered ? Theme.borderStrong : Theme.border
+                                }
+                            }
+
+                            Button {
+                                text: qsTr("PIN Code")
+                                flat: true
+                                padding: 12
+                                font.pixelSize: Theme.small
+                                visible: !modelData.registered
+                                focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
+                                onClicked: delegate.setConsolePin()
+                                contentItem: Text {
+                                    text: parent.text
+                                    color: Theme.textMuted
+                                    font.pixelSize: Theme.small
+                                    verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusSmall
+                                    color: parent.hovered ? Theme.surfaceHover : "transparent"
+                                    border.width: 1
+                                    border.color: parent.hovered ? Theme.borderStrong : Theme.border
+                                }
+                            }
+
+                            Button {
+                                text: modelData.manual ? qsTr("Delete") : qsTr("Hide")
+                                flat: true
+                                padding: 12
+                                font.pixelSize: Theme.small
+                                visible: modelData.manual || (modelData.discovered && !modelData.registered)
+                                focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
+                                onClicked: delegate.deleteHost()
+                                contentItem: Text {
+                                    text: parent.text
+                                    color: Theme.danger
+                                    font.pixelSize: Theme.small
+                                    verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusSmall
+                                    color: parent.hovered ? "#2A1416" : "transparent"
+                                    border.width: 1
+                                    border.color: parent.hovered ? Theme.danger : Theme.border
+                                }
+                            }
+
+                            Button {
+                                id: playButton
+                                text: !modelData.registered ? qsTr("Register") : qsTr("Play")
+                                padding: 14
+                                leftPadding: 22
+                                rightPadding: 22
+                                focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
+                                onClicked: delegate.connectToHost()
+                                contentItem: Text {
+                                    text: playButton.text
+                                    color: "#FFFFFF"
+                                    font.pixelSize: Theme.body
+                                    font.weight: Font.DemiBold
+                                    verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusSmall
+                                    color: playButton.pressed ? Theme.accentPress : Theme.accent
+                                    border.width: 1
+                                    border.color: playButton.hovered ? "#FFFFFF" : "transparent"
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                }
+                                HoverHandler {
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+                            }
+                        }
+                    }
+
+                    // ---------------------------------------------------- section jeux (PS5 appairée, inventaire PSN)
+                    ColumnLayout {
+                        id: gamesSection
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                        spacing: 12
+                        visible: delegate.launchGames.length > 0 && !!delegate.featuredInfo
+
                         Rectangle {
-                            Layout.preferredWidth: 7
-                            Layout.preferredHeight: 7
-                            Layout.alignment: Qt.AlignVCenter
-                            radius: 3.5
-                            color: consolePane.statusColor(modelData)
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: Theme.border
                         }
-                        Label {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: consolePane.statusText(modelData)
-                            color: Theme.textFaint
-                            font.pixelSize: Theme.tiny
-                            font.weight: Font.Medium
-                        }
-                    }
-                }
 
-                // Actions (droite) - responsive
-                RowLayout {
-                    id: actionsRow
-                    spacing: 8
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.minimumWidth: 0
-
-                    Button {
-                        text: qsTr("Wake")
-                        flat: true
-                        padding: 12
-                        font.pixelSize: Theme.small
-                        visible: modelData.registered && !modelData.duid && !modelData.discovered
-                        focusPolicy: Qt.NoFocus
-                        hoverEnabled: true
-                        onClicked: delegate.wakeUpHost()
-                        contentItem: Text {
-                            text: parent.text
-                            color: Theme.textMuted
-                            font.pixelSize: Theme.small
-                            verticalAlignment: Text.AlignVCenter
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                        background: Rectangle {
+                        // --- Jeu en cours / dernier jeu joué (carte vedette cliquable)
+                        Rectangle {
+                            id: featuredCard
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 112
                             radius: Theme.radiusSmall
-                            color: parent.hovered ? Theme.surfaceHover : "transparent"
+                            readonly property var info: delegate.featuredInfo
+                            readonly property var game: info ? info.game : null
+                            readonly property bool running: info ? info.running : false
+                            readonly property bool launching: delegate.isGameLaunching(game)
+                            readonly property bool hasError: delegate.isGameLaunchError(game)
+                            color: featuredMouse.containsMouse && !consolePane.launchBusy
+                                   ? Theme.surfaceActive
+                                   : (running ? Theme.accentSoft : Theme.surfaceHover)
                             border.width: 1
-                            border.color: parent.hovered ? Theme.borderStrong : Theme.border
-                        }
-                    }
-
-                    Button {
-                        text: qsTr("PIN Code")
-                        flat: true
-                        padding: 12
-                        font.pixelSize: Theme.small
-                        visible: !modelData.registered
-                        focusPolicy: Qt.NoFocus
-                        hoverEnabled: true
-                        onClicked: delegate.setConsolePin()
-                        contentItem: Text {
-                            text: parent.text
-                            color: Theme.textMuted
-                            font.pixelSize: Theme.small
-                            verticalAlignment: Text.AlignVCenter
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                        background: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: parent.hovered ? Theme.surfaceHover : "transparent"
-                            border.width: 1
-                            border.color: parent.hovered ? Theme.borderStrong : Theme.border
-                        }
-                    }
-
-                    Button {
-                        text: modelData.manual ? qsTr("Delete") : qsTr("Hide")
-                        flat: true
-                        padding: 12
-                        font.pixelSize: Theme.small
-                        visible: modelData.manual || (modelData.discovered && !modelData.registered)
-                        focusPolicy: Qt.NoFocus
-                        hoverEnabled: true
-                        onClicked: delegate.deleteHost()
-                        contentItem: Text {
-                            text: parent.text
-                            color: Theme.danger
-                            font.pixelSize: Theme.small
-                            verticalAlignment: Text.AlignVCenter
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                        background: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: parent.hovered ? "#2A1416" : "transparent"
-                            border.width: 1
-                            border.color: parent.hovered ? Theme.danger : Theme.border
-                        }
-                    }
-
-                    Button {
-                        id: playButton
-                        text: !modelData.registered ? qsTr("Register") : qsTr("Play")
-                        padding: 14
-                        leftPadding: 22
-                        rightPadding: 22
-                        focusPolicy: Qt.NoFocus
-                        hoverEnabled: true
-                        onClicked: delegate.connectToHost()
-                        contentItem: Text {
-                            text: playButton.text
-                            color: "#FFFFFF"
-                            font.pixelSize: Theme.body
-                            font.weight: Font.DemiBold
-                            verticalAlignment: Text.AlignVCenter
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                        background: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: playButton.pressed ? Theme.accentPress : Theme.accent
-                            border.width: 1
-                            border.color: playButton.hovered ? "#FFFFFF" : "transparent"
+                            border.color: hasError ? Theme.danger
+                                          : (featuredMouse.containsMouse && !consolePane.launchBusy ? Theme.accent
+                                             : (running ? Theme.accent : Theme.borderStrong))
+                            Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 8; rightMargin: 14; topMargin: 8; bottomMargin: 8 }
+                                spacing: 14
+
+                                GameCover {
+                                    coverSize: 96
+                                    radiusPx: 12
+                                    url: featuredCard.game ? featuredCard.game.coverUrl : ""
+                                    name: featuredCard.game ? featuredCard.game.name : ""
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 4
+
+                                    // Badge : EN COURS (point vert) ou DERNIER JEU
+                                    RowLayout {
+                                        spacing: 6
+                                        Rectangle {
+                                            Layout.preferredWidth: 7
+                                            Layout.preferredHeight: 7
+                                            Layout.alignment: Qt.AlignVCenter
+                                            radius: 3.5
+                                            color: featuredCard.running ? Theme.success : Theme.textFaint
+                                        }
+                                        Label {
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: featuredCard.running ? qsTr("RUNNING") : qsTr("LAST PLAYED")
+                                            color: featuredCard.running ? Theme.success : Theme.textFaint
+                                            font.pixelSize: Theme.tiny
+                                            font.weight: Font.DemiBold
+                                            font.letterSpacing: 0.6
+                                        }
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: featuredCard.game ? featuredCard.game.name : ""
+                                        color: Theme.text
+                                        font.pixelSize: Theme.h2
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: featuredCard.hasError
+                                              ? consolePane.launchErrorText
+                                              : (featuredCard.launching
+                                                 ? consolePane.launchStageText()
+                                                 : consolePane.gameInfoText(featuredCard.game, featuredCard.running))
+                                        color: featuredCard.hasError ? Theme.danger : Theme.textMuted
+                                        font.pixelSize: Theme.small
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+                                }
+
+                                // Bouton visuel « Lancer » / indicateur de lancement
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    visible: !featuredCard.launching
+                                    implicitWidth: launchPill.implicitWidth + 28
+                                    implicitHeight: 36
+                                    radius: Theme.radiusSmall
+                                    color: featuredMouse.containsMouse && !consolePane.launchBusy ? Theme.accentHover : Theme.accent
+                                    opacity: consolePane.launchBusy ? 0.55 : 1.0
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    RowLayout {
+                                        id: launchPill
+                                        anchors.centerIn: parent
+                                        spacing: 7
+                                        Label {
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: "▶"
+                                            color: "#FFFFFF"
+                                            font.pixelSize: 10
+                                        }
+                                        Label {
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: qsTr("Launch")
+                                            color: "#FFFFFF"
+                                            font.pixelSize: Theme.body
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    visible: featuredCard.launching
+                                    spacing: 8
+                                    BusyIndicator {
+                                        running: parent.visible
+                                        implicitWidth: 22
+                                        implicitHeight: 22
+                                    }
+                                    Label {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        text: consolePane.launchStageText()
+                                        color: Theme.text
+                                        font.pixelSize: Theme.body
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: featuredMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !!featuredCard.game && !consolePane.launchBusy
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: delegate.startGame(featuredCard.game)
+                            }
                         }
-                        HoverHandler {
-                            cursorShape: Qt.PointingHandCursor
+
+                        // --- Erreur de lancement pour un jeu de la grille
+                        Rectangle {
+                            visible: delegate.hasOtherError
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 34
+                            radius: Theme.radiusSmall
+                            color: "#2A1416"
+                            border.width: 1
+                            border.color: Theme.danger
+                            Label {
+                                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                                verticalAlignment: Text.AlignVCenter
+                                text: consolePane.launchErrorText
+                                color: Theme.danger
+                                font.pixelSize: Theme.small
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        // --- Titre de la grille
+                        Label {
+                            visible: delegate.otherGames.length > 0
+                            Layout.topMargin: 2
+                            text: qsTr("Other games (%1)").arg(delegate.otherGames.length)
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.small
+                            font.weight: Font.DemiBold
+                        }
+
+                        // --- Grille des autres jeux (retour à la ligne automatique)
+                        Flow {
+                            id: gamesFlow
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: implicitHeight
+                            visible: delegate.otherGames.length > 0
+                            spacing: 10
+                            readonly property int cardWidth: 132
+                            readonly property int cardHeight: 170
+
+                            Repeater {
+                                model: delegate.otherGames
+                                delegate: Rectangle {
+                                    id: gameCard
+                                    width: gamesFlow.cardWidth
+                                    height: gamesFlow.cardHeight
+                                    radius: 12
+                                    readonly property bool launching: delegate.isGameLaunching(modelData)
+                                    readonly property bool hasError: delegate.isGameLaunchError(modelData)
+                                    readonly property bool dimmed: consolePane.launchBusy && !launching
+                                    color: cardMouse.containsMouse && !consolePane.launchBusy ? Theme.surfaceHover : "transparent"
+                                    border.width: 1
+                                    border.color: hasError ? Theme.danger
+                                                  : (launching ? Theme.accent
+                                                     : (cardMouse.containsMouse && !consolePane.launchBusy ? Theme.borderStrong : "transparent"))
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                    ColumnLayout {
+                                        anchors { fill: parent; margins: 4 }
+                                        spacing: 5
+
+                                        Item {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            Layout.preferredWidth: 124
+                                            Layout.preferredHeight: 124
+                                            GameCover {
+                                                anchors.fill: parent
+                                                coverSize: 124
+                                                radiusPx: 10
+                                                url: modelData.coverUrl
+                                                name: modelData.name
+                                            }
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 10
+                                                color: "#B0080B10"
+                                                visible: gameCard.launching
+                                            }
+                                            BusyIndicator {
+                                                anchors.centerIn: parent
+                                                visible: gameCard.launching
+                                                running: gameCard.launching
+                                                implicitWidth: 30
+                                                implicitHeight: 30
+                                            }
+                                        }
+
+                                        Label {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 30
+                                            text: modelData.name
+                                            color: gameCard.dimmed ? Theme.textFaint : Theme.text
+                                            font.pixelSize: Theme.tiny
+                                            font.weight: Font.Medium
+                                            horizontalAlignment: Text.AlignHCenter
+                                            verticalAlignment: Text.AlignTop
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: cardMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        enabled: !consolePane.launchBusy
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: delegate.startGame(modelData)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+
+    Connections {
+        target: consolePane
+        function onCloudRevisionChanged() { hostsView.forceLayout(); }
+    }
+
+    // ---------------------------------------------------------------- vignette de jeu
+    component GameCover: Item {
+        id: coverRoot
+        property string url: ""
+        property string name: ""
+        property int radiusPx: 12
+        property int coverSize: 96
+        implicitWidth: coverSize
+        implicitHeight: coverSize
+
+        Rectangle {
+            anchors.fill: parent
+            radius: coverRoot.radiusPx
+            color: Theme.accentSoft
+            border.width: 1
+            border.color: Theme.border
+            visible: coverImage.status !== Image.Ready
+            Label {
+                anchors.centerIn: parent
+                text: consolePane.gameInitials(coverRoot.name)
+                color: Theme.textMuted
+                font.pixelSize: Math.round(coverRoot.coverSize * 0.28)
+                font.weight: Font.DemiBold
+            }
+        }
+
+        Image {
+            id: coverImage
+            anchors.fill: parent
+            source: coverRoot.url
+            asynchronous: true
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            visible: status === Image.Ready
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: coverMask
+            }
+        }
+
+        Rectangle {
+            id: coverMask
+            anchors.fill: parent
+            radius: coverRoot.radiusPx
+            color: "white"
+            visible: false
+            layer.enabled: true
         }
     }
 

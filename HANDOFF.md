@@ -71,7 +71,8 @@ gh run download <run-id> --repo TheXyL0X/chiaki-ng
 | Fonctionnalité | Où |
 |---|---|
 | Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
-| i18n EN (source) + FR, **783 chaînes, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| i18n EN (source) + FR, **741 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| Lanceur de jeux dans la carte console (jeu en cours / dernier jeu + grille de tous les jeux, clic → lancement + session) | `gui/src/qml/MainView.qml` 100 % QML (API cloud PSN `cloudAssistedNavigation`, pochettes via l'API publique du PS Store) — voir §16 |
 | Appairage PS5 **sans PIN** via PSN | `gui/src/qmlbackend.cpp` : `psn_auto_hosts`, `visiblePsnAutoHosts()`, `displayServerAt()`, `autoRegister()` (holepunch PSN, `pin = 0`) ; carte « DISTANT » → Enregistrer |
 | Boutons d'action **sous** les formulaires | `gui/src/qml/DialogView.qml` (`buttonInToolbar: false` + `footerBar`), `ManualHostDialog.qml`, `RegistDialog.qml`, `PSNLoginDialog.qml` |
 | Diagramme DualSense interactif | `gui/src/qml/SettingsDialog.qml` (onglet Manettes) + `gui/res/controller-dualsense.svg`, `check-24px.svg` |
@@ -96,9 +97,11 @@ Régénérer : `scripts/replay-update-translations.sh`.
 3. **Publier une release stable** : pousser un tag `replay-*` (le workflow
    `build-replay-release.yml` est désormais « stable + notes FR ») pour remplacer la
    pre-release non signée `efe96823` et alimenter l'auto-updater (`/releases/latest`).
-4. « Jeux récents / jeu en cours » façon PXPlay : le jeu en cours ne remonte que par la
-   découverte LAN (`host.app`). Les jeux récents PSN passent par des API Sony privées →
-   très probablement hors scope, à documenter comme limitation.
+4. Lanceur de jeux (§16) : **valider le lancement réel** quand la PS5 est allumée /
+   joignable (le clic a été testé avec la console hors ligne → commande créée puis
+   délai dépassé + message d'erreur). La durée de jeu réelle (`playDuration`, API
+   `gamelist/v2`) est refusée avec le jeton chiaki (scope insuffisant) : on affiche à la
+   place la **dernière partie** (`lastAccessDateTime` de l'inventaire cloud).
 5. PS4 : l'auto-enregistrement PSN ne concerne que la « Main PS4 Console ».
 6. Plus de langues.
 7. Optionnel : augmenter `retention-days` des artifacts CI (7 jours actuellement).
@@ -267,3 +270,43 @@ Régénérer : `scripts/replay-update-translations.sh`.
   Theme.accent (plus foncé à l'appui). Curseur main conservé.
 - Vérifié en dev : bouton « Jouer » survolé → contour blanc fin, aucun halo.
 - Aucune nouvelle chaîne. Aucun workflow CI lancé.
+
+## 16. Lanceur de jeux dans la carte console (2026-12-17)
+
+- **100 % QML** dans `MainView.qml` (aucune modif C++, hot-reload en mode dev) :
+  - inventaire des jeux installés par console : `GET https://web.np.playstation.com/api/cloudAssistedNavigation/v2/users/me/clients?platform=PS5&includeFields=device,systemData&limit=10&offset=0`
+    (Bearer `Chiaki.settings.psnAuthToken`, `Accept-Language: fr-FR`) ; on garde
+    `displayLocationSpace == "game"`, tri par `lastAccessDateTime` décroissant ; les
+    consoles cloud sont associées aux cartes par `duid` puis par nom (`device.name`) ;
+  - pochette : API publique du PS Store
+    `https://store.playstation.com/store/api/chihiro/00_09_000/titlecontainer/FR/fr/999/<npTitleId>/image?w=300&h=300`
+    (23/24 pochettes OK ; repli initiales sur fond accent pour les jeux delistés/404) ;
+  - jeu « en cours » = `running_app_titleid` de la découverte LAN quand la console est
+    active ; sinon le jeu le plus récent de l'inventaire est affiché comme « dernier jeu » ;
+    si le jeu lancé n'est pas dans l'inventaire cloud, il est ajouté en tête ;
+  - clic sur la carte vedette ou une vignette de la grille (les autres jeux, retour à la
+    ligne auto) → `launchGame()` : POST `.../users/me/commands` `launchTitle`
+    (`titleIds: [<titleId sans _00>]`, `duid` cloud), puis interrogation toutes les 1,5 s de
+    `GET .../commands?platform=PS5&commandIds=<id>&commandStatus=executing%2Ccompleted&includeFields=actions%2CcommandDetail`
+    ; pendant l'attente : spinner sur la vignette + « Lancement… » / « Réveil de la
+    console… » (action `wakeup` en `processing`) ; dès que `commandStatus == "completed"`
+    avec résultat OK (ou `n/a`), la session se connecte comme le bouton Jouer
+    (`Chiaki.connectToHost`, index retrouvé par mac/duid/nom). Délai max 90 s ;
+  - erreurs (console injoignable, délai dépassé, session PSN expirée, réseau, HTTP) :
+    texte rouge dans la carte vedette ou bandeau rouge sous celle-ci (si le jeu cliqué est
+    dans la grille) + bordure rouge sur la vignette, effacé au bout de 12 s ;
+  - `chips` : badge « EN COURS » (vert) ou « DERNIER JEU » (gris), info
+    « Dernière partie : <aujourd'hui/hier/il y a N jours/dd/mm/aaaa> · <taille> ».
+- **Limitation documentée** : la durée de jeu (`playDuration` de `gamelist/v2`) exige le
+  scope mobile, refusé (403) avec le jeton chiaki ; `basicPresences` également (403) →
+  la « dernière partie » (date `lastAccessDateTime` de l'inventaire cloud, mis à jour par
+  la console) remplace le temps de jeu. `lastAccessDateTime` peut dater si la console n'a
+  pas resynchronisé son inventaire.
+- Traductions FR : 23 nouvelles chaînes (`fill` via `lupdate ..\qml -ts replay_fr.ts`
+  depuis `gui/src/translations` puis `lrelease`) → **741 traductions actives, 0 non
+  terminée** (57 anciennes chaînes mortes passées en `vanished` par lupdate).
+- Testé en mode dev (console PS5-155 hors ligne / introuvable) : inventaire 1 console
+  / 24 jeux chargé, pochettes OK, survol + clic sur une vignette → POST `launchTitle`
+  accepté (`commandId`), état « lancement » (spinner, autres vignettes grisées), puis
+  échec au délai de 90 s avec bandeau d'erreur ; aucun lancement de session.
+  **Pas encore testé avec la PS5 allumée/joignable.** Aucun workflow CI lancé.
