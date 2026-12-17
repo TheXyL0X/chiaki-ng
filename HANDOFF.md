@@ -1,20 +1,21 @@
 # HANDOFF.md — passation du projet « Replay »
 
 > **Pour l'IA qui reprend le travail.** Lis ce fichier en entier avant toute modification.
-> Dernière mise à jour : 15/12/2026.
+> Dernière mise à jour : 17/12/2026.
 
 ## 0. Où on en est (état réel du dépôt)
 
 - Dépôt **public** : `https://github.com/TheXyL0X/chiaki-ng`, branche `main`.
   Tout le travail est poussé ; `git pull` suffit.
-- Dernier commit : voir `git log -1`. Depuis la dernière release : `93cbdd06` (engrenage
-  déplacé dans le pied de page, bouton check supprimé), le commit d'accueil premier
-  lancement (§17) et la détection automatique de console (§18), non encore publiés.
+- Dernier commit : voir `git log -1`. La release `replay-1.10.1-8a786af1` contient tout
+  jusqu'à `8a786af1` : engrenage déplacé dans le pied de page (`93cbdd06`), accueil premier
+  lancement (§17) et détection automatique de console (§18).
 - Releases :
-  - `replay-1.10.1-2f8cc218` (**Latest**, stable, 17/12/2026) — `build-replay-release.yml`
-    run `50125001252` : installateur Windows signé + zip portable + AppImage Linux, notes FR.
-  - `replay-1.10.1-067d6156` — Windows signé (ancienne Latest).
-  - `replay-1.10.1-efe96823` (Pre-release) — Windows **non signé**. **Obsolète.**
+  - `replay-1.10.1-8a786af1` (**Latest**, stable, 17/12/2026) — `build-replay-release.yml`
+    run `50142886485` : installateur Windows signé + zip portable + AppImage Linux, notes FR.
+  - **Les anciennes releases ont été supprimées** (avec leurs tags, à la demande de
+    l'utilisateur) : `replay-1.10.1-2f8cc218`, `replay-1.10.1-067d6156`,
+    `replay-1.10.1-efe96823`. Ne pas s'y référer pour l'auto-updater : seule la Latest compte.
   - Les releases créées par `build-replay-release.yml` (tag `replay-*`) sont **stables**
     (`prerelease: false`, `make_latest: true`) et portent des notes en français.
 - **Machine de dev principale : Windows** (`C:\Users\Justine\Documents\chiaki-ng-fork\chiaki-ng`).
