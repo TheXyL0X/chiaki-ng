@@ -224,3 +224,22 @@ Régénérer : `scripts/replay-update-translations.sh`.
   aucun second dialogue ; entrée de test supprimée du registre, app relancée propre.
   (En mode dev les libellés du nouveau contexte restent en anglais : le .qm embarqué dans le binaire
   date d'avant ; ils seront en FR après le prochain build CI.) Aucun workflow CI lancé.
+
+## 13. Dialogue « Ajouter une console » simplifié : local clair et PSN automatique (2026-12-17)
+
+- ManualHostDialog.qml :
+  - note en tête : « Connexion locale par IP. Pour jouer à distance via PSN, aucune adresse
+    n'est nécessaire : la console apparaît automatiquement une fois PSN connecté. » ;
+  - champ renommé « Adresse IP de la console : » ;
+  - **PSN Account-ID masqué quand le compte PSN est connecté** (l'identifiant du compte est
+    utilisé silencieusement pour l'enregistrement, requis par le protocole PS5) ; le champ
+    + Connexion PSN / Recherche publique ne réapparaissent que si aucun compte PSN n'est lié ;
+  - « Code PIN de la console » et « Console » (PS5/PS4) repliés sous « Options avancées »
+    (par défaut : PS5, sans code PIN console) → formulaire réduit à IP + Code PIN Remote Play ;
+  - le reste inchangé : enregistrement immédiat depuis la page, journal intégré, sélecteur
+    « Nouvelle console » / console appairée si nécessaire, validation d'adresse.
+- Traductions FR : 3 nouvelles chaînes + « Host: » → « Adresse de la console : » (RegistDialog) ;
+  catalogue 798 traductions, 0 non terminée.
+- Testé en mode dev : formulaire épuré (note, IP, PIN, Options avancées), bascule avancée
+  affiche Code PIN console + Console=PS5, PSN Account-ID absent (compte connecté).
+  Aucun workflow CI lancé.

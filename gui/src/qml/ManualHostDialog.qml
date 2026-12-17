@@ -21,6 +21,7 @@ DialogView {
     readonly property bool pairedSelectorVisible: availableRegisteredCount > 0
     readonly property bool selectedIsPaired: pairedSelectorVisible && selectedRegisteredIndex() >= 0 && selectedRegisteredIndex() < registeredHostList.length
     readonly property bool registrationRequired: !selectedIsPaired
+    property bool showAdvanced: false
 
     readonly property int selectedTarget: {
         const item = consoleTypeCombo.model[consoleTypeCombo.currentIndex];
@@ -138,6 +139,8 @@ DialogView {
             return false;
         if (selectedTarget === 800)
             return onlineId.text.trim().length > 0;
+        if (Chiaki.settings.psnAccountId)
+            return true;
         return accountId.text.trim().length > 0;
     }
     buttonEnabled: canSubmit
@@ -175,7 +178,7 @@ DialogView {
         Chiaki.connectToHost(hostIndex);
         root.suppressRegistDialog = false;
 
-        const psnId = selectedTarget === 800 ? onlineId.text.trim() : accountId.text.trim();
+        const psnId = selectedTarget === 800 ? onlineId.text.trim() : (Chiaki.settings.psnAccountId || accountId.text.trim());
         logArea.text = "";
         const registerOk = Chiaki.registerHost(enteredAddress, psnId, pin.text.trim(), cpin.text.trim(), false, selectedTarget, function(msg, ok, done) {
             if (!done) {
@@ -198,6 +201,15 @@ DialogView {
             width: Math.min(620, parent.width - 48)
             spacing: 16
 
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Local connection by IP. To play remotely over PSN, no address is needed: the console appears automatically once PSN is connected.")
+                color: Theme.textFaint
+                font.pixelSize: Theme.small
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
+            }
+
             GridLayout {
                 columns: 2
                 rowSpacing: 14
@@ -206,7 +218,7 @@ DialogView {
 
                 Label {
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                    text: qsTr("Host:")
+                    text: qsTr("Console IP address:")
                     color: Theme.textMuted
                     font.pixelSize: Theme.body
                 }
@@ -262,12 +274,12 @@ DialogView {
                     text: qsTr("Console Pin [Optional]")
                     color: Theme.textMuted
                     font.pixelSize: Theme.body
-                    visible: dialog.registrationRequired
+                    visible: dialog.registrationRequired && dialog.showAdvanced
                 }
 
                 C.TextField {
                     id: cpin
-                    visible: dialog.registrationRequired
+                    visible: dialog.registrationRequired && dialog.showAdvanced
                     echoMode: Chiaki.settings.streamerMode ? TextInput.Password : TextInput.Normal
                     validator: RegularExpressionValidator { regularExpression: /^$|[0-9]{4}$/ }
                     Layout.fillWidth: true
@@ -280,12 +292,12 @@ DialogView {
                     text: qsTr("Console:")
                     color: Theme.textMuted
                     font.pixelSize: Theme.body
-                    visible: dialog.registrationRequired
+                    visible: dialog.registrationRequired && dialog.showAdvanced
                 }
 
                 C.ComboBox {
                     id: consoleTypeCombo
-                    visible: dialog.registrationRequired
+                    visible: dialog.registrationRequired && dialog.showAdvanced
                     Layout.fillWidth: true
                     Layout.preferredHeight: 42
                     textRole: "name"
@@ -322,11 +334,11 @@ DialogView {
                     text: qsTr("PSN Account-ID:")
                     color: Theme.textMuted
                     font.pixelSize: Theme.body
-                    visible: dialog.registrationRequired && dialog.selectedTarget !== 800
+                    visible: dialog.registrationRequired && dialog.selectedTarget !== 800 && !Chiaki.settings.psnAccountId
                 }
 
                 RowLayout {
-                    visible: dialog.registrationRequired && dialog.selectedTarget !== 800
+                    visible: dialog.registrationRequired && dialog.selectedTarget !== 800 && !Chiaki.settings.psnAccountId
                     Layout.fillWidth: true
                     spacing: 10
 
@@ -355,6 +367,25 @@ DialogView {
                         onClicked: stack.push(psnLoginDialogComponent, {login: false, callback: (id) => accountId.text = id})
                     }
                 }
+            }
+
+            Button {
+                id: advancedButton
+                visible: dialog.registrationRequired
+                flat: true
+                focusPolicy: Qt.NoFocus
+                Layout.alignment: Qt.AlignHCenter
+                text: (dialog.showAdvanced ? "▾ " : "▸ ") + qsTr("Advanced options")
+                font.pixelSize: Theme.small
+                onClicked: dialog.showAdvanced = !dialog.showAdvanced
+                contentItem: Text {
+                    text: advancedButton.text
+                    color: advancedButton.hovered ? Theme.accent : Theme.textMuted
+                    font.pixelSize: Theme.small
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                background: Item {}
             }
 
             Label {
