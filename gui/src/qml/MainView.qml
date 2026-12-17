@@ -17,7 +17,9 @@ Item {
                 root.showRemindDialog(qsTr("Official Steam artwork + controller layout"), qsTr("Would you like to either create a new non-Steam game for chiaki-ng\nor update an existing non-Steam game with the official artwork and controller layout?") + "\n\n" + qsTr("(Note: If you select no now and want to do this later, click the button or press R3 from the main menu.)"), false, () => root.showSteamShortcutDialog(true));
             else if(Chiaki.settings.remotePlayAsk)
             {
-                if(!Chiaki.settings.psnRefreshToken || !Chiaki.settings.psnAuthToken || !Chiaki.settings.psnAuthTokenExpiry || !Chiaki.settings.psnAccountId)
+                // Sans console enregistrée, on laisse l'écran d'accueil (connexion PSN / ajout
+                // de console) guider l'utilisateur au lieu d'ouvrir la vue de connexion PSN.
+                if(hostsView.count > 0 && (!Chiaki.settings.psnRefreshToken || !Chiaki.settings.psnAuthToken || !Chiaki.settings.psnAuthTokenExpiry || !Chiaki.settings.psnAccountId))
                     root.showPsnView();
             }
         }
@@ -1686,11 +1688,171 @@ Item {
         }
     }
 
-    // ---------------------------------------------------------------- vide
+    // ---------------------------------------------------------------- accueil premier lancement
+    // Proposé uniquement si aucune console n'est enregistrée et aucun compte PSN n'est connecté.
+    ColumnLayout {
+        id: onboardingPane
+        anchors.centerIn: parent
+        spacing: 16
+        visible: hostsView.count === 0 && !Chiaki.settings.psnAuthToken
+        width: Math.min(680, Math.max(320, consolePane.width - 2 * consolePane.sideMargin))
+
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            text: qsTr("Bienvenue sur Replay")
+            color: Theme.text
+            font.pixelSize: Theme.h1
+            font.weight: Font.DemiBold
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: 540
+            text: qsTr("Pour commencer, connectez votre compte PSN ou ajoutez votre PlayStation.")
+            color: Theme.textMuted
+            font.pixelSize: Theme.body
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 6
+            spacing: 16
+
+            // Option 1 : connexion du compte PSN (récupère la console et les jeux)
+            Rectangle {
+                Layout.preferredWidth: 300
+                Layout.preferredHeight: 176
+                radius: Theme.radius
+                color: psnCardMouse.containsMouse ? Theme.surfaceActive : Theme.surface
+                border.width: 1
+                border.color: psnCardMouse.containsMouse ? Theme.accent : Theme.borderStrong
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                ColumnLayout {
+                    anchors { fill: parent; margins: 18 }
+                    spacing: 8
+                    RowLayout {
+                        spacing: 10
+                        Rectangle {
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            radius: 19
+                            color: Theme.accentSoft
+                            Label {
+                                anchors.centerIn: parent
+                                text: "PSN"
+                                color: Theme.accent
+                                font.pixelSize: Theme.tiny
+                                font.weight: Font.Bold
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("Connecter mon compte PSN")
+                            color: Theme.text
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        text: qsTr("Récupérez automatiquement votre console et vos jeux, sans code PIN.")
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.small
+                        wrapMode: Text.Wrap
+                        verticalAlignment: Text.AlignTop
+                    }
+                    Label {
+                        text: qsTr("Continuer →")
+                        color: Theme.accent
+                        font.pixelSize: Theme.small
+                        font.weight: Font.DemiBold
+                    }
+                }
+
+                MouseArea {
+                    id: psnCardMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.showPSNTokenDialog(false)
+                }
+            }
+
+            // Option 2 : ajout manuel de la console
+            Rectangle {
+                Layout.preferredWidth: 300
+                Layout.preferredHeight: 176
+                radius: Theme.radius
+                color: localCardMouse.containsMouse ? Theme.surfaceActive : Theme.surface
+                border.width: 1
+                border.color: localCardMouse.containsMouse ? Theme.accent : Theme.borderStrong
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                ColumnLayout {
+                    anchors { fill: parent; margins: 18 }
+                    spacing: 8
+                    RowLayout {
+                        spacing: 10
+                        Item {
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            Image {
+                                anchors.centerIn: parent
+                                source: "image://svg/console-ps5#light_on"
+                                sourceSize: Qt.size(34, 34)
+                                width: 34
+                                height: 34
+                                fillMode: Image.PreserveAspectFit
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("Ajouter ma PlayStation")
+                            color: Theme.text
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        text: qsTr("Enregistrez votre console manuellement avec son adresse et son code d'appairage.")
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.small
+                        wrapMode: Text.Wrap
+                        verticalAlignment: Text.AlignTop
+                    }
+                    Label {
+                        text: qsTr("Continuer →")
+                        color: Theme.accent
+                        font.pixelSize: Theme.small
+                        font.weight: Font.DemiBold
+                    }
+                }
+
+                MouseArea {
+                    id: localCardMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.showManualHostDialog()
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- vide (PSN connecté mais aucune console)
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 8
-        visible: hostsView.count === 0
+        visible: hostsView.count === 0 && !!Chiaki.settings.psnAuthToken
         Label {
             text: qsTr("No consoles yet")
             color: Theme.textMuted
@@ -1698,7 +1860,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
         }
         Label {
-            text: qsTr("Turn on your PlayStation, or sign in to your PSN account in Settings.")
+            text: qsTr("Allumez votre PlayStation ou ajoutez-la avec « Ajouter une console ».")
             color: Theme.textFaint
             font.pixelSize: Theme.small
             Layout.alignment: Qt.AlignHCenter

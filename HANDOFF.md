@@ -7,12 +7,15 @@
 
 - Dépôt **public** : `https://github.com/TheXyL0X/chiaki-ng`, branche `main`.
   Tout le travail est poussé ; `git pull` suffit.
-- Dernier commit : voir `git log -1` (à la date de cette note : `8450394e`,
-  après `04fd1f0c`, `d6593ef2`, `319e2e29`).
+- Dernier commit : voir `git log -1`. Depuis la dernière release : `93cbdd06` (engrenage
+  déplacé dans le pied de page, bouton check supprimé) et le commit d'accueil premier
+  lancement (§17), non encore publiés.
 - Releases :
-  - `replay-1.10.1-067d6156` (Latest) — Windows signé.
-  - `replay-1.10.1-efe96823` (Pre-release) — Windows **non signé** (buildé avant le branchement de la signature), correctifs QML/DualSense/latence. **Obsolète.**
-  - Les releases créées depuis le 15/12 par `build-replay-release.yml` sont **stables**
+  - `replay-1.10.1-2f8cc218` (**Latest**, stable, 17/12/2026) — `build-replay-release.yml`
+    run `50125001252` : installateur Windows signé + zip portable + AppImage Linux, notes FR.
+  - `replay-1.10.1-067d6156` — Windows signé (ancienne Latest).
+  - `replay-1.10.1-efe96823` (Pre-release) — Windows **non signé**. **Obsolète.**
+  - Les releases créées par `build-replay-release.yml` (tag `replay-*`) sont **stables**
     (`prerelease: false`, `make_latest: true`) et portent des notes en français.
 - **Machine de dev principale : Windows** (`C:\Users\Justine\Documents\chiaki-ng-fork\chiaki-ng`).
   Elle **ne peut pas compiler** (Smart App Control) → tous les builds passent par **GitHub Actions**.
@@ -71,7 +74,8 @@ gh run download <run-id> --repo TheXyL0X/chiaki-ng
 | Fonctionnalité | Où |
 |---|---|
 | Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
-| i18n EN (source) + FR, **745 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| i18n EN (source) + FR, **752 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| Écran d'accueil premier lancement (aucune console + aucun compte PSN) : deux cartes « Connecter mon compte PSN » / « Ajouter ma PlayStation » | `gui/src/qml/MainView.qml` (`onboardingPane`) — voir §17 |
 | Lanceur de jeux dans la carte console (jeu en cours / dernier jeu + grille de tous les jeux, clic → lancement + session) | `gui/src/qml/MainView.qml` 100 % QML (API cloud PSN `cloudAssistedNavigation`, pochettes via l'API publique du PS Store) — voir §16 |
 | Appairage PS5 **sans PIN** via PSN | `gui/src/qmlbackend.cpp` : `psn_auto_hosts`, `visiblePsnAutoHosts()`, `displayServerAt()`, `autoRegister()` (holepunch PSN, `pin = 0`) ; carte « DISTANT » → Enregistrer |
 | Boutons d'action **sous** les formulaires | `gui/src/qml/DialogView.qml` (`buttonInToolbar: false` + `footerBar`), `ManualHostDialog.qml`, `RegistDialog.qml`, `PSNLoginDialog.qml` |
@@ -318,14 +322,45 @@ Régénérer : `scripts/replay-update-translations.sh`.
   pas resynchronisé son inventaire. De même `consoleAvailability` est au niveau du compte
   (une seule console disponible), pas par console.
 - Traductions FR : les 27 chaînes du lanceur (statut, dates, tailles, états de lancement,
-  erreurs, « Réduire/Développer », « Autres jeux ») ont une **source directement en
-  français** (comme les autres badges de `MainView.qml`) : elles s'affichent en français
-  même en mode dev avec l'ancien `.qm` embarqué, sans rebuild. Catalogue mis à jour via
-  `lupdate ..\qml -ts replay_fr.ts` puis `lrelease` → **745 traductions actives, 0 non
-  terminée** (identité pour ces chaînes ; 132 anciennes entrées anglaises passées en
-  `vanished`).
+  erreurs, « Réduire/Développer », « Autres jeux ») et les 8 chaînes de l'accueil (§17)
+  ont une **source directement en français** (comme les autres badges de `MainView.qml`) :
+  elles s'affichent en français même en mode dev avec l'ancien `.qm` embarqué, sans
+  rebuild. Catalogue mis à jour via `lupdate ..\qml -ts replay_fr.ts` puis `lrelease` →
+  **752 traductions actives, 0 non terminée** (identité pour ces chaînes ; 133 anciennes
+  entrées anglaises passées en `vanished`).
 - Testé en mode dev (console PS5-155 hors ligne / introuvable) : inventaire 1 console
   / 24 jeux chargé, pochettes OK, survol + clic sur une vignette → POST `launchTitle`
   accepté (`commandId`), état « lancement » (spinner, autres vignettes grisées), puis
   échec au délai de 90 s avec bandeau d'erreur ; aucun lancement de session.
   **Pas encore testé avec la PS5 allumée/joignable.** Aucun workflow CI lancé.
+
+## 17. Accueil premier lancement (onboarding) (2026-12-17)
+
+- **100 % QML** dans `MainView.qml` (`onboardingPane`), affiché **uniquement** quand
+  `hostsView.count === 0 && !Chiaki.settings.psnAuthToken` (aucune console enregistrée
+  et aucun compte PSN connecté) : titre « Bienvenue sur Replay », sous-titre, et deux
+  cartes cliquables côte à côte (300×176, fond `surface`, bordure accent au survol) :
+  - **« Connecter mon compte PSN »** (puce « PSN ») → `root.showPSNTokenDialog(false)`
+    (même dialogue que Réglages → « Se connecter à PSN » : URL PSN à ouvrir/coller,
+    ou WebEngine intégré quand QtWebEngine est présent) ;
+  - **« Ajouter ma PlayStation »** (icône console PS5) → `root.showManualHostDialog()`
+    (dialogue « Ajouter une console » avec IP + code d'appairage).
+  - chacune avec un texte d'explication et un lien « Continuer → » en accent.
+- **Deux états vides distincts** :
+  - sans PSN (`!psnAuthToken`) → `onboardingPane` (les deux cartes) ;
+  - PSN connecté mais aucune console → message « Aucune console pour l'instant » +
+    « Allumez votre PlayStation ou ajoutez-la avec « Ajouter une console ». ».
+- **Garde dans `StackView.onActivated`** : la vue de connexion PSN automatique
+  (`remotePlayAsk`) ne s'ouvre plus au démarrage s'il n'y a aucune console
+  (`hostsView.count > 0` requis) — sinon, après avoir ouvert puis annulé le dialogue PSN,
+  `remote_play_ask` restait à `true` et l'app rouvrait l'écran « Établissement de la
+  connexion… » au lieu de l'accueil. L'accueil reste ainsi toujours le premier écran
+  d'un compte vierge.
+- Chaînes en source française (affichage FR immédiat en dev) + traductions identité dans
+  `replay_fr.ts/.qm` (752 actives, 0 non terminée).
+- Testé en mode dev avec registre temporairement vidé (sauvegarde/restauration
+  `chiaki-reg-backup.reg` vérifiée : jetons PSN + `PS5-155` restaurés) : accueil affiché,
+  clic carte PSN → dialogue « Configurer la connexion distante PSN automatique », retour
+  flèche → accueil, clic carte PlayStation → « Add Console », retour → accueil ;
+  au redémarrage avec `remote_play_ask=true` et aucune console → accueil (plus l'écran de
+  connexion PSN). Aucun workflow CI lancé.
