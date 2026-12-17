@@ -603,57 +603,32 @@ Item {
                         }
                     }
 
-                    Item {
-                        id: playButtonWrap
-                        Layout.preferredWidth: playButton.implicitWidth
-                        Layout.preferredHeight: playButton.implicitHeight
-                        Layout.alignment: Qt.AlignVCenter
-
-                        // Halo qui s'étend et s'estompe au survol du bouton Jouer
-                        Rectangle {
-                            id: playGlow
-                            anchors.centerIn: playButton
-                            width: playButton.width
-                            height: playButton.height
-                            radius: Theme.radiusSmall
-                            color: Theme.accent
-                            opacity: playButton.hovered ? 0.35 : 0.0
-                            scale: playButton.hovered ? 1.15 : 1.0
-                            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Button {
+                        id: playButton
+                        text: !modelData.registered ? qsTr("Register") : qsTr("Play")
+                        padding: 14
+                        leftPadding: 22
+                        rightPadding: 22
+                        focusPolicy: Qt.NoFocus
+                        hoverEnabled: true
+                        onClicked: delegate.connectToHost()
+                        contentItem: Text {
+                            text: playButton.text
+                            color: "#FFFFFF"
+                            font.pixelSize: Theme.body
+                            font.weight: Font.DemiBold
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
                         }
-
-                        Button {
-                            id: playButton
-                            anchors.fill: parent
-                            text: !modelData.registered ? qsTr("Register") : qsTr("Play")
-                            padding: 14
-                            leftPadding: 22
-                            rightPadding: 22
-                            focusPolicy: Qt.NoFocus
-                            hoverEnabled: true
-                            onClicked: delegate.connectToHost()
-                            scale: playButton.pressed ? 0.95 : (playButton.hovered ? 1.05 : 1.0)
-                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            contentItem: Text {
-                                text: playButton.text
-                                color: "#FFFFFF"
-                                font.pixelSize: Theme.body
-                                font.weight: Font.DemiBold
-                                verticalAlignment: Text.AlignVCenter
-                                horizontalAlignment: Text.AlignHCenter
-                            }
-                            background: Rectangle {
-                                radius: Theme.radiusSmall
-                                color: playButton.pressed ? Theme.accentPress
-                                       : (playButton.hovered ? "#4A93FF" : Theme.accent)
-                                border.width: playButton.hovered ? 1 : 0
-                                border.color: "#A9C8FF"
-                                Behavior on color { ColorAnimation { duration: 140 } }
-                            }
-                            HoverHandler {
-                                cursorShape: Qt.PointingHandCursor
-                            }
+                        background: Rectangle {
+                            radius: Theme.radiusSmall
+                            color: playButton.pressed ? Theme.accentPress : Theme.accent
+                            border.width: 1
+                            border.color: playButton.hovered ? "#FFFFFF" : "transparent"
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                        }
+                        HoverHandler {
+                            cursorShape: Qt.PointingHandCursor
                         }
                     }
                 }

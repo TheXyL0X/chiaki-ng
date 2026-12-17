@@ -258,3 +258,12 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - Testé en mode dev : survol de « Jouer » → halo + agrandissement + éclaircissement (pixel #4A93FF),
   clic au centre de la tuile → aucune nouvelle ligne de log / aucun lancement de session.
 - Aucune nouvelle chaîne (traductions inchangées). Aucun workflow CI lancé.
+
+## 15. Survol du bouton Jouer : simple contour blanc (2026-12-17)
+
+- Retour utilisateur : le halo + agrandissement + éclaircissement du bouton « Jouer » faisait moche.
+- MainView.qml : suppression du halo (playGlow), de la mise à l'échelle et de la couleur
+  éclaircie ; au survol, seul un contour blanc de 1 px apparaît (fondu 120 ms), le fond reste
+  Theme.accent (plus foncé à l'appui). Curseur main conservé.
+- Vérifié en dev : bouton « Jouer » survolé → contour blanc fin, aucun halo.
+- Aucune nouvelle chaîne. Aucun workflow CI lancé.
