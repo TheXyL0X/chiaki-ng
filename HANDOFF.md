@@ -185,3 +185,18 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - Catalogue FR : « PSN connecté » ajoutée (778 traductions, 0 non terminée).
 - **Pas de rebuild CI lancé** (à la demande de l'utilisateur) : l'interface actuelle est testée en mode
   dev via `REPLAY_QML_DIR` ; un build CI `build-msys2.yml` reste nécessaire pour l'installer dans le binaire.
+
+## 11. Anti-doublon « Ajouter une console » (2026-12-17)
+
+- ManualHostDialog.qml refondu :
+  - la liste « Consoles enregistrées » n'affiche plus que les consoles appairées **pas déjà présentes**
+    dans la liste principale (même MAC ou même pseudo qu'une carte découverte / PSN / manuelle) ;
+  - si toutes les consoles appairées sont déjà listées, le sélecteur est masqué et un message
+    l'indique (la console saisie sera enregistrée à la première connexion) ;
+  - validation de l'adresse : IP v4/IPv6 ou nom d'hôte sans espaces, sinon message d'erreur ;
+    adresse déjà utilisée par une console de la liste refusée ;
+  - bouton « Ajouter » désactivé tant que ce n'est pas valide ; mise en page centrée (600 px max).
+- 4 nouvelles chaînes traduites en FR (782 traductions, 0 non terminée).
+- Entrée manuelle parasite « PlayStation 5 » (manual_hosts) supprimée du registre de test.
+- Testé en mode dev (REPLAY_QML_DIR) : un seul carte PS5-155, dialogue sans doublon, erreur rouge
+  sur « PlayStation 5 », bouton actif sur une IP valide. Aucun rebuild CI lancé.

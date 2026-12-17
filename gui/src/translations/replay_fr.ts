@@ -602,37 +602,58 @@ Cela active :
     <context>
         <name>ManualHostDialog</name>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="11" />
+            <location filename="../qml/ManualHostDialog.qml" line="12" />
             <source>Add Manual Console</source>
             <translation>Ajouter une console manuellement</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="13" />
+            <location filename="../qml/ManualHostDialog.qml" line="14" />
             <source>Add</source>
             <translation>Ajouter</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="33" />
+            <location filename="../qml/ManualHostDialog.qml" line="118" />
+            <source>Enter a valid IP address or hostname (no spaces).</source>
+            <translation>Saisissez une adresse IP ou un nom d'hôte valide (sans espaces).</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="120" />
+            <source>This address is already used by a console in the list.</source>
+            <translation>Cette adresse est déjà utilisée par une console de la liste.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="122" />
+            <source>Select the console to link to this address.</source>
+            <translation>Sélectionnez la console à associer à cette adresse.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="152" />
             <source>Host:</source>
             <translation>Console :</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="45" />
+            <location filename="../qml/ManualHostDialog.qml" line="168" />
             <source>Registered Consoles:</source>
             <translation>Consoles enregistrées :</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="58" />
+            <location filename="../qml/ManualHostDialog.qml" line="199" />
+            <source>All paired consoles are already in the list. The console will be registered on first connection.</source>
+            <translation>Toutes les consoles appairées sont déjà dans la liste. La console sera enregistrée à la première connexion.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="73" />
             <source>Select an Option</source>
             <translation>Sélectionner une option</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="66" />
+            <location filename="../qml/ManualHostDialog.qml" line="76" />
             <source>hidden</source>
             <translation>masqué</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="71" />
+            <location filename="../qml/ManualHostDialog.qml" line="80" />
+            <location filename="../qml/ManualHostDialog.qml" line="83" />
             <source>Register on first Connection</source>
             <translation>Enregistrer à la première connexion</translation>
         </message>
