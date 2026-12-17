@@ -335,12 +335,12 @@
     <context>
         <name>Main</name>
         <message>
-            <location filename="../qml/Main.qml" line="173" />
+            <location filename="../qml/Main.qml" line="175" />
             <source>Renderer Fallback</source>
             <translation>Repli du moteur de rendu</translation>
         </message>
         <message>
-            <location filename="../qml/Main.qml" line="174" />
+            <location filename="../qml/Main.qml" line="176" />
             <source>Vulkan renderer is unavailable and chiaki-ng switched to OpenGL.
 
 Reason: %1</source>
@@ -349,23 +349,23 @@ Reason: %1</source>
 Raison : %1</translation>
         </message>
         <message>
-            <location filename="../qml/Main.qml" line="493" />
+            <location filename="../qml/Main.qml" line="495" />
             <source>OK</source>
             <translation>OK</translation>
         </message>
         <message>
-            <location filename="../qml/Main.qml" line="556" />
-            <location filename="../qml/Main.qml" line="558" />
+            <location filename="../qml/Main.qml" line="560" />
+            <location filename="../qml/Main.qml" line="562" />
             <source>Registration Type</source>
             <translation>Type d'enregistrement</translation>
         </message>
         <message>
-            <location filename="../qml/Main.qml" line="556" />
+            <location filename="../qml/Main.qml" line="560" />
             <source>Would you like to use automatic registration?</source>
             <translation>Voulez-vous utiliser l'enregistrement automatique ?</translation>
         </message>
         <message>
-            <location filename="../qml/Main.qml" line="558" />
+            <location filename="../qml/Main.qml" line="562" />
             <source>Would you like to use automatic registration (must be main PS4 console registered to your PSN)?</source>
             <translation>Voulez-vous utiliser l'enregistrement automatique (doit être la console PS4 principale enregistrée sur votre PSN) ?</translation>
         </message>
@@ -602,9 +602,13 @@ Cela active :
     <context>
         <name>ManualHostDialog</name>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="12" />
             <source>Add Manual Console</source>
-            <translation>Ajouter une console manuellement</translation>
+            <translation type="vanished">Ajouter une console manuellement</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="12" />
+            <source>Add Console</source>
+            <translation>Ajouter une console</translation>
         </message>
         <message>
             <location filename="../qml/ManualHostDialog.qml" line="14" />
@@ -612,50 +616,135 @@ Cela active :
             <translation>Ajouter</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="118" />
+            <location filename="../qml/ManualHostDialog.qml" line="14" />
+            <source>Register</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="84" />
+            <source>New console</source>
+            <translation>Nouvelle console</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="126" />
             <source>Enter a valid IP address or hostname (no spaces).</source>
             <translation>Saisissez une adresse IP ou un nom d'hôte valide (sans espaces).</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="120" />
+            <location filename="../qml/ManualHostDialog.qml" line="128" />
             <source>This address is already used by a console in the list.</source>
             <translation>Cette adresse est déjà utilisée par une console de la liste.</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="122" />
-            <source>Select the console to link to this address.</source>
-            <translation>Sélectionnez la console à associer à cette adresse.</translation>
+            <location filename="../qml/ManualHostDialog.qml" line="184" />
+            <source>Successfully registered console</source>
+            <translation>Console enregistrée avec succès</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="152" />
-            <source>Host:</source>
+            <location filename="../qml/ManualHostDialog.qml" line="184" />
+            <source>Registration failed</source>
+            <translation>Échec de l'enregistrement</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="244" />
+            <source>Remote Play PIN:</source>
+            <translation>Code PIN Remote Play :</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="262" />
+            <source>Console Pin [Optional]</source>
+            <translation>Code PIN de la console [facultatif]</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="280" />
+            <source>Console:</source>
             <translation>Console :</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="168" />
+            <location filename="../qml/ManualHostDialog.qml" line="295" />
+            <source>PS5</source>
+            <translation>PS5</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="296" />
+            <source>PS4 Firmware &gt;= 8.0</source>
+            <translation>PS4 Firmware &gt;= 8.0</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="297" />
+            <source>PS4 Firmware &gt;= 7.0, &lt; 8.0</source>
+            <translation>PS4 Firmware &gt;= 7.0, &lt; 8.0</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="298" />
+            <source>PS4 Firmware &lt; 7.0</source>
+            <translation>PS4 Firmware &lt; 7.0</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="304" />
+            <source>PSN Online-ID:</source>
+            <translation>PSN Online-ID :</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="314" />
+            <source>username, case-sensitive</source>
+            <translation>nom d'utilisateur, sensible à la casse</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="322" />
+            <source>PSN Account-ID:</source>
+            <translation>PSN Account-ID :</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="338" />
+            <source>base64</source>
+            <translation>base64</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="345" />
+            <source>PSN Login</source>
+            <translation>Connexion PSN</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="353" />
+            <source>Public Lookup</source>
+            <translation>Recherche publique</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="377" />
+            <source>Register Console</source>
+            <translation>Enregistrer la console</translation>
+        </message>
+        <message>
+            <source>Select the console to link to this address.</source>
+            <translation type="vanished">Sélectionnez la console à associer à cette adresse.</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="209" />
+            <source>Host:</source>
+            <translation>Adresse de la console :</translation>
+        </message>
+        <message>
+            <location filename="../qml/ManualHostDialog.qml" line="226" />
             <source>Registered Consoles:</source>
             <translation>Consoles enregistrées :</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="199" />
             <source>All paired consoles are already in the list. The console will be registered on first connection.</source>
-            <translation>Toutes les consoles appairées sont déjà dans la liste. La console sera enregistrée à la première connexion.</translation>
+            <translation type="vanished">Toutes les consoles appairées sont déjà dans la liste. La console sera enregistrée à la première connexion.</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="73" />
             <source>Select an Option</source>
-            <translation>Sélectionner une option</translation>
+            <translation type="vanished">Sélectionner une option</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="76" />
+            <location filename="../qml/ManualHostDialog.qml" line="88" />
             <source>hidden</source>
             <translation>masqué</translation>
         </message>
         <message>
-            <location filename="../qml/ManualHostDialog.qml" line="80" />
-            <location filename="../qml/ManualHostDialog.qml" line="83" />
             <source>Register on first Connection</source>
-            <translation>Enregistrer à la première connexion</translation>
+            <translation type="vanished">Enregistrer à la première connexion</translation>
         </message>
     </context>
     <context>
@@ -2164,7 +2253,7 @@ Raison : %1</translation>
         <message>
             <location filename="../qml/RegistDialog.qml" line="48" />
             <source>Host:</source>
-            <translation>Console :</translation>
+            <translation>Adresse de la console :</translation>
         </message>
         <message>
             <location filename="../qml/RegistDialog.qml" line="60" />

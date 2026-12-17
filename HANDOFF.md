@@ -200,3 +200,27 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - Entrée manuelle parasite « PlayStation 5 » (manual_hosts) supprimée du registre de test.
 - Testé en mode dev (REPLAY_QML_DIR) : un seul carte PS5-155, dialogue sans doublon, erreur rouge
   sur « PlayStation 5 », bouton actif sur une IP valide. Aucun rebuild CI lancé.
+
+## 12. Ajout de console unifié : ajout + enregistrement sur une seule page (2026-12-17)
+
+- ManualHostDialog.qml refondu en véritable page « Ajouter une console » :
+  - champs sur la même page : adresse de l'hôte, code PIN Remote Play (8 chiffres), code PIN
+    console facultatif (4 chiffres), console (liste PS5 / PS4 selon firmware), PSN Account-ID
+    (prérempli depuis le compte PSN connecté ; sinon boutons Connexion PSN / Recherche publique) ;
+  - le bouton « Enregistrer » crée l'entrée manuelle **et lance immédiatement l'enregistrement**
+    (plus besoin de cliquer sur la carte puis sur « Enregistrer » dans un second dialogue) ;
+  - si des consoles appairées ne sont pas encore dans la liste, un sélecteur « Consoles enregistrées »
+    propose « Nouvelle console » (par défaut) ou une console appairée à relier à l'adresse (bouton
+    « Ajouter », sans champs d'enregistrement) ;
+  - la fenêtre de journal d'enregistrement (Cancel/Close → Fermer) est intégrée au dialogue et
+    affiche « Console enregistrée avec succès » ou « Échec de l'enregistrement » ;
+  - validation d'adresse conservée (IP v4/v6 ou nom d'hôte, adresse déjà listée refusée).
+- Main.qml : nouveau drapeau oot.suppressRegistDialog pour que connectToHost() prépare la
+  cible d'enregistrement (egist_dialog_server) sans rouvrir RegistDialog par-dessus.
+- Traductions FR : 19 chaînes du nouveau contexte + « Host: » → « Adresse de la console : » ;
+  catalogue à 796 traductions, 0 non terminée.
+- Testé en mode dev (REPLAY_QML_DIR) : formulaire centré, bouton inactif puis actif une fois
+  adresse + PIN saisis, enregistrement vers 192.168.1.50 → journal intégré, échec affiché,
+  aucun second dialogue ; entrée de test supprimée du registre, app relancée propre.
+  (En mode dev les libellés du nouveau contexte restent en anglais : le .qm embarqué dans le binaire
+  date d'avant ; ils seront en FR après le prochain build CI.) Aucun workflow CI lancé.

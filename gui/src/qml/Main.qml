@@ -9,6 +9,8 @@ Item {
     id: root
     property list<Item> restoreFocusItems
     property bool initialAsk: false
+    // Mis à true pendant qu'un dialogue gère lui-même l'enregistrement (ex. ajout de console).
+    property bool suppressRegistDialog: false
     readonly property bool preferSeparateStreamSettingsWindows: Chiaki.window.runtimeRendererBackend === 1 && Chiaki.session
     property bool useSeparateStreamSettingsWindows: false
     Material.theme: Material.Dark
@@ -548,6 +550,8 @@ Item {
         }
 
         function onRegistDialogRequested(host, ps5, duid) {
+            if (root.suppressRegistDialog)
+                return;
             if(!duid)
                 showRegistDialog(host, ps5);
             else
