@@ -297,9 +297,10 @@ Régénérer : `scripts/replay-update-translations.sh`.
     dans la grille) + bordure rouge sur la vignette, effacé au bout de 12 s ;
   - `chips` : badge « EN COURS » (vert) ou « DERNIER JEU » (gris), info
     « Dernière partie : <aujourd'hui/hier/il y a N jours/dd/mm/aaaa> · <taille> ».
-  - bouton « Rétracter / Afficher les jeux » dans l'en-tête de la section jeux : replie
-    la carte vedette + la grille (état par console dans `collapsedHosts`, **déroulé par
-    défaut**, désactivé pendant un lancement) ; la hauteur de la tuile s'ajuste seule.
+  - bouton « Réduire / Développer » (pastille bordée, padding vertical 8, chevron accent)
+    dans l'en-tête de la section jeux : replie la carte vedette + la grille (état par
+    console dans `collapsedHosts`, **déroulé par défaut**, désactivé pendant un
+    lancement) ; la hauteur de la tuile s'ajuste seule.
 - **Statut de la console (badge sous le nom)** : plus de « À DISTANCE » permanent.
   - en ligne = découverte LAN `state == "active"` OU `consoleAvailability.availabilityStatus`
     du profil PSN (`profile2`, champ ajouté à `psnProfileUrl`) différent de `offline` ;
@@ -315,9 +316,13 @@ Régénérer : `scripts/replay-update-translations.sh`.
   la console) remplace le temps de jeu. `lastAccessDateTime` peut dater si la console n'a
   pas resynchronisé son inventaire. De même `consoleAvailability` est au niveau du compte
   (une seule console disponible), pas par console.
-- Traductions FR : 28 nouvelles chaînes (23 + 5) (`fill` via `lupdate ..\qml -ts replay_fr.ts`
-  depuis `gui/src/translations` puis `lrelease`) → **745 traductions actives, 0 non
-  terminée** (58 anciennes chaînes mortes passées en `vanished` par lupdate).
+- Traductions FR : les 27 chaînes du lanceur (statut, dates, tailles, états de lancement,
+  erreurs, « Réduire/Développer », « Autres jeux ») ont une **source directement en
+  français** (comme les autres badges de `MainView.qml`) : elles s'affichent en français
+  même en mode dev avec l'ancien `.qm` embarqué, sans rebuild. Catalogue mis à jour via
+  `lupdate ..\qml -ts replay_fr.ts` puis `lrelease` → **745 traductions actives, 0 non
+  terminée** (identité pour ces chaînes ; 132 anciennes entrées anglaises passées en
+  `vanished`).
 - Testé en mode dev (console PS5-155 hors ligne / introuvable) : inventaire 1 console
   / 24 jeux chargé, pochettes OK, survol + clic sur une vignette → POST `launchTitle`
   accepté (`commandId`), état « lancement » (spinner, autres vignettes grisées), puis

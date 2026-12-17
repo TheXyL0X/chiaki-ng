@@ -434,7 +434,7 @@ Item {
             return "";
         var gb = bytes / 1073741824;
         var txt = gb.toLocaleString(Qt.locale(), "f", gb >= 10 ? 0 : 1);
-        return txt + " " + qsTr("GB");
+        return txt + " " + qsTr("Go");
     }
 
     function formatLastPlayed(ms) {
@@ -446,11 +446,11 @@ Item {
         var dayThen = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
         var days = Math.round((dayNow - dayThen) / 86400000);
         if (days <= 0)
-            return qsTr("today");
+            return qsTr("aujourd'hui");
         if (days === 1)
-            return qsTr("yesterday");
+            return qsTr("hier");
         if (days < 7)
-            return qsTr("%1 days ago").arg(days);
+            return qsTr("il y a %1 jours").arg(days);
         return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
     }
 
@@ -459,11 +459,11 @@ Item {
             return "";
         var parts = [];
         if (running) {
-            parts.push(qsTr("Being played now"));
+            parts.push(qsTr("Joué en ce moment"));
         } else {
             var when = formatLastPlayed(game.lastAccessMs);
             if (when.length > 0)
-                parts.push(qsTr("Last played: %1").arg(when));
+                parts.push(qsTr("Dernière partie : %1").arg(when));
         }
         var size = formatGameSize(game.size);
         if (size.length > 0)
@@ -479,10 +479,10 @@ Item {
 
     function launchStageText() {
         if (launchStage === "waking")
-            return qsTr("Waking console…");
+            return qsTr("Réveil de la console…");
         if (launchStage === "connecting")
-            return qsTr("Connecting…");
-        return qsTr("Launching…");
+            return qsTr("Connexion…");
+        return qsTr("Lancement…");
     }
 
     function clearLaunchPending() {
@@ -507,16 +507,16 @@ Item {
             return;
         var key = hostKeyOf(host) + "|" + game.titleId;
         if (!host.ps5) {
-            showLaunchError(key, qsTr("Game launching is only available on PS5."));
+            showLaunchError(key, qsTr("Le lancement des jeux n'est disponible que sur PS5."));
             return;
         }
         if (!Chiaki.settings.psnAuthToken) {
-            showLaunchError(key, qsTr("PSN sign-in required to launch a game."));
+            showLaunchError(key, qsTr("Connexion PSN requise pour lancer un jeu."));
             return;
         }
         var cc = cloudConsoleForHost(host);
         if (!cc || !cc.duid) {
-            showLaunchError(key, qsTr("Console not found on your PSN account."));
+            showLaunchError(key, qsTr("Console introuvable sur votre compte PSN."));
             return;
         }
         launchBusy = true;
@@ -557,15 +557,15 @@ Item {
                     launchPollTimer.restart();
                     pollLaunchCommand();
                 } else {
-                    failLaunch(qsTr("Unexpected response from PSN."));
+                    failLaunch(qsTr("Réponse inattendue de PSN."));
                 }
             } else if (xhr.status === 401 || xhr.status === 403) {
                 Chiaki.refreshPsnToken();
-                failLaunch(qsTr("PSN session expired. Sign in again in Settings."));
+                failLaunch(qsTr("Session PSN expirée. Reconnectez-vous dans les réglages."));
             } else if (xhr.status === 0) {
-                failLaunch(qsTr("No network response from PSN."));
+                failLaunch(qsTr("Aucune réponse réseau de PSN."));
             } else {
-                failLaunch(qsTr("Could not launch the game (HTTP %1).").arg(xhr.status));
+                failLaunch(qsTr("Impossible de lancer le jeu (HTTP %1).").arg(xhr.status));
             }
         };
         launchTimeoutTimer.restart();
@@ -595,7 +595,7 @@ Item {
             if (xhr.status < 200 || xhr.status >= 300) {
                 if (xhr.status === 401 || xhr.status === 403) {
                     Chiaki.refreshPsnToken();
-                    failLaunch(qsTr("PSN session expired. Sign in again in Settings."));
+                    failLaunch(qsTr("Session PSN expirée. Reconnectez-vous dans les réglages."));
                 }
                 return;
             }
@@ -632,7 +632,7 @@ Item {
                     console.log("Replay: launchTitle completed, connecting to console");
                     connectHostByInfo(p.host, key);
                 } else {
-                    failLaunch(qsTr("Console unreachable: could not start the game."));
+                    failLaunch(qsTr("Console injoignable : impossible de démarrer le jeu."));
                 }
             }
         };
@@ -661,7 +661,7 @@ Item {
         var idx = findHostIndex(host);
         var list = Chiaki.hosts || [];
         if (idx < 0 || !list[idx]) {
-            showLaunchError(key, qsTr("Console not found in the list."));
+            showLaunchError(key, qsTr("Console introuvable dans la liste."));
             return;
         }
         var h = list[idx];
@@ -698,7 +698,7 @@ Item {
         repeat: false
         onTriggered: {
             if (consolePane.launchBusy)
-                consolePane.failLaunch(qsTr("Timed out. Check that the console is on or in rest mode."));
+                consolePane.failLaunch(qsTr("Délai dépassé. Vérifiez que la console est allumée ou en veille."));
         }
     }
 
@@ -776,11 +776,11 @@ Item {
         var dayThen = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
         var days = Math.round((dayNow - dayThen) / 86400000);
         if (days <= 0)
-            return qsTr("today at %1").arg(hh);
+            return qsTr("aujourd'hui à %1").arg(hh);
         if (days === 1)
-            return qsTr("yesterday at %1").arg(hh);
+            return qsTr("hier à %1").arg(hh);
         if (days < 7)
-            return qsTr("%1 days ago").arg(days);
+            return qsTr("il y a %1 jours").arg(days);
         return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
     }
 
@@ -1335,14 +1335,14 @@ Item {
                             color: Theme.border
                         }
 
-                        // --- En-tête de section : compteur + bouton dérouler/rétracter
+                        // --- En-tête de section : compteur + bouton réduire/développer
                         RowLayout {
                             visible: delegate.otherGames.length > 0
                             Layout.fillWidth: true
                             spacing: 8
                             Label {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: qsTr("Other games (%1)").arg(delegate.otherGames.length)
+                                text: qsTr("Autres jeux (%1)").arg(delegate.otherGames.length)
                                 color: Theme.textMuted
                                 font.pixelSize: Theme.small
                                 font.weight: Font.DemiBold
@@ -1350,30 +1350,36 @@ Item {
                             Item { Layout.fillWidth: true }
                             Button {
                                 id: gamesToggleButton
-                                text: delegate.gamesExpanded
-                                      ? "▴ " + qsTr("Collapse")
-                                      : "▾ " + qsTr("Show games")
-                                padding: 10
-                                topPadding: 5
-                                bottomPadding: 5
+                                padding: 14
+                                topPadding: 8
+                                bottomPadding: 8
                                 focusPolicy: Qt.NoFocus
                                 hoverEnabled: true
                                 enabled: !consolePane.launchBusy
                                 opacity: enabled ? 1.0 : 0.5
                                 onClicked: consolePane.toggleGames(delegate.hostKey)
-                                contentItem: Text {
-                                    text: gamesToggleButton.text
-                                    color: gamesToggleButton.hovered ? Theme.text : Theme.textMuted
-                                    font.pixelSize: Theme.tiny
-                                    font.weight: Font.Medium
-                                    verticalAlignment: Text.AlignVCenter
-                                    horizontalAlignment: Text.AlignHCenter
+                                contentItem: RowLayout {
+                                    spacing: 7
+                                    Label {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        text: delegate.gamesExpanded ? "▴" : "▾"
+                                        color: Theme.accent
+                                        font.pixelSize: Theme.small
+                                    }
+                                    Label {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        text: delegate.gamesExpanded ? qsTr("Réduire") : qsTr("Développer")
+                                        color: Theme.text
+                                        font.pixelSize: Theme.small
+                                        font.weight: Font.DemiBold
+                                    }
                                 }
                                 background: Rectangle {
                                     radius: Theme.radiusSmall
-                                    color: gamesToggleButton.hovered ? Theme.surfaceHover : "transparent"
+                                    color: gamesToggleButton.hovered ? Theme.surfaceActive
+                                           : (gamesToggleButton.pressed ? Theme.accentSoft : Theme.surfaceHover)
                                     border.width: 1
-                                    border.color: gamesToggleButton.hovered ? Theme.borderStrong : Theme.border
+                                    border.color: gamesToggleButton.hovered ? Theme.accent : Theme.borderStrong
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                     Behavior on border.color { ColorAnimation { duration: 120 } }
                                 }
@@ -1439,7 +1445,7 @@ Item {
                                         }
                                         Label {
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: featuredCard.running ? qsTr("RUNNING") : qsTr("LAST PLAYED")
+                                            text: featuredCard.running ? qsTr("EN COURS") : qsTr("DERNIER JEU")
                                             color: featuredCard.running ? Theme.success : Theme.textFaint
                                             font.pixelSize: Theme.tiny
                                             font.weight: Font.DemiBold
@@ -1494,7 +1500,7 @@ Item {
                                         }
                                         Label {
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: qsTr("Launch")
+                                            text: qsTr("Lancer")
                                             color: "#FFFFFF"
                                             font.pixelSize: Theme.body
                                             font.weight: Font.DemiBold
