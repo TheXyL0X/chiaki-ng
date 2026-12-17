@@ -297,9 +297,10 @@ Régénérer : `scripts/replay-update-translations.sh`.
     dans la grille) + bordure rouge sur la vignette, effacé au bout de 12 s ;
   - `chips` : badge « EN COURS » (vert) ou « DERNIER JEU » (gris), info
     « Dernière partie : <aujourd'hui/hier/il y a N jours/dd/mm/aaaa> · <taille> ».
-  - bouton « Réduire / Développer » (pastille bordée, padding vertical 8, chevron accent)
-    dans l'en-tête de la section jeux : replie la carte vedette + la grille (état par
-    console dans `collapsedHosts`, **déroulé par défaut**, désactivé pendant un
+  - bouton « Réduire / Développer » dans la rangée d'actions de la console, à gauche de
+    « Jouer » (même hauteur, pastille `surfaceHover` bordée, chevron dans une puce
+    `accentSoft` qui passe en accent au survol) : replie la carte vedette + la grille
+    (état par console dans `collapsedHosts`, **déroulé par défaut**, désactivé pendant un
     lancement) ; la hauteur de la tuile s'ajuste seule.
 - **Statut de la console (badge sous le nom)** : plus de « À DISTANCE » permanent.
   - en ligne = découverte LAN `state == "active"` OU `consoleAvailability.availabilityStatus`

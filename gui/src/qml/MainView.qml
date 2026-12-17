@@ -1290,6 +1290,57 @@ Item {
                                 }
                             }
 
+                            // Réduire / développer la section jeux (aligné avec les actions de la console)
+                            Button {
+                                id: gamesToggleButton
+                                visible: delegate.otherGames.length > 0
+                                padding: 12
+                                leftPadding: 12
+                                rightPadding: 16
+                                topPadding: 9
+                                bottomPadding: 9
+                                focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
+                                enabled: !consolePane.launchBusy
+                                opacity: enabled ? 1.0 : 0.5
+                                onClicked: consolePane.toggleGames(delegate.hostKey)
+                                contentItem: RowLayout {
+                                    spacing: 8
+                                    Rectangle {
+                                        Layout.preferredWidth: 24
+                                        Layout.preferredHeight: 24
+                                        Layout.alignment: Qt.AlignVCenter
+                                        radius: 7
+                                        color: gamesToggleButton.hovered ? Theme.accent : Theme.accentSoft
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: delegate.gamesExpanded ? "▴" : "▾"
+                                            color: gamesToggleButton.hovered ? "#FFFFFF" : Theme.accent
+                                            font.pixelSize: Theme.small
+                                        }
+                                    }
+                                    Label {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        text: delegate.gamesExpanded ? qsTr("Réduire") : qsTr("Développer")
+                                        color: Theme.text
+                                        font.pixelSize: Theme.small
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusSmall
+                                    color: gamesToggleButton.hovered ? Theme.surfaceActive : Theme.surfaceHover
+                                    border.width: 1
+                                    border.color: gamesToggleButton.hovered ? Theme.accent : Theme.borderStrong
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                }
+                                HoverHandler {
+                                    cursorShape: gamesToggleButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                }
+                            }
+
                             Button {
                                 id: playButton
                                 text: !modelData.registered ? qsTr("Register") : qsTr("Play")
@@ -1335,58 +1386,14 @@ Item {
                             color: Theme.border
                         }
 
-                        // --- En-tête de section : compteur + bouton réduire/développer
-                        RowLayout {
+                        // --- Titre de la grille
+                        Label {
                             visible: delegate.otherGames.length > 0
-                            Layout.fillWidth: true
-                            spacing: 8
-                            Label {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: qsTr("Autres jeux (%1)").arg(delegate.otherGames.length)
-                                color: Theme.textMuted
-                                font.pixelSize: Theme.small
-                                font.weight: Font.DemiBold
-                            }
-                            Item { Layout.fillWidth: true }
-                            Button {
-                                id: gamesToggleButton
-                                padding: 14
-                                topPadding: 8
-                                bottomPadding: 8
-                                focusPolicy: Qt.NoFocus
-                                hoverEnabled: true
-                                enabled: !consolePane.launchBusy
-                                opacity: enabled ? 1.0 : 0.5
-                                onClicked: consolePane.toggleGames(delegate.hostKey)
-                                contentItem: RowLayout {
-                                    spacing: 7
-                                    Label {
-                                        Layout.alignment: Qt.AlignVCenter
-                                        text: delegate.gamesExpanded ? "▴" : "▾"
-                                        color: Theme.accent
-                                        font.pixelSize: Theme.small
-                                    }
-                                    Label {
-                                        Layout.alignment: Qt.AlignVCenter
-                                        text: delegate.gamesExpanded ? qsTr("Réduire") : qsTr("Développer")
-                                        color: Theme.text
-                                        font.pixelSize: Theme.small
-                                        font.weight: Font.DemiBold
-                                    }
-                                }
-                                background: Rectangle {
-                                    radius: Theme.radiusSmall
-                                    color: gamesToggleButton.hovered ? Theme.surfaceActive
-                                           : (gamesToggleButton.pressed ? Theme.accentSoft : Theme.surfaceHover)
-                                    border.width: 1
-                                    border.color: gamesToggleButton.hovered ? Theme.accent : Theme.borderStrong
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                    Behavior on border.color { ColorAnimation { duration: 120 } }
-                                }
-                                HoverHandler {
-                                    cursorShape: gamesToggleButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                }
-                            }
+                            Layout.topMargin: 2
+                            text: qsTr("Autres jeux (%1)").arg(delegate.otherGames.length)
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.small
+                            font.weight: Font.DemiBold
                         }
 
                         // --- Corps repliable : jeu en cours / dernier jeu + grille
