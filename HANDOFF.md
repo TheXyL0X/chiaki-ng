@@ -506,3 +506,9 @@ Régénérer : `scripts/replay-update-translations.sh`.
   (`inputPollIntervalMs`) pour que la chaîne clavier descende bien jusqu'en bas ;
   `firstInFocusChain` reste sur `latencyPresetCombo`. Onglet « Clés » renommé
   « Touches » en FR (`8e97e9d7`).
+- **Build release Windows cassé le 18/12/2026 (MSYS2)** : le dépôt MSYS2 `mingw64`
+  (MSVCRT) n'a plus `fftw`, `protobuf` ni `qt6-declarative` (passés en `ucrt64`
+  uniquement). Le job Windows de `build-replay-release.yml` est migré de
+  `msystem: mingw64` à `msystem: UCRT64` avec chemins `/ucrt64`
+  (`build-libplacebo-windows.sh` utilise désormais `${MSYSTEM_PREFIX:-/mingw64}`).
+  Les workflows upstream `build-msys2*.yml` restent en mingw64 (non modifiés).
