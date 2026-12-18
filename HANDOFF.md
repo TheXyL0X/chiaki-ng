@@ -489,8 +489,17 @@ Régénérer : `scripts/replay-update-translations.sh`.
   `contentY` borné) ajouté sur chaque `Flickable` pour défiler même quand le curseur
   est au-dessus d'un contrôle ; largeur des cartes unifiée à 1040 px max. Vérifié en
   dev : barre visible sur Général et Flux, glisser de la barre et du contenu OK.
-  (Les évènements molette injectés par script ne sont pas reçus par Qt dans cet
-  environnement de test — à confirmer avec une vraie molette.)
+- **Molette souris (cause racine trouvée)** : `QmlMainWindow` (la fenêtre native)
+  héberge un `QQuickWindow` hors écran via `QQuickRenderControl` ; `QmlMainWindow::event()`
+  transférait à `quick_window` les évènements souris/clavier/tactile mais **pas
+  `QEvent::Wheel`**. La molette n'atteignait donc jamais le QML (dans aucun écran, et
+  les injections de test ne passaient pas non plus). Correctif :
+  `case QEvent::Wheel: QGuiApplication::sendEvent(quick_window, event); break;` dans
+  `gui/src/qmlmainwindow.cpp`. **Ce correctif est en C++ : il nécessite un nouveau
+  build (l'ancien `chiaki.exe` utilisé en dev avec `REPLAY_QML_DIR` ne l'a pas).**
+  `SettingsScrollBar` passé en `ScrollBar.AlwaysOn` (avec `visible` lié au débordement)
+  pour que la barre reste affichée en permanence quand la page déborde (avant elle
+  disparaissait après le défilement en `AsNeeded`).
 - **Onglet Flux réordonné** : cartes dans l'ordre Latence → Qualité du flux → Réglage
   fin (avant : Latence → Réglage fin → Qualité du flux). `lastInFocusChain` déplacé
   des contrôles de Qualité du flux vers le dernier champ de Réglage fin

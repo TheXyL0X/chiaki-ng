@@ -303,7 +303,7 @@ DialogView {
     // Barre de défilement verticale discrète mais toujours visible quand la page déborde.
     component SettingsScrollBar: ScrollBar {
         id: sb
-        policy: ScrollBar.AsNeeded
+        policy: ScrollBar.AlwaysOn
         width: 12
         padding: 2
         contentItem: Rectangle {
@@ -404,7 +404,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: generalFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: generalFlick.contentHeight > generalFlick.height
                     }
                     ColumnLayout {
@@ -655,7 +655,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: videoFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: videoFlick.contentHeight > videoFlick.height
                     }
                     ColumnLayout {
@@ -932,7 +932,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: streamFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: streamFlick.contentHeight > streamFlick.height
                     }
                     ColumnLayout {
@@ -1503,7 +1503,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: audiowifiFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: audiowifiFlick.contentHeight > audiowifiFlick.height
                     }
                     ColumnLayout {
@@ -1772,7 +1772,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: consolesFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: consolesFlick.contentHeight > consolesFlick.height
                     }
                     ColumnLayout {
@@ -1829,7 +1829,7 @@ DialogView {
                                 boundsBehavior: Flickable.StopAtBounds
                                 ScrollBar.vertical: ScrollBar {
                                     id: consolesScrollbar
-                                    policy: ScrollBar.AsNeeded
+                                    policy: ScrollBar.AlwaysOn
                                     visible: consolesView.contentHeight > consolesView.height
                                 }
                                 model: Chiaki.settings.registeredHosts
@@ -2053,7 +2053,7 @@ DialogView {
                                 boundsBehavior: Flickable.StopAtBounds
                                 ScrollBar.vertical: ScrollBar {
                                     id: hiddenConsolesScrollbar
-                                    policy: ScrollBar.AsNeeded
+                                    policy: ScrollBar.AlwaysOn
                                     visible: hiddenConsolesView.contentHeight > hiddenConsolesView.height
                                 }
                                 model: Chiaki.hiddenHosts
@@ -2176,7 +2176,7 @@ DialogView {
                                 contentY = bottom - height;
                         }
                         ScrollBar.vertical: SettingsScrollBar {
-                            policy: ScrollBar.AsNeeded
+                            policy: ScrollBar.AlwaysOn
                             visible: keysFlick.contentHeight > keysFlick.height
                         }
 
@@ -2684,7 +2684,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: controllersFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: controllersFlick.contentHeight > controllersFlick.height
                     }
                     ColumnLayout {
@@ -2971,7 +2971,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: remoteFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: remoteFlick.contentHeight > remoteFlick.height
                     }
                     ColumnLayout {
@@ -3115,7 +3115,7 @@ DialogView {
                     boundsBehavior: Flickable.StopAtBounds
                     SettingsWheel { flick: configFlick }
                     ScrollBar.vertical: SettingsScrollBar {
-                        policy: ScrollBar.AsNeeded
+                        policy: ScrollBar.AlwaysOn
                         visible: configFlick.contentHeight > configFlick.height
                     }
                     ColumnLayout {

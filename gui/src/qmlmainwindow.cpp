@@ -7832,6 +7832,12 @@ bool QmlMainWindow::event(QEvent *event)
         }
         QGuiApplication::sendEvent(quick_window, event);
         break;
+    // QmlMainWindow hosts an offscreen QQuickWindow (QQuickRenderControl): wheel events
+    // arrive on this native window and must be forwarded for QML items (Flickables,
+    // WheelHandlers) to receive them.
+    case QEvent::Wheel:
+        QGuiApplication::sendEvent(quick_window, event);
+        break;
     case QEvent::MouseButtonDblClick:
         if(!settings->GetFullscreenDoubleClickEnabled())
             break;
