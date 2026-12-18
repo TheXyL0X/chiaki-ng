@@ -275,11 +275,13 @@ DialogView {
         id: tab
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
-        implicitHeight: 36
+        implicitHeight: 44
         implicitWidth: tabLabel.implicitWidth + leftPadding + rightPadding
-        leftPadding: 15
-        rightPadding: 15
-        font.pixelSize: Theme.body
+        // Largeur explicite : sinon TabBar répartit la largeur également entre les onglets.
+        width: implicitWidth
+        leftPadding: 22
+        rightPadding: 22
+        font.pixelSize: 15
         font.weight: Font.DemiBold
 
         contentItem: Text {
@@ -309,10 +311,16 @@ DialogView {
                 horizontalCenter: parent.horizontalCenter
                 topMargin: 6
             }
-            spacing: 3
-            padding: 5
-            contentItem: Row {
+            spacing: 4
+            padding: 6
+            contentItem: ListView {
+                model: bar.contentModel
+                currentIndex: bar.currentIndex
                 spacing: bar.spacing
+                orientation: ListView.Horizontal
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.AutoFlickIfNeeded
+                snapMode: ListView.SnapToItem
             }
             background: Rectangle {
                 radius: height / 2
