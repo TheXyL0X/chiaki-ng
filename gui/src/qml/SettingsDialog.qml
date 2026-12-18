@@ -982,113 +982,6 @@ DialogView {
                         }
 
                         SettingsCard {
-                            title: qsTr("Fine tuning")
-
-                            SettingsRow {
-                                label: qsTr("AV reorder timeout")
-                                hint: qsTr("Default: %1").arg("16000 µs") + "  ·  " + qsTr("Max time in microseconds to wait for a lost video packet before skipping ahead. Lower = less latency on lossy links, but more FEC failures.")
-                                C.ReplayTextField {
-                                    Layout.preferredWidth: 170
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Chiaki.settings.avReorderTimeoutUs
-                                    onEditingFinished: Chiaki.settings.avReorderTimeoutUs = parseInt(text) || 0
-                                }
-                                Label {
-                                    text: "µs"
-                                    color: Theme.textFaint
-                                    font.pixelSize: Theme.small
-                                    Layout.preferredWidth: 28
-                                }
-                            }
-
-                            SettingsRow {
-                                label: qsTr("Audio jitter prefill")
-                                hint: qsTr("Default: %1").arg("3 frames") + "  ·  " + qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
-                                C.ReplayTextField {
-                                    Layout.preferredWidth: 170
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Chiaki.settings.audioJitterPrefill
-                                    onEditingFinished: Chiaki.settings.audioJitterPrefill = parseInt(text) || 0
-                                }
-                                Label {
-                                    text: "frames"
-                                    color: Theme.textFaint
-                                    font.pixelSize: Theme.small
-                                    Layout.preferredWidth: 46
-                                }
-                            }
-
-                            SettingsRow {
-                                label: qsTr("Audio jitter buffer size")
-                                hint: qsTr("Default: %1").arg("8 frames") + "  ·  " + qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
-                                C.ReplayTextField {
-                                    Layout.preferredWidth: 170
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Chiaki.settings.audioJitterBufferSize
-                                    onEditingFinished: Chiaki.settings.audioJitterBufferSize = parseInt(text) || 0
-                                }
-                                Label {
-                                    text: "frames"
-                                    color: Theme.textFaint
-                                    font.pixelSize: Theme.small
-                                    Layout.preferredWidth: 46
-                                }
-                            }
-
-                            SettingsRow {
-                                label: qsTr("IDR retry interval")
-                                hint: qsTr("Default: %1").arg("1000 ms") + "  ·  " + qsTr("How often (ms) a keyframe is re-requested while waiting after a FEC failure. Lower = faster recovery after heavy loss.")
-                                C.ReplayTextField {
-                                    Layout.preferredWidth: 170
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Chiaki.settings.idrRetryIntervalMs
-                                    onEditingFinished: Chiaki.settings.idrRetryIntervalMs = parseInt(text) || 0
-                                }
-                                Label {
-                                    text: "ms"
-                                    color: Theme.textFaint
-                                    font.pixelSize: Theme.small
-                                    Layout.preferredWidth: 28
-                                }
-                            }
-
-                            SettingsRow {
-                                label: qsTr("Congestion report interval")
-                                hint: qsTr("Default: %1").arg("200 ms") + "  ·  " + qsTr("How often (ms) packet-loss stats are reported to the console. Lower = faster reaction to congestion.")
-                                C.ReplayTextField {
-                                    Layout.preferredWidth: 170
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Chiaki.settings.congestionControlIntervalMs
-                                    onEditingFinished: Chiaki.settings.congestionControlIntervalMs = parseInt(text) || 0
-                                }
-                                Label {
-                                    text: "ms"
-                                    color: Theme.textFaint
-                                    font.pixelSize: Theme.small
-                                    Layout.preferredWidth: 28
-                                }
-                            }
-
-                            SettingsRow {
-                                label: qsTr("Controller poll interval")
-                                hint: qsTr("Default: %1").arg("4 ms") + "  ·  " + qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
-                                showDivider: false
-                                C.ReplayTextField {
-                                    Layout.preferredWidth: 170
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Chiaki.settings.inputPollIntervalMs
-                                    onEditingFinished: Chiaki.settings.inputPollIntervalMs = parseInt(text) || 4
-                                }
-                                Label {
-                                    text: "ms"
-                                    color: Theme.textFaint
-                                    font.pixelSize: Theme.small
-                                    Layout.preferredWidth: 28
-                                }
-                            }
-                        }
-
-                        SettingsCard {
                             title: qsTr("Stream quality")
 
                             GridLayout {
@@ -1353,7 +1246,6 @@ DialogView {
                                         KeyNavigation.up: fpsRemotePS4
                                         KeyNavigation.down: bitrateRemotePS4
                                         KeyNavigation.priority: KeyNavigation.BeforeItem
-                                        lastInFocusChain: true
                                     }
                                     Label {
                                         Layout.preferredWidth: 124
@@ -1430,7 +1322,6 @@ DialogView {
                                         KeyNavigation.up: fpsRemotePS5
                                         KeyNavigation.down: codecRemotePS5
                                         KeyNavigation.priority: KeyNavigation.BeforeItem
-                                        lastInFocusChain: true
                                     }
                                     Label {
                                         Layout.preferredWidth: 124
@@ -1475,13 +1366,121 @@ DialogView {
                                     model: openGlBackend ? [qsTr("H264"), qsTr("H265 (Default)")] : [qsTr("H264"), qsTr("H265 (Default)"), qsTr("H265 HDR")]
                                     currentIndex: Chiaki.settings.codecRemotePS5
                                     onActivated: (index) => Chiaki.settings.codecRemotePS5 = index
-                                    lastInFocusChain: true
                                     KeyNavigation.up: bitrateRemotePS5
                                     KeyNavigation.left: codecLocalPS5
                                     KeyNavigation.priority: popup.visible ? KeyNavigation.AfterItem : KeyNavigation.BeforeItem
                                 }
                             }
                         }
+
+                        SettingsCard {
+                            title: qsTr("Fine tuning")
+
+                            SettingsRow {
+                                label: qsTr("AV reorder timeout")
+                                hint: qsTr("Default: %1").arg("16000 µs") + "  ·  " + qsTr("Max time in microseconds to wait for a lost video packet before skipping ahead. Lower = less latency on lossy links, but more FEC failures.")
+                                C.ReplayTextField {
+                                    Layout.preferredWidth: 170
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Chiaki.settings.avReorderTimeoutUs
+                                    onEditingFinished: Chiaki.settings.avReorderTimeoutUs = parseInt(text) || 0
+                                }
+                                Label {
+                                    text: "µs"
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.small
+                                    Layout.preferredWidth: 28
+                                }
+                            }
+
+                            SettingsRow {
+                                label: qsTr("Audio jitter prefill")
+                                hint: qsTr("Default: %1").arg("3 frames") + "  ·  " + qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
+                                C.ReplayTextField {
+                                    Layout.preferredWidth: 170
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Chiaki.settings.audioJitterPrefill
+                                    onEditingFinished: Chiaki.settings.audioJitterPrefill = parseInt(text) || 0
+                                }
+                                Label {
+                                    text: "frames"
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.small
+                                    Layout.preferredWidth: 46
+                                }
+                            }
+
+                            SettingsRow {
+                                label: qsTr("Audio jitter buffer size")
+                                hint: qsTr("Default: %1").arg("8 frames") + "  ·  " + qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
+                                C.ReplayTextField {
+                                    Layout.preferredWidth: 170
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Chiaki.settings.audioJitterBufferSize
+                                    onEditingFinished: Chiaki.settings.audioJitterBufferSize = parseInt(text) || 0
+                                }
+                                Label {
+                                    text: "frames"
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.small
+                                    Layout.preferredWidth: 46
+                                }
+                            }
+
+                            SettingsRow {
+                                label: qsTr("IDR retry interval")
+                                hint: qsTr("Default: %1").arg("1000 ms") + "  ·  " + qsTr("How often (ms) a keyframe is re-requested while waiting after a FEC failure. Lower = faster recovery after heavy loss.")
+                                C.ReplayTextField {
+                                    Layout.preferredWidth: 170
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Chiaki.settings.idrRetryIntervalMs
+                                    onEditingFinished: Chiaki.settings.idrRetryIntervalMs = parseInt(text) || 0
+                                }
+                                Label {
+                                    text: "ms"
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.small
+                                    Layout.preferredWidth: 28
+                                }
+                            }
+
+                            SettingsRow {
+                                label: qsTr("Congestion report interval")
+                                hint: qsTr("Default: %1").arg("200 ms") + "  ·  " + qsTr("How often (ms) packet-loss stats are reported to the console. Lower = faster reaction to congestion.")
+                                C.ReplayTextField {
+                                    Layout.preferredWidth: 170
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Chiaki.settings.congestionControlIntervalMs
+                                    onEditingFinished: Chiaki.settings.congestionControlIntervalMs = parseInt(text) || 0
+                                }
+                                Label {
+                                    text: "ms"
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.small
+                                    Layout.preferredWidth: 28
+                                }
+                            }
+
+                            SettingsRow {
+                                label: qsTr("Controller poll interval")
+                                hint: qsTr("Default: %1").arg("4 ms") + "  ·  " + qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
+                                showDivider: false
+                                C.ReplayTextField {
+                                    Layout.preferredWidth: 170
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Chiaki.settings.inputPollIntervalMs
+                                    onEditingFinished: Chiaki.settings.inputPollIntervalMs = parseInt(text) || 4
+                                    lastInFocusChain: true
+                                }
+                                Label {
+                                    text: "ms"
+                                    color: Theme.textFaint
+                                    font.pixelSize: Theme.small
+                                    Layout.preferredWidth: 28
+                                }
+                            }
+                        }
+
                     }
                 }
             }

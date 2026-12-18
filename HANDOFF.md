@@ -491,3 +491,9 @@ Régénérer : `scripts/replay-update-translations.sh`.
   dev : barre visible sur Général et Flux, glisser de la barre et du contenu OK.
   (Les évènements molette injectés par script ne sont pas reçus par Qt dans cet
   environnement de test — à confirmer avec une vraie molette.)
+- **Onglet Flux réordonné** : cartes dans l'ordre Latence → Qualité du flux → Réglage
+  fin (avant : Latence → Réglage fin → Qualité du flux). `lastInFocusChain` déplacé
+  des contrôles de Qualité du flux vers le dernier champ de Réglage fin
+  (`inputPollIntervalMs`) pour que la chaîne clavier descende bien jusqu'en bas ;
+  `firstInFocusChain` reste sur `latencyPresetCombo`. Onglet « Clés » renommé
+  « Touches » en FR (`8e97e9d7`).
