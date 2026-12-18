@@ -300,6 +300,40 @@ DialogView {
         HoverHandler { cursorShape: Qt.PointingHandCursor }
     }
 
+    // Barre de défilement verticale discrète mais toujours visible quand la page déborde.
+    component SettingsScrollBar: ScrollBar {
+        id: sb
+        policy: ScrollBar.AsNeeded
+        width: 12
+        padding: 2
+        contentItem: Rectangle {
+            implicitWidth: 6
+            implicitHeight: 100
+            radius: 3
+            color: sb.pressed ? Theme.accent : (sb.hovered ? Theme.borderStrong : "#34465C")
+            opacity: sb.active || sb.hovered ? 1.0 : 0.8
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+        background: Item { }
+    }
+
+    // Défilement à la molette / au trackpad sur toute la page, même au-dessus d'un contrôle.
+    component SettingsWheel: WheelHandler {
+        id: wheel
+        property Flickable flick
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: (event) => {
+            if (!flick)
+                return;
+            const delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y * 0.8 : event.angleDelta.y * 0.65;
+            if (delta === 0)
+                return;
+            const maxY = Math.max(0, flick.contentHeight - flick.height);
+            flick.contentY = Math.max(0, Math.min(maxY, flick.contentY - delta));
+            event.accepted = true;
+        }
+    }
+
     // ---------------------------------------------------------------- contenu
     Item {
         anchors.fill: parent
@@ -358,20 +392,24 @@ DialogView {
             Item {
                 Flickable {
                     id: generalFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: generalLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: generalFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: generalFlick.contentHeight > generalFlick.height
                     }
                     ColumnLayout {
                         id: generalLayout
-                        width: Math.min(parent.width - 96, 1040)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -605,20 +643,24 @@ DialogView {
             Item {
                 Flickable {
                     id: videoFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: videoLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: videoFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: videoFlick.contentHeight > videoFlick.height
                     }
                     ColumnLayout {
                         id: videoLayout
-                        width: Math.min(parent.width - 96, 1040)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -878,20 +920,24 @@ DialogView {
             Item {
                 Flickable {
                     id: streamFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: streamLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: streamFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: streamFlick.contentHeight > streamFlick.height
                     }
                     ColumnLayout {
                         id: streamLayout
-                        width: Math.min(parent.width - 96, 1040)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -1446,20 +1492,24 @@ DialogView {
 
                 Flickable {
                     id: audiowifiFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: audiowifiLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: audiowifiFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: audiowifiFlick.contentHeight > audiowifiFlick.height
                     }
                     ColumnLayout {
                         id: audiowifiLayout
-                        width: Math.min(parent.width - 96, 1040)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -1711,20 +1761,24 @@ DialogView {
             Item {
                 Flickable {
                     id: consolesFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: consolesLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: consolesFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: consolesFlick.contentHeight > consolesFlick.height
                     }
                     ColumnLayout {
                         id: consolesLayout
-                        width: Math.min(parent.width - 96, 1000)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -2111,6 +2165,7 @@ DialogView {
                         contentHeight: keysCard.height + 24
                         flickableDirection: Flickable.VerticalFlick
                         boundsBehavior: Flickable.StopAtBounds
+                        SettingsWheel { flick: keysFlick }
                         function ensureItemVisible(item) {
                             if (!item)
                                 return;
@@ -2121,7 +2176,7 @@ DialogView {
                             else if (bottom > contentY + height)
                                 contentY = bottom - height;
                         }
-                        ScrollBar.vertical: ScrollBar {
+                        ScrollBar.vertical: SettingsScrollBar {
                             policy: ScrollBar.AsNeeded
                             visible: keysFlick.contentHeight > keysFlick.height
                         }
@@ -2618,20 +2673,24 @@ DialogView {
             Item {
                 Flickable {
                     id: controllersFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: controllersLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: controllersFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: controllersFlick.contentHeight > controllersFlick.height
                     }
                     ColumnLayout {
                         id: controllersLayout
-                        width: Math.min(parent.width - 96, 1040)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -2901,20 +2960,24 @@ DialogView {
             Item {
                 Flickable {
                     id: remoteFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: remoteLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: remoteFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: remoteFlick.contentHeight > remoteFlick.height
                     }
                     ColumnLayout {
                         id: remoteLayout
-                        width: Math.min(parent.width - 96, 1000)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10
@@ -3041,20 +3104,24 @@ DialogView {
             Item {
                 Flickable {
                     id: configFlick
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 32, 1072)
                     clip: true
                     contentWidth: width
                     contentHeight: configLayout.height + 34
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
+                    SettingsWheel { flick: configFlick }
+                    ScrollBar.vertical: SettingsScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: configFlick.contentHeight > configFlick.height
                     }
                     ColumnLayout {
                         id: configLayout
-                        width: Math.min(parent.width - 96, 1000)
+                        width: Math.min(parent.width - 32, 1040)
                         anchors {
                             top: parent.top
                             topMargin: 10

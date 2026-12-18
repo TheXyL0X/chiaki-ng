@@ -482,3 +482,12 @@ Régénérer : `scripts/replay-update-translations.sh`.
   touche (surlignage DualSense) testés à la souris. **Pas de nouveau build/release
   publié** : le `.qm` et les nouveaux fichiers `qml.qrc` nécessitent un prochain build
   GitHub Actions (déclenché uniquement à la demande de l'utilisateur).
+- **Défilement (correctif `002715da` + suite)** : les `Flickable` des 9 onglets sont
+  désormais centrés (largeur max 1072 px) pour que la barre de défilement soit collée
+  aux cartes et non au bord de la fenêtre ; barre stylée `SettingsScrollBar` (6 px,
+  visible dès que la page déborde) ; handler `SettingsWheel` (molette + trackpad,
+  `contentY` borné) ajouté sur chaque `Flickable` pour défiler même quand le curseur
+  est au-dessus d'un contrôle ; largeur des cartes unifiée à 1040 px max. Vérifié en
+  dev : barre visible sur Général et Flux, glisser de la barre et du contenu OK.
+  (Les évènements molette injectés par script ne sont pas reçus par Qt dans cet
+  environnement de test — à confirmer avec une vraie molette.)
