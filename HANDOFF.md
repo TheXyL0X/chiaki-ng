@@ -415,3 +415,19 @@ Régénérer : `scripts/replay-update-translations.sh`.
   pré-sélectionné, sans erreur QML. **La détection réelle n'a pas encore pu être testée**
   (PS5 hors ligne + ancien binaire en dev) : nécessite un **nouveau build/release** (C++)
   et une console allumée avec Remote Play actif. Aucun workflow CI lancé.
+
+## 19. Piste Xbox (cadrage seul, 2026-12-18)
+
+- **Rien n'est codé.** L'utilisateur a demandé si Replay pouvait aussi contrôler une Xbox ;
+  réponse : oui, mais c'est un **second backend** (auth Microsoft, SmartGlass/Nano), pas
+  une extension de chiaki-ng.
+- **Document de référence : `XBOX-PLAN.md`** (racine du dépôt) — périmètre, références
+  libres (OpenXbox, Greenlight MIT, XStreaming AGPL), architecture (`lib/xbox/` +
+  `chiaki-xbox-lib`, façade `StreamSession` à deux implémentations, `lib/src/` intact),
+  phases P0–P5 (~4–6 semaines MVP), **tester sans Xbox** (harnais mock en CI, Xbox One S
+  d'occasion, bêta-testeurs), risques, décisions ouvertes.
+- **Contrainte réelle** : l'utilisateur **n'a pas de Xbox** pour tester. P0 (socle +
+  mock) et P1 (auth Microsoft) restent faisables sans console ; P2–P4 (appairage,
+  Nano, vidéo/audio/entrée) exigent du matériel ou des bêta-testeurs.
+- Aucune décision prise sur le lancement effectif du chantier ; aucune branche `xbox`
+  créée ; aucun workflow CI lancé.
