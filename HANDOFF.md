@@ -431,3 +431,54 @@ Régénérer : `scripts/replay-update-translations.sh`.
   Nano, vidéo/audio/entrée) exigent du matériel ou des bêta-testeurs.
 - Aucune décision prise sur le lancement effectif du chantier ; aucune branche `xbox`
   créée ; aucun workflow CI lancé.
+
+## 20. Refonte visuelle des Réglages (2026-12-18)
+
+- **Objectif** : l'utilisateur trouvait l'écran Réglages peu attrayant ; refonte complète
+  de la présentation **sans changer les réglages, ids, bindings, visibilités ni la
+  navigation clavier/manette** (tous les `Chiaki.settings.*`, `KeyNavigation.*`,
+  `Keys.onPressed`, `firstInFocusChain`/`lastInFocusChain` et fonctions de scroll/focus
+  de l'ancien fichier ont été conservés).
+- **Nouveaux contrôles réutilisables** (`gui/src/qml/controls/`, ajoutés à `qml.qrc`) :
+  - `ReplayComboBox.qml` : liste déroulante sombre, flèche accent, popup arrondi large
+    (`max(width, 420)`), même logique clavier que l'ancien `C.ComboBox` ;
+  - `ReplaySwitch.qml` : interrupteur pastille 46×26 sans texte (remplace les cases à
+    cocher), focus = bordure blanche ;
+  - `ReplaySlider.qml` : piste fine + poignée ronde accent, focus = bordure blanche ;
+  - `ReplayTextField.qml` : champ sombre, saisie au clic ou Entrée, propriété `error`
+    (bordure rouge) pour les résolutions personnalisées ;
+  - `ReplayButton.qml` : bouton arrondi 40 px, variantes `accent: true` (bleu) et
+    `danger: true` (rouge sombre), anneau de focus blanc sur les boutons accent.
+- **`SettingsDialog.qml` réécrit** :
+  - `DialogView` modernisé globalement : barre translucide 76 px, bouton retour 44 px
+    arrondi, titre centré 22 px `Theme.text`, en-tête droit discret `Theme.textMuted` ;
+  - barre d'onglets en **pastilles** centrée (`TabBar` + `SettingsTab`, fond
+    `Theme.surface`, onglet actif pilule `Theme.accent`) ; mêmes 9 onglets dans le même
+    ordre (Général, Vidéo, Flux, Audio/Wi-Fi, Consoles, Clés, Manettes, Distant, Config),
+    PageUp/PageDown inchangés ;
+  - chaque onglet = `Flickable` centré largeur max 1040 px contenant des cartes
+    (`SettingsCard` : fond `Theme.surface`, bordure `Theme.border`, rayon 16, titre avec
+    barre accent) et des lignes (`SettingsRow` : libellé + description/défaut en petit
+    gris sous le libellé, contrôle à droite, séparateur fin) ;
+  - les anciennes colonnes / légendes L1-R1 / « (Défaut) » / badges sont supprimées ;
+    le défaut apparaît en description (`Défaut : …`) sous chaque libellé ;
+  - onglet Clés : carte unique centrée à gauche + aperçu DualSense à droite, grille
+    3 colonnes (2 si largeur < 1000 px), mêmes handlers clavier et capture de touche ;
+  - onglet Consoles : bouton « Enregistrer une nouvelle console » en haut à droite,
+    lignes style carte (badge PS5/PS4, nom, mac, interrupteur Connexion automatique,
+    bouton Supprimer), mêmes handlers clavier et confirmation ;
+  - onglet Flux : le focus d'arrivée est désormais sur `latencyPresetCombo` (haut de
+    page) au lieu de `consoleSelection`, pour que l'onglet s'ouvre en haut ; le reste
+    de la grille Qualité du flux est inchangé ;
+  - dialogue « À propos de Replay » restylé avec les tokens du thème (mêmes textes,
+    mêmes états `Chiaki.updater`).
+- **Traductions** : 24 nouvelles chaînes source EN (titres de cartes, « Default: %1 »,
+  « On », etc.) traduites en FR dans `replay_fr.ts` via `fill-games-ts.py`
+  (`OVERRIDES`), `lupdate` + `lrelease` → **745 actives, 0 non terminée**
+  (`replay_fr.qm` régénéré). En dev avec l'ancien binaire, ces nouvelles chaînes
+  s'affichent encore en anglais tant qu'un nouveau build n'est pas installé.
+- **Vérifications** : rendu des 9 onglets contrôlé en dev par captures (aucune erreur
+  QML), popup de liste déroulante, dialogue À propos, dialogue Profils, capture de
+  touche (surlignage DualSense) testés à la souris. **Pas de nouveau build/release
+  publié** : le `.qm` et les nouveaux fichiers `qml.qrc` nécessitent un prochain build
+  GitHub Actions (déclenché uniquement à la demande de l'utilisateur).

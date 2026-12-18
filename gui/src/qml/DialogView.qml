@@ -59,26 +59,45 @@ Item {
             left: parent.left
             right: parent.right
         }
-        height: 80
+        height: 76
+        background: Rectangle { color: "transparent" }
 
         RowLayout {
             anchors {
                 fill: parent
-                leftMargin: 10
-                rightMargin: 10
+                leftMargin: 20
+                rightMargin: 20
             }
 
             Button {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 100
+                id: backButton
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 44
+                Layout.alignment: Qt.AlignVCenter
                 flat: true
+                hoverEnabled: true
                 text: "❮"
+                font.pixelSize: 16
                 focusPolicy: Qt.NoFocus
-                Material.roundedScale: Material.SmallScale
                 onClicked: {
                     dialog.rejected();
                     dialog.close();
                 }
+                contentItem: Text {
+                    text: backButton.text
+                    color: Theme.text
+                    font: backButton.font
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: backButton.hovered ? Theme.surfaceHover : "transparent"
+                    border.width: 1
+                    border.color: backButton.hovered ? Theme.border : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
             }
 
             Item { Layout.fillWidth: true }
@@ -104,22 +123,25 @@ Item {
             anchors.centerIn: parent
             horizontalAlignment: Qt.AlignHCenter
             verticalAlignment: Qt.AlignVCenter
+            color: Theme.text
             font.bold: true
-            font.pixelSize: 26
+            font.pixelSize: 22
         }
 
         Label {
             id: headerLabel
             anchors {
-                top: parent.top
-                left: titleLabel.right
                 right: parent.right
+                rightMargin: 24
                 verticalCenter: parent.verticalCenter
             }
-            horizontalAlignment: Qt.AlignHCenter
+            visible: text.length > 0
+            horizontalAlignment: Qt.AlignRight
             verticalAlignment: Qt.AlignVCenter
-            font.bold: true
-            font.pixelSize: 14
+            color: Theme.textMuted
+            font.pixelSize: Theme.small
+            elide: Text.ElideRight
+            width: Math.min(implicitWidth, parent.width * 0.42)
         }
     }
 

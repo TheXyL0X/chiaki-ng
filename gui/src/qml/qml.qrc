@@ -30,5 +30,10 @@
     <file>controls/RadioButton.qml</file>
     <file>controls/Slider.qml</file>
     <file>controls/TextField.qml</file>
+    <file>controls/ReplayButton.qml</file>
+    <file>controls/ReplayComboBox.qml</file>
+    <file>controls/ReplaySlider.qml</file>
+    <file>controls/ReplaySwitch.qml</file>
+    <file>controls/ReplayTextField.qml</file>
   </qresource>
 </RCC>
