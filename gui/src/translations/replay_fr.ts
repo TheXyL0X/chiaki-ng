@@ -2823,7 +2823,7 @@ Cela active :
     <message>
         <location filename="../qml/SettingsDialog.qml" line="329" />
         <source>Keys</source>
-        <translation>Clés</translation>
+        <translation>Touches</translation>
     </message>
     <message>
         <location filename="../qml/SettingsDialog.qml" line="330" />
