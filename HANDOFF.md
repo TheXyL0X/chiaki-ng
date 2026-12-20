@@ -1,7 +1,7 @@
 # HANDOFF.md — passation du projet « Replay »
 
 > **Pour l'IA qui reprend le travail.** Lis ce fichier en entier avant toute modification.
-> Dernière mise à jour : 17/12/2026.
+> Dernière mise à jour : 20/12/2026.
 
 ## 0. Où on en est (état réel du dépôt)
 
@@ -75,7 +75,7 @@ gh run download <run-id> --repo TheXyL0X/chiaki-ng
 | Fonctionnalité | Où |
 |---|---|
 | Thème sombre « Replay » | `gui/src/qml/Theme.qml` (singleton `qmldir`), `MainView.qml`, `StreamMenuWindow.qml`, `Main.qml`, `qtquickcontrols2.conf` |
-| i18n EN (source) + FR, **757 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
+| i18n EN (source) + FR, **839 chaînes actives, 0 non traduite** | `gui/src/translations/` (`replay_fr.ts/.qm`, `qtbase_fr.qm`, `translations.qrc` → `:/i18n`), `QmlMainWindow::applyLanguage()` appelé **dans le constructeur**, sélecteur de langue (Réglages → Configuration), bascule à chaud via `QQmlEngine::retranslate()` |
 | Écran d'accueil premier lancement (aucune console + aucun compte PSN) : deux cartes « Connecter mon compte PSN » / « Ajouter ma PlayStation » | `gui/src/qml/MainView.qml` (`onboardingPane`) — voir §17 |
 | Détection automatique PS5 / version PS4 dans « Ajouter une console » (adresse IP → type + firmware, combo pré-sélectionné) | `gui/src/qmlbackend.cpp` (`probeHost`/`cancelHostProbe`, SRCH unicast) + `gui/src/qml/ManualHostDialog.qml` — voir §18 |
 | Lanceur de jeux dans la carte console (jeu en cours / dernier jeu + grille de tous les jeux, clic → lancement + session) | `gui/src/qml/MainView.qml` 100 % QML (API cloud PSN `cloudAssistedNavigation`, pochettes via l'API publique du PS Store) — voir §16 |
@@ -315,8 +315,8 @@ Régénérer : `scripts/replay-update-translations.sh`.
   - hors ligne = « HORS LIGNE · VU <dernière synchro cloud> » (max de `updatedDateTime`
     du client / `device` / `systemData` dans la réponse `clients`), format
     aujourd'hui/hier à HH:mm, « il y a N jours », sinon date jj/mm/aaaa ;
-  - rafraîchi toutes les 45 s (`presenceRefreshTimer` : `loadCloudGames(true)` +
-    `loadPsnProfile()`).
+  - rafraîchi toutes les 120 s (`presenceRefreshTimer` : `loadCloudGames(true)` +
+    `loadPsnProfile()`, mis en pause pendant une session ; voir §22).
 - **Limitation documentée** : la durée de jeu (`playDuration` de `gamelist/v2`) exige le
   scope mobile, refusé (403) avec le jeton chiaki ; `basicPresences` également (403) →
   la « dernière partie » (date `lastAccessDateTime` de l'inventaire cloud, mis à jour par
@@ -535,3 +535,77 @@ Régénérer : `scripts/replay-update-translations.sh`.
   → aucune mise à jour ; ancien build `8a786af1` ou autre SHA → mise à jour proposée.
 - **Pas de nouveau build/release publié** : le correctif est en C++, il faudra un
   prochain build GitHub Actions pour que le badge disparaisse dans l'app installée.
+
+## 22. Correctifs d'audit P0/P1 (20/12/2026, non buildés)
+
+- **Contraste / thème** : accent `#2A67DA` (texte blanc 5,18:1), survol `#2B6FE6`
+  (4,65:1), appui `#245FD1`, `textFaint` `#788CA4` (≥ 4,5:1 sur `surfaceActive`) ;
+  `Theme.qml`, `Main.qml`, `qtquickcontrols2.conf` et `DialogView.qml` (couleurs codées
+  en dur remplacées par les tokens) alignés.
+- **Presets de latence** (`settings.cpp`, `qmlsettings.cpp`, `SettingsDialog.qml`) :
+  - `Balanced` devient le défaut et correspond exactement aux défauts réels des getters
+    (IDR FEC false, deband true, placebo HighQuality, décodeur matériel `auto`, etc.) ;
+    `Low`/`Ultra Low` gardent les réglages agressifs (IDR FEC true, deband false, Fast) ;
+  - entrées invalides rejetées/bornées côté C++ (`latencyPreset`, `applyLatencyPreset`,
+    `avReorderTimeoutUs`, `audioJitterPrefill`, `audioJitterBufferSize`, `idrRetryIntervalMs`,
+    `congestionControlIntervalMs`, `inputPollIntervalMs`, `packetLossReportedMax`) ;
+  - toute modification manuelle d'un réglage géré bascule réellement le preset sur
+    `Custom` (persisté) ; `QmlSettings::bulkRefreshActive` évite qu'un import/refresh
+    global ne fasse croire à une modification manuelle ;
+  - champs de réglage fin : validation (`error` rouge), retour à la valeur réelle si
+    invalide, Entrée/Échap valident (`ReplayTextField` émet `editingFinished()`), textes
+    « frames »/« %1 frames » traduits.
+- **PSN** (`qmlbackend.cpp/.h`, `psntoken.cpp/.h`, `Main.qml`, `MainView.qml`) :
+  - `refreshPsnTokenInternal(force)` : un seul refresh à la fois, `forceRefreshPsnToken()`
+    pour les 401/403 et le bouton Actualiser PSN, priorité au refresh forcé si une requête
+    est déjà en cours ; échec → signal `psnRefreshFailed` → toast (sauf si
+    `psnCredsExpired` a déjà vidé les jetons) ; `refreshPsnKeys()` notifie QML après succès ;
+  - `PSNToken` : une réponse 200 sans `access_token` n'écrase plus les jetons et émet
+    `PSNTokenError` ; un refresh token absent de la réponse de rafraîchissement conserve
+    l'ancien ;
+  - `autoRegister()` signale l'absence de session PSN ou l'échec de refresh au lieu d'un
+    retour silencieux ;
+  - sonde d'hôte : socket non lié = erreur `bind` (message FR dans `ManualHostDialog`),
+    datagrammes ignorés s'ils ne viennent pas de l'adresse interrogée ;
+  - locale PSN alignée sur `Chiaki.window.resolvedLanguage` (FR/fr-FR/FR/fr uniquement
+    si l'interface est en français, sinon US/en-US/en) ;
+  - présence rafraîchie toutes les 120 s au lieu de 45 s et mise en pause pendant une
+    session ; `formatLastSeen` utilise des jours calendaires UTC.
+- **Mise à jour intégrée** (`updatemanager.cpp/.h`) :
+  - ignore les releases `draft`, `prerelease` et les tags à suffixe pré-version (`-rc`, `+`) ;
+    `compareVersions` classe les pré-versions sous la version finale ;
+  - `last_check` n'est enregistré qu'après une réponse GitHub valide (retente au prochain
+    lancement si hors ligne) ; pas de vérification si téléchargement en cours/terminé ;
+  - téléchargement : échec d'écriture, taille incomplète et sha256 invalide rejetés
+    (digest accepté seulement si 64 hex) ;
+  - AppImage : échec de relance → rollback + nettoyage ; ancien binaire et copie
+    téléchargée supprimés après succès ;
+  - installateur Inno Setup : échec de lancement signalé ;
+  - zip portable Windows : script `.bat` réécrit (chemins `set "..."` avec `%` doublé,
+    attente par PID 60 s max, vérification `tar`, sauvegarde/déplacement du dossier avec
+    rollback, relance de l'app, log `%TEMP%\replay-update.log`, lancement depuis le dossier
+    temp via `QProcess::startDetached()`) ; testé sur chemins avec espaces, `&`, `%`, `^`,
+    parenthèses : succès et zip corrompu (version actuelle conservée) OK.
+- **Marque Replay** : dialogues de repli Vulkan, nom par défaut du raccourci Steam,
+  statuts PSN, export de profils (`replay-<profil>`, `replay-placebo`), noms de fenêtre
+  (`Replay`, `Replay: <profil>`).
+- **Traductions** : `replay_fr.ts` régénéré + 14 nouvelles entrées traduites → **839 actives,
+  0 non traduite, 0 non terminée** ; `replay_fr.qm` recompilé (100 008 octets). Le seul
+  « chiaki-ng » restant dans les chaînes actives est le crédit « Built on chiaki-ng… ».
+  `scripts/replay-update-translations.sh` : mode `--check`, refus de compiler si
+  `type="unfinished"` (liste des entrées), vérification de sortie `lrelease`, comparaison
+  du `.qm` généré.
+- **Workflow release** (`.github/workflows/build-replay-release.yml`, aucun workflow lancé) :
+  `concurrency`, job Windows après `appimage_x64` (`needs`) pour éviter la course sur la
+  release, vérification `type="unfinished"` du TS, suppression de l'env mort
+  `LIBPLACEBO_VERSION`, accents dans les notes de release.
+- **Vérifications sans compilation locale** : `qmllint` (9 fichiers QML modifiés : aucune
+  erreur de syntaxe), `bash -n` sur le script, `--check` traduction OK, comparaison TS
+  HEAD → nouveau (6 entrées remplacées par le rebranding, 0 traduction perdue), tests du
+  `.bat` et des comparaisons de versions par script. **Le C++ n'a pas pu être compilé sur
+  ce PC** : un build CI est nécessaire pour valider et installer ces correctifs.
+- **Limites connues** : l'icône `.ico/.icns` reste `chiaking.ico` ; les profils existants
+  sans clé `settings/latency_preset` (ou enregistrés « balanced » avec l'ancien code
+  agressif) affichent « Balanced (defaults) » sans réappliquer les valeurs tant que
+  l'utilisateur ne resélectionne pas le preset ; tests réels PSN/PS5 à refaire avec une
+  console en ligne.

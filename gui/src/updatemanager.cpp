@@ -6,6 +6,8 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDebug>
+#include <QFileInfo>
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -32,10 +34,19 @@ static int versionPartToInt(const QString &s)
 }
 
 // Compare two dotted version strings ("1.10.1" vs "1.9.0"). Returns -1/0/1.
+// A pre-release suffix ("1.11.0-rc2") ranks below the final release.
 static int compareVersions(const QString &a, const QString &b)
 {
-	const auto pa = a.split(u'.');
-	const auto pb = b.split(u'.');
+	auto base = [](const QString &v) {
+		const int dash = v.indexOf(u'-');
+		return dash < 0 ? v : v.left(dash);
+	};
+	auto suffix = [](const QString &v) {
+		const int dash = v.indexOf(u'-');
+		return dash < 0 ? QString() : v.mid(dash + 1);
+	};
+	const auto pa = base(a).split(u'.');
+	const auto pb = base(b).split(u'.');
 	const int n = qMax(pa.size(), pb.size());
 	for(int i = 0; i < n; i++)
 	{
@@ -44,7 +55,17 @@ static int compareVersions(const QString &a, const QString &b)
 		if(va != vb)
 			return va < vb ? -1 : 1;
 	}
-	return 0;
+	const QString sa = suffix(a);
+	const QString sb = suffix(b);
+	if(sa.isEmpty() != sb.isEmpty())
+		return sa.isEmpty() ? 1 : -1;
+	const int cmp = QString::compare(sa, sb, Qt::CaseInsensitive);
+	return cmp < 0 ? -1 : (cmp > 0 ? 1 : 0);
+}
+
+static bool versionHasPrereleaseSuffix(const QString &v)
+{
+	return v.contains(u'-') || v.contains(u'+');
 }
 
 // A short commit sha depends on the repository object count: a shallow CI
@@ -102,17 +123,21 @@ void UpdateManager::maybeAutoCheck()
 {
 	if(!settings->GetAutoUpdateCheck())
 		return;
+	if(_state == State::Checking || _state == State::Downloading || _state == State::Downloaded)
+		return;
 	qint64 last = settings->GetUpdateLastCheck();
 	qint64 now = QDateTime::currentMSecsSinceEpoch();
-	if(last != 0 && now - last < AUTO_CHECK_INTERVAL_MS)
+	if(last != 0 && now >= last && now - last < AUTO_CHECK_INTERVAL_MS)
 		return;
-	settings->SetUpdateLastCheck(now);
-	settings->Sync();
+	// The timestamp is recorded in handleCheckReply() only once the check
+	// actually succeeded, so an offline launch retries next time.
 	checkForUpdates(false);
 }
 
 void UpdateManager::checkForUpdates(bool manual)
 {
+	if(_state == State::Checking || _state == State::Downloading)
+		return;
 	manual_check = manual;
 	_error_string.clear();
 	setState(State::Checking);
@@ -144,6 +169,10 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 		return;
 	}
 
+	// Successful check: restart the 24 h auto-check window.
+	settings->SetUpdateLastCheck(QDateTime::currentMSecsSinceEpoch());
+	settings->Sync();
+
 	// Tags look like "replay-1.10.1-efe96823" or "v1.11.0-rc2": an optional
 	// trailing "-<7-40 hex chars>" is the build commit sha, not part of the version.
 	static const QRegularExpression tag_re(QStringLiteral("^(?:replay-|v)(.+?)(?:-([0-9a-f]{7,40}))?$"));
@@ -155,7 +184,8 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 	for(const auto &rv : doc.array())
 	{
 		const auto obj = rv.toObject();
-		if(obj.value(QStringLiteral("draft")).toBool())
+		// Never offer drafts or pre-releases to stable builds.
+		if(obj.value(QStringLiteral("draft")).toBool() || obj.value(QStringLiteral("prerelease")).toBool())
 			continue;
 
 		Release rel;
@@ -168,6 +198,9 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 			continue;
 		rel.version = m.captured(1);
 		rel.sha = m.captured(2);
+		// Also catch pre-release tags whose GitHub flag was forgotten.
+		if(versionHasPrereleaseSuffix(rel.version))
+			continue;
 
 		const int version_cmp = compareVersions(rel.version, cur_version);
 		bool newer = version_cmp > 0;
@@ -192,7 +225,11 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 			asset.size = a.value(QStringLiteral("size")).toInteger();
 			const QString digest = a.value(QStringLiteral("digest")).toString();
 			if(digest.startsWith(QStringLiteral("sha256:")))
-				asset.sha256 = digest.mid(7).toLower();
+			{
+				const QString hex = digest.mid(7).toLower();
+				if(hex.size() == 64)
+					asset.sha256 = hex;
+			}
 			rel.assets.append(asset);
 		}
 
@@ -344,6 +381,7 @@ void UpdateManager::downloadUpdate()
 	}
 	delete download_hash;
 	download_hash = new QCryptographicHash(QCryptographicHash::Sha256);
+	download_write_failed = false;
 
 	_downloaded_bytes = 0;
 	_total_bytes = 0;
@@ -365,7 +403,8 @@ void UpdateManager::downloadUpdate()
 		const QByteArray chunk = download_reply->readAll();
 		if(!chunk.isEmpty())
 		{
-			download_file->write(chunk);
+			if(download_file->write(chunk) != chunk.size())
+				download_write_failed = true;
 			download_hash->addData(chunk);
 			_downloaded_bytes += chunk.size();
 			if(_total_bytes <= 0)
@@ -417,7 +456,8 @@ void UpdateManager::finishDownload()
 		const QByteArray chunk = reply->readAll();
 		if(!chunk.isEmpty())
 		{
-			download_file->write(chunk);
+			if(download_file->write(chunk) != chunk.size())
+				download_write_failed = true;
 			download_hash->addData(chunk);
 			_downloaded_bytes += chunk.size();
 		}
@@ -425,8 +465,32 @@ void UpdateManager::finishDownload()
 		download_file->close();
 	}
 
+	const QString part_path = _download_path + QStringLiteral(".part");
+
+	if(download_write_failed)
+	{
+		if(download_file)
+			download_file->remove();
+		setError(tr("Could not write the update to disk."));
+		emit downloadFinished(false);
+		return;
+	}
+
+	// Reject truncated or oversized downloads even when no digest is published.
+	const qint64 written = QFileInfo(part_path).size();
+	if(_total_bytes > 0 && written != _total_bytes)
+	{
+		if(download_file)
+			download_file->remove();
+		setError(tr("Download incomplete (%1 of %2 bytes).").arg(written).arg(_total_bytes));
+		emit downloadFinished(false);
+		return;
+	}
+
 	// Verify integrity if GitHub gave us a digest.
-	if(!_asset_sha256.isEmpty() && download_hash)
+	if(_asset_sha256.isEmpty())
+		qWarning() << "UpdateManager: no sha256 digest published for" << _asset_name;
+	else if(download_hash)
 	{
 		const QString actual = QString::fromLatin1(download_hash->result().toHex());
 		if(actual != _asset_sha256)
@@ -439,10 +503,16 @@ void UpdateManager::finishDownload()
 		}
 	}
 
-	const QString part_path = _download_path + QStringLiteral(".part");
+	bool renamed = false;
 	if(download_file)
-		download_file->rename(_download_path);
-	else if(!QFile::rename(part_path, _download_path))
+	{
+		if(QFile::exists(_download_path))
+			QFile::remove(_download_path);
+		renamed = download_file->rename(_download_path);
+	}
+	else
+		renamed = QFile::rename(part_path, _download_path);
+	if(!renamed)
 	{
 		setError(tr("Could not finalize the downloaded file."));
 		emit downloadFinished(false);
@@ -489,7 +559,17 @@ bool UpdateManager::installUpdate()
 			return false;
 		}
 		const QStringList args = QCoreApplication::arguments().mid(1);
-		QProcess::startDetached(current, args);
+		if(!QProcess::startDetached(current, args))
+		{
+			// Roll back so the user keeps a launchable AppImage.
+			QFile::remove(current);
+			QFile::rename(old, current);
+			setError(tr("Could not restart the updated AppImage."));
+			return false;
+		}
+		// Clean up the previous binary and the downloaded copy.
+		QFile::remove(old);
+		QFile::remove(_download_path);
 		QCoreApplication::quit();
 		return true;
 	}
@@ -500,47 +580,131 @@ bool UpdateManager::installUpdate()
 	if(_asset_name.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive))
 	{
 		// Inno Setup installer: run it silently; it handles file replacement.
-		QProcess::startDetached(_download_path, { QStringLiteral("/SILENT"), QStringLiteral("/SUPPRESSMSGBOXES"), QStringLiteral("/NORESTART") });
+		if(!QProcess::startDetached(_download_path, { QStringLiteral("/SILENT"), QStringLiteral("/SUPPRESSMSGBOXES"), QStringLiteral("/NORESTART") }))
+		{
+			setError(tr("Could not launch the update installer."));
+			return false;
+		}
 		QCoreApplication::quit();
 		return true;
 	}
 	// Portable zip: extract over the current folder with a detached script
-	// that waits for this process to exit first.
+	// that waits for this process to exit first. Paths are embedded in the
+	// batch file as quoted `set "VAR=..."` values with '%' doubled so spaces,
+	// '&', '^' or parentheses in the install path cannot break the script.
 	const QString app_dir = QFileInfo(QCoreApplication::applicationFilePath()).absolutePath();
-	const QString bat_path = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QStringLiteral("/chiaki-ng-update.bat");
-	const QString app_dir_win = QString(app_dir).replace(QLatin1Char('/'), QLatin1Char('\\'));
-	const QString download_win = QString(_download_path).replace(QLatin1Char('/'), QLatin1Char('\\'));
-	QString bat = QStringLiteral(
-		"@echo off\r\n"
-		":waitloop\r\n"
-		"tasklist /FI \"IMAGENAME eq chiaki.exe\" 2>NUL | find /I /N \"chiaki.exe\" >NUL\r\n"
-		"if not errorlevel 1 (\r\n"
-		"  timeout /t 1 /nobreak >NUL\r\n"
-		"  goto waitloop\r\n"
-		")\r\n"
-		"set \"APPDIR=%1\"\r\n"
-		"set \"ZIP=%2\"\r\n"
-		"set \"TMP=%%TEMP%%\\chiaki-ng-update-extract\"\r\n"
-		"rmdir /s /q \"%%TMP%%\" 2>NUL\r\n"
-		"mkdir \"%%TMP%%\"\r\n"
-		"tar -xf \"%%ZIP%%\" -C \"%%TMP%%\"\r\n"
-		"if exist \"%%TMP%%\\chiaki-ng-Win\\chiaki.exe\" (\r\n"
-		"  xcopy /E /Y /I \"%%TMP%%\\chiaki-ng-Win\\*\" \"%%APPDIR%%\\\" >NUL\r\n"
-		") else (\r\n"
-		"  xcopy /E /Y /I \"%%TMP%%\\*\" \"%%APPDIR%%\\\" >NUL\r\n"
-		")\r\n"
-		"rmdir /s /q \"%%TMP%%\"\r\n"
-		"start \"\" \"%%APPDIR%%\\chiaki.exe\"\r\n"
-	).arg(app_dir_win, download_win);
-	QFile bat_file(bat_path);
-	if(!bat_file.open(QIODevice::WriteOnly | QIODevice::Text))
+	if(app_dir.isEmpty() || app_dir.contains(QLatin1Char('"'))
+			|| app_dir.contains(QLatin1Char('\n')) || app_dir.contains(QLatin1Char('\r'))
+			|| _download_path.contains(QLatin1Char('"'))
+			|| _download_path.contains(QLatin1Char('\n')) || _download_path.contains(QLatin1Char('\r')))
 	{
 		setError(tr("Could not write the update script."));
 		return false;
 	}
-	bat_file.write(bat.toUtf8());
+	auto bat_literal = [](QString path) {
+		path = QDir::toNativeSeparators(path);
+		path.replace(QLatin1Char('%'), QStringLiteral("%%"));
+		return path;
+	};
+	const QString temp_dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+	const QString bat_path = temp_dir + QStringLiteral("/replay-update.bat");
+	QString bat = QStringLiteral(
+		"@echo off\r\n"
+		"setlocal EnableExtensions DisableDelayedExpansion\r\n"
+		"set \"LOG=%TEMP%\\replay-update.log\"\r\n"
+		">\"%LOG%\" echo Replay portable update started\r\n"
+		"set \"APPDIR=@APPDIR@\"\r\n"
+		"set \"ZIP=@ZIP@\"\r\n"
+		"set \"PID=@PID@\"\r\n"
+		"set \"EXTRACT=%TEMP%\\replay-update-extract\"\r\n"
+		"set \"BACKUP=%APPDIR%.replay-old\"\r\n"
+		"set \"TRIES=0\"\r\n"
+		":waitloop\r\n"
+		"tasklist /FI \"PID eq %PID%\" 2>NUL | find /I \"chiaki.exe\" >NUL\r\n"
+		"if errorlevel 1 goto process_gone\r\n"
+		"set /a TRIES+=1\r\n"
+		"if %TRIES% GEQ 60 goto wait_timeout\r\n"
+		"ping -n 2 127.0.0.1 >NUL\r\n"
+		"goto waitloop\r\n"
+		":process_gone\r\n"
+		"ping -n 2 127.0.0.1 >NUL\r\n"
+		"if exist \"%EXTRACT%\" rmdir /s /q \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"mkdir \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"tar -xf \"%ZIP%\" -C \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"if errorlevel 1 goto extract_failed\r\n"
+		"set \"SRC=%EXTRACT%\\chiaki-ng-Win\"\r\n"
+		"if not exist \"%SRC%\\chiaki.exe\" set \"SRC=%EXTRACT%\"\r\n"
+		"if not exist \"%SRC%\\chiaki.exe\" goto extract_failed\r\n"
+		"if exist \"%BACKUP%\" rmdir /s /q \"%BACKUP%\" >>\"%LOG%\" 2>&1\r\n"
+		"set \"MOVETRIES=0\"\r\n"
+		":moveloop\r\n"
+		"move \"%APPDIR%\" \"%BACKUP%\" >>\"%LOG%\" 2>&1\r\n"
+		"if not errorlevel 1 goto moved\r\n"
+		"set /a MOVETRIES+=1\r\n"
+		"if %MOVETRIES% GEQ 10 goto move_failed\r\n"
+		"ping -n 2 127.0.0.1 >NUL\r\n"
+		"goto moveloop\r\n"
+		":moved\r\n"
+		"move \"%SRC%\" \"%APPDIR%\" >>\"%LOG%\" 2>&1\r\n"
+		"if errorlevel 1 goto restore\r\n"
+		"if not exist \"%APPDIR%\\chiaki.exe\" goto restore\r\n"
+		"start \"\" \"%APPDIR%\\chiaki.exe\"\r\n"
+		"rmdir /s /q \"%BACKUP%\" >>\"%LOG%\" 2>&1\r\n"
+		"rmdir /s /q \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"del /f /q \"%ZIP%\" >>\"%LOG%\" 2>&1\r\n"
+		">>\"%LOG%\" echo Replay portable update succeeded\r\n"
+		"exit /b 0\r\n"
+		":extract_failed\r\n"
+		">>\"%LOG%\" echo Extraction failed, keeping the current version\r\n"
+		"del /f /q \"%ZIP%\" >>\"%LOG%\" 2>&1\r\n"
+		"rmdir /s /q \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"start \"\" \"%APPDIR%\\chiaki.exe\"\r\n"
+		"exit /b 1\r\n"
+		":move_failed\r\n"
+		">>\"%LOG%\" echo Could not move the current installation, keeping the current version\r\n"
+		"del /f /q \"%ZIP%\" >>\"%LOG%\" 2>&1\r\n"
+		"rmdir /s /q \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"start \"\" \"%APPDIR%\\chiaki.exe\"\r\n"
+		"exit /b 1\r\n"
+		":restore\r\n"
+		">>\"%LOG%\" echo Replacing files failed, restoring the previous version\r\n"
+		"if exist \"%APPDIR%\" rmdir /s /q \"%APPDIR%\" >>\"%LOG%\" 2>&1\r\n"
+		"if exist \"%BACKUP%\" move \"%BACKUP%\" \"%APPDIR%\" >>\"%LOG%\" 2>&1\r\n"
+		"rmdir /s /q \"%EXTRACT%\" >>\"%LOG%\" 2>&1\r\n"
+		"start \"\" \"%APPDIR%\\chiaki.exe\"\r\n"
+		"exit /b 1\r\n"
+		":wait_timeout\r\n"
+		">>\"%LOG%\" echo Replay was still running after 60 seconds, update aborted\r\n"
+		"exit /b 1\r\n"
+	);
+	bat.replace(QStringLiteral("@APPDIR@"), bat_literal(app_dir));
+	bat.replace(QStringLiteral("@ZIP@"), bat_literal(_download_path));
+	bat.replace(QStringLiteral("@PID@"), QString::number(QCoreApplication::applicationPid()));
+	QFile bat_file(bat_path);
+	if(!bat_file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+	{
+		setError(tr("Could not write the update script."));
+		return false;
+	}
+	const QByteArray bat_bytes = bat.toUtf8();
+	if(bat_file.write(bat_bytes) != bat_bytes.size())
+	{
+		bat_file.close();
+		setError(tr("Could not write the update script."));
+		return false;
+	}
 	bat_file.close();
-	QProcess::startDetached(QStringLiteral("cmd.exe"), { QStringLiteral("/c"), bat_path });
+	QProcess helper;
+	helper.setProgram(qEnvironmentVariable("ComSpec", QStringLiteral("cmd.exe")));
+	helper.setArguments({ QStringLiteral("/c"), QDir::toNativeSeparators(bat_path) });
+	// Run from the temp folder so the app directory is not held as the
+	// helper's working directory while it is being renamed.
+	helper.setWorkingDirectory(temp_dir);
+	if(!helper.startDetached())
+	{
+		setError(tr("Could not start the update script."));
+		return false;
+	}
 	QCoreApplication::quit();
 	return true;
 #else

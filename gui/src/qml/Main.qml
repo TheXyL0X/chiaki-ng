@@ -14,7 +14,7 @@ Item {
     readonly property bool preferSeparateStreamSettingsWindows: Chiaki.window.runtimeRendererBackend === 1 && Chiaki.session
     property bool useSeparateStreamSettingsWindows: false
     Material.theme: Material.Dark
-    Material.accent: "#2F7BFF"
+    Material.accent: "#2A67DA"
     Material.background: "#080B10"
     Material.foreground: "#E8EEF6"
 
@@ -173,7 +173,7 @@ Item {
 
     function showRendererFallbackDialog(reason) {
         showInfoDialog(qsTr("Renderer Fallback"),
-                       qsTr("Vulkan renderer is unavailable and chiaki-ng switched to OpenGL.\n\nReason: %1").arg(reason));
+                       qsTr("Vulkan renderer is unavailable and Replay switched to OpenGL.\n\nReason: %1").arg(reason));
     }
 
     function showRemindDialog(title, text, remotePlay, callback) {
@@ -541,6 +541,13 @@ Item {
             Chiaki.settings.psnAuthTokenExpiry = ""
             Chiaki.settings.psnAccountId = ""
             root.showPSNTokenDialog(true);
+        }
+
+        function onPsnRefreshFailed(message) {
+            console.log("Replay: PSN refresh failed: " + message);
+            errorTitleLabel.text = qsTr("PSN");
+            errorTextLabel.text = qsTr("Could not refresh the PSN session. Check your connection or sign in again in Settings.");
+            errorHideTimer.start();
         }
 
         function onError(title, text) {

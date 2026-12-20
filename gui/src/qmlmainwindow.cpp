@@ -2885,9 +2885,9 @@ void QmlMainWindow::setSettings(Settings *new_settings)
     QString profile = settings->GetCurrentProfile();
     qCCritical(chiakiGui) << "Current Profile: " << profile;
     if(profile.isEmpty())
-        QGuiApplication::setApplicationDisplayName("chiaki-ng");
+        QGuiApplication::setApplicationDisplayName("Replay");
     else
-        QGuiApplication::setApplicationDisplayName(QString("chiaki-ng:%1").arg(profile));
+        QGuiApplication::setApplicationDisplayName(QString("Replay: %1").arg(profile));
     this->setTitle(QGuiApplication::applicationDisplayName());
     applyLanguage();
 }
@@ -2900,6 +2900,13 @@ QStringList QmlMainWindow::availableLanguageCodes() const
 QString QmlMainWindow::language() const
 {
     return settings ? settings->GetLanguage() : QStringLiteral("auto");
+}
+
+QString QmlMainWindow::resolvedLanguage() const
+{
+    if(!resolved_language.isEmpty())
+        return resolved_language;
+    return QStringLiteral("en");
 }
 
 QString QmlMainWindow::languageDisplayName(const QString &code) const
@@ -5066,8 +5073,7 @@ void QmlMainWindow::init(Settings *settings, bool exit_app_on_stream_exit)
             // The last launch closed before Vulkan showed a frame, which is how a crash inside the
             // Vulkan driver or a third-party Vulkan layer looks; keep OpenGL until switched back
             settings->SetRenderBackend(RenderBackend::OpenGL);
-            fallbackToOpenGL(tr("chiaki-ng closed while starting Vulkan last time, so it now uses OpenGL. "
-                                "You can switch back under Settings > Video > Renderer Backend."));
+            fallbackToOpenGL(tr("Replay closed while starting Vulkan last time, so it now uses OpenGL. You can switch back under Settings > Video > Renderer Backend."));
             goto renderer_backend_ready;
         }
         settings->SetVulkanStartupPending(true);

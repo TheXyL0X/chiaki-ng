@@ -65,6 +65,8 @@ QQC.TextField {
                 event.accepted = true;
             } else {
                 readOnly = true;
+                editingFinished();
+                event.accepted = true;
             }
             break;
         case Qt.Key_Escape:

@@ -156,6 +156,8 @@ DialogView {
         if (probeState === "notfound") {
             if (probeResult && probeResult.error === "resolve")
                 return qsTr("Impossible de résoudre cette adresse.");
+            if (probeResult && probeResult.error === "bind")
+                return qsTr("Impossible d'ouvrir un socket réseau local. Vérifiez votre pare-feu et votre pile réseau.");
             return qsTr("Aucune console détectée. Vérifiez qu'elle est allumée et que la connexion à distance est activée.");
         }
         return "";

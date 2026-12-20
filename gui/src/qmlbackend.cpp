@@ -1648,8 +1648,10 @@ void QmlBackend::probeHost(const QString &host, const QJSValue &callback)
         auto makeSocket = [this, generation, address, ipv6](uint16_t port, const char *protocol) -> QUdpSocket * {
             auto *sock = new QUdpSocket(this);
             probe_sockets.append(sock);
-            if (!sock->bind(ipv6 ? QHostAddress::AnyIPv6 : QHostAddress::AnyIPv4, 0))
-                return sock;
+            if (!sock->bind(ipv6 ? QHostAddress::AnyIPv6 : QHostAddress::AnyIPv4, 0)) {
+                qCWarning(chiakiGui) << "Host probe: could not bind local UDP socket:" << sock->errorString();
+                return nullptr;
+            }
             connect(sock, &QUdpSocket::readyRead, this, [this, generation, sock, address]() {
                 if (generation != probe_generation)
                     return;
@@ -1662,6 +1664,11 @@ void QmlBackend::probeHost(const QString &host, const QJSValue &callback)
                     quint16 sender_port = 0;
                     const qint64 read = sock->readDatagram(datagram.data(), datagram.size(), &sender, &sender_port);
                     if (read <= 0)
+                        continue;
+                    // Ignorer les datagrammes venant d'une autre adresse que celle interrogée.
+                    const bool from_target = sender.isEqual(address, QHostAddress::TolerantConversion)
+                            || (sender.toIPv4Address() != 0 && sender.toIPv4Address() == address.toIPv4Address());
+                    if (!from_target)
                         continue;
                     datagram.truncate(int(read));
                     QVariantMap result;
@@ -1686,6 +1693,10 @@ void QmlBackend::probeHost(const QString &host, const QJSValue &callback)
 
         QUdpSocket *const ps4_sock = makeSocket(CHIAKI_DISCOVERY_PORT_PS4, CHIAKI_DISCOVERY_PROTOCOL_VERSION_PS4);
         QUdpSocket *const ps5_sock = makeSocket(CHIAKI_DISCOVERY_PORT_PS5, CHIAKI_DISCOVERY_PROTOCOL_VERSION_PS5);
+        if (!ps4_sock && !ps5_sock) {
+            finishHostProbe(generation, hostProbeError(QStringLiteral("bind")));
+            return;
+        }
 
         // Quelques renvois rapprochés (UDP peut perdre un paquet), puis abandon.
         probe_pings_left = 3;
@@ -1736,7 +1747,10 @@ void QmlBackend::autoRegister()
     QString expiry_s = settings->GetPsnAuthTokenExpiry();
     QString refresh = settings->GetPsnRefreshToken();
     if(expiry_s.isEmpty() || refresh.isEmpty())
+    {
+        emit error(tr("PSN Sign-In Required"), tr("Your PSN session is missing. Sign in to PSN from Settings and try again."));
         return;
+    }
     QDateTime expiry = QDateTime::fromString(expiry_s, settings->GetTimeFormat());
     // give 1 minute buffer
     QDateTime now = QDateTime::currentDateTime().addSecs(60);
@@ -1745,6 +1759,7 @@ void QmlBackend::autoRegister()
         PSNToken *psnToken = new PSNToken(settings, this);
         connect(psnToken, &PSNToken::PSNTokenError, this, [this](const QString &error) {
             qCWarning(chiakiGui) << "Could not refresh token. Automatic PSN Connection Unavailable!" << error;
+            emit this->error(tr("PSN"), tr("Could not refresh your PSN session. Check your connection and try again."));
         });
         connect(psnToken, &PSNToken::UnauthorizedError, this, &QmlBackend::psnCredsExpired);
         connect(psnToken, &PSNToken::PSNTokenSuccess, this, []() {
@@ -2873,18 +2888,7 @@ void QmlBackend::initPsnAuth(const QUrl &url, const QJSValue &callback)
 
 void QmlBackend::refreshAuth()
 {
-    PSNToken *psnToken = new PSNToken(settings, this);
-    connect(psnToken, &PSNToken::PSNTokenError, this, [this](const QString &error) {
-        qCWarning(chiakiGui) << "Could not refresh token. Automatic PSN Connection Unavailable!" << error;
-    });
-    connect(psnToken, &PSNToken::UnauthorizedError, this, &QmlBackend::psnCredsExpired);
-    connect(psnToken, &PSNToken::PSNTokenSuccess, this, []() {
-        qCWarning(chiakiGui) << "PSN Remote Connection Tokens Refreshed.";
-    });
-    connect(psnToken, &PSNToken::PSNTokenSuccess, this, &QmlBackend::updatePsnHosts);
-    connect(psnToken, &PSNToken::Finished, psnToken, &QObject::deleteLater);
-    QString refresh_token = settings->GetPsnRefreshToken();
-    psnToken->RefreshPsnToken(std::move(refresh_token));
+    refreshPsnTokenInternal(true);
 }
 
 void QmlBackend::updatePsnHosts()
@@ -2970,17 +2974,81 @@ void QmlBackend::updatePsnHostsThread()
 
 void QmlBackend::refreshPsnToken()
 {
+    refreshPsnTokenInternal(false);
+}
+
+void QmlBackend::forceRefreshPsnToken()
+{
+    refreshPsnTokenInternal(true);
+}
+
+void QmlBackend::refreshPsnTokenInternal(bool force)
+{
+    if(psn_refresh_in_flight)
+    {
+        if(force)
+            psn_refresh_force_pending = true;
+        qCInfo(chiakiGui) << "PSN token refresh already in progress, skipping...";
+        return;
+    }
+
     QString expiry_s = settings->GetPsnAuthTokenExpiry();
     QString refresh = settings->GetPsnRefreshToken();
-    if(expiry_s.isEmpty() || refresh.isEmpty())
+    if(refresh.isEmpty())
+    {
+        if(force)
+        {
+            qCWarning(chiakiGui) << "No PSN refresh token, cannot refresh session";
+            emit psnRefreshFailed(QStringLiteral("missing refresh token"));
+        }
         return;
-    QDateTime expiry = QDateTime::fromString(expiry_s, settings->GetTimeFormat());
-    // give 1 minute buffer
-    QDateTime now = QDateTime::currentDateTime().addSecs(60);
-    if (now >= expiry)
-        refreshAuth();
-    else
+    }
+
+    bool due = force || expiry_s.isEmpty();
+    if(!due)
+    {
+        QDateTime expiry = QDateTime::fromString(expiry_s, settings->GetTimeFormat());
+        // give 1 minute buffer; an unparsable expiry is treated as expired
+        QDateTime now = QDateTime::currentDateTime().addSecs(60);
+        due = !expiry.isValid() || now >= expiry;
+    }
+
+    if(!due)
+    {
         updatePsnHosts();
+        return;
+    }
+
+    psn_refresh_in_flight = true;
+    psn_refresh_force_pending = force;
+    PSNToken *psnToken = new PSNToken(settings, this);
+    connect(psnToken, &PSNToken::PSNTokenError, this, [this](const QString &error) {
+        qCWarning(chiakiGui) << "Could not refresh token. Automatic PSN Connection Unavailable!" << error;
+        if(!psn_refresh_force_pending)
+            return;
+        // Let psnCredsExpired() clear the stored tokens first: only surface a
+        // toast when the session might still be valid but the refresh failed
+        // (network error, rate limit) instead of the explicit re-login flow.
+        QTimer::singleShot(0, this, [this, error]() {
+            if(!settings->GetPsnRefreshToken().isEmpty())
+                emit psnRefreshFailed(error);
+        });
+    });
+    connect(psnToken, &PSNToken::UnauthorizedError, this, &QmlBackend::psnCredsExpired);
+    connect(psnToken, &PSNToken::PSNTokenSuccess, this, [this]() {
+        qCInfo(chiakiGui) << "PSN Remote Connection Tokens Refreshed.";
+        // PSNToken writes straight to Settings; notify QML bindings so the
+        // profile/cloud requests reload with the fresh token.
+        if(settings_qml)
+            settings_qml->refreshPsnKeys();
+    });
+    connect(psnToken, &PSNToken::PSNTokenSuccess, this, &QmlBackend::updatePsnHosts);
+    connect(psnToken, &PSNToken::Finished, this, [this, psnToken]() {
+        psn_refresh_in_flight = false;
+        psn_refresh_force_pending = false;
+        psnToken->deleteLater();
+    });
+    psnToken->RefreshPsnToken(std::move(refresh));
 }
 
 void PsnConnectionWorker::ConnectPsnConnection(StreamSession *session, const QString &duid, const bool &ps5)

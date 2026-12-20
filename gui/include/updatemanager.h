@@ -143,4 +143,5 @@ class UpdateManager : public QObject
 		class QCryptographicHash *download_hash = nullptr;
 		Release _latest_release;
 		bool manual_check = false;
+		bool download_write_failed = false;
 };

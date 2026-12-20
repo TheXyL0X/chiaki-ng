@@ -14,7 +14,7 @@ Item {
         {
             root.initialAsk = true;
             if(Chiaki.settings.addSteamShortcutAsk && (typeof Chiaki.createSteamShortcut === "function"))
-                root.showRemindDialog(qsTr("Official Steam artwork + controller layout"), qsTr("Would you like to either create a new non-Steam game for chiaki-ng\nor update an existing non-Steam game with the official artwork and controller layout?") + "\n\n" + qsTr("(Note: If you select no now and want to do this later, click the button or press R3 from the main menu.)"), false, () => root.showSteamShortcutDialog(true));
+                root.showRemindDialog(qsTr("Official Steam artwork + controller layout"), qsTr("Would you like to either create a new non-Steam game for Replay\nor update an existing non-Steam game with the official artwork and controller layout?") + "\n\n" + qsTr("(Note: If you select no now and want to do this later, click the button or press R3 from the main menu.)"), false, () => root.showSteamShortcutDialog(true));
             else if(Chiaki.settings.remotePlayAsk)
             {
                 // Sans console enregistrée, on laisse l'écran d'accueil (connexion PSN / ajout
@@ -40,6 +40,11 @@ Item {
     property var psnProfileXhr: null
     property int psnProfileAttempts: 0
     readonly property string psnProfileUrl: "https://us-prof.np.community.playstation.net/userProfile/v1/users/me/profile2?fields=npId,onlineId,accountId,avatarUrls,consoleAvailability,presences(@default,onlineStatus,lastOnlineDate)"
+    // Locale PSN alignée sur la langue effective de l'interface (pas de fr-FR codé en dur).
+    readonly property bool psnFrench: Chiaki.window.resolvedLanguage === "fr"
+    readonly property string psnAcceptLanguage: psnFrench ? "fr-FR" : "en-US"
+    readonly property string psnStoreCountry: psnFrench ? "FR" : "US"
+    readonly property string psnStoreLanguage: psnFrench ? "fr" : "en"
 
     function loadPsnProfile() {
         var token = Chiaki.settings.psnAuthToken;
@@ -94,7 +99,7 @@ Item {
             } else {
                 console.log("Replay: PSN profile HTTP " + xhr.status);
                 if (xhr.status === 401 || xhr.status === 403)
-                    Chiaki.refreshPsnToken();
+                    Chiaki.forceRefreshPsnToken();
                 // Nouvelle tentative (le jeton vient peut-être d'être rafraîchi en arrière-plan)
                 if (psnProfileAttempts < 3) {
                     psnProfileAttempts++;
@@ -209,7 +214,7 @@ Item {
         xhr.open("GET", cloudClientsUrl);
         xhr.setRequestHeader("Authorization", "Bearer " + token);
         xhr.setRequestHeader("Accept", "application/json");
-        xhr.setRequestHeader("Accept-Language", "fr-FR");
+        xhr.setRequestHeader("Accept-Language", psnAcceptLanguage);
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== 4 || cloudXhr !== xhr)
                 return;
@@ -235,7 +240,7 @@ Item {
                 console.log("Replay: PSN cloud HTTP " + xhr.status);
                 cloudRevision++;
                 if (xhr.status === 401 || xhr.status === 403)
-                    Chiaki.refreshPsnToken();
+                    Chiaki.forceRefreshPsnToken();
                 if (cloudAttempts < 2) {
                     cloudAttempts++;
                     cloudRetryTimer.restart();
@@ -321,7 +326,8 @@ Item {
             return "";
         if (id.indexOf("_") < 0)
             id += "_00";
-        return "https://store.playstation.com/store/api/chihiro/00_09_000/titlecontainer/FR/fr/999/"
+        return "https://store.playstation.com/store/api/chihiro/00_09_000/titlecontainer/"
+                + psnStoreCountry + "/" + psnStoreLanguage + "/999/"
                 + encodeURIComponent(id) + "/image?w=300&h=300";
     }
 
@@ -541,7 +547,7 @@ Item {
         xhr.open("POST", cloudCommandsUrl);
         xhr.setRequestHeader("Authorization", "Bearer " + Chiaki.settings.psnAuthToken);
         xhr.setRequestHeader("Accept", "application/json");
-        xhr.setRequestHeader("Accept-Language", "fr-FR");
+        xhr.setRequestHeader("Accept-Language", psnAcceptLanguage);
         xhr.setRequestHeader("Content-Type", "application/json");
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== 4 || launchKey !== key || !launchPending)
@@ -562,7 +568,7 @@ Item {
                     failLaunch(qsTr("Réponse inattendue de PSN."));
                 }
             } else if (xhr.status === 401 || xhr.status === 403) {
-                Chiaki.refreshPsnToken();
+                Chiaki.forceRefreshPsnToken();
                 failLaunch(qsTr("Session PSN expirée. Reconnectez-vous dans les réglages."));
             } else if (xhr.status === 0) {
                 failLaunch(qsTr("Aucune réponse réseau de PSN."));
@@ -587,7 +593,7 @@ Item {
         xhr.open("GET", url);
         xhr.setRequestHeader("Authorization", "Bearer " + Chiaki.settings.psnAuthToken);
         xhr.setRequestHeader("Accept", "application/json");
-        xhr.setRequestHeader("Accept-Language", "fr-FR");
+        xhr.setRequestHeader("Accept-Language", psnAcceptLanguage);
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== 4)
                 return;
@@ -596,7 +602,7 @@ Item {
                 return;
             if (xhr.status < 200 || xhr.status >= 300) {
                 if (xhr.status === 401 || xhr.status === 403) {
-                    Chiaki.refreshPsnToken();
+                    Chiaki.forceRefreshPsnToken();
                     failLaunch(qsTr("Session PSN expirée. Reconnectez-vous dans les réglages."));
                 }
                 return;
@@ -704,12 +710,13 @@ Item {
         }
     }
 
-    // Rafraîchit périodiquement la présence (en ligne / hors ligne) et l'inventaire cloud
+    // Rafraîchit périodiquement la présence (en ligne / hors ligne) et l'inventaire cloud.
+    // Mis en pause pendant une session de streaming pour ne pas ajouter de trafic réseau/CPU.
     Timer {
         id: presenceRefreshTimer
-        interval: 45000
+        interval: 120000
         repeat: true
-        running: !!Chiaki.settings.psnAuthToken
+        running: !!Chiaki.settings.psnAuthToken && !(Chiaki.session && Chiaki.session.connected)
         onTriggered: {
             consolePane.loadCloudGames(true);
             consolePane.loadPsnProfile();
@@ -774,8 +781,9 @@ Item {
         var now = new Date();
         var d = new Date(ms);
         var hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-        var dayNow = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        var dayThen = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        // Différence de jours calendaires en UTC : insensible aux changements d'heure.
+        var dayNow = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        var dayThen = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
         var days = Math.round((dayNow - dayThen) / 86400000);
         if (days <= 0)
             return qsTr("aujourd'hui à %1").arg(hh);
@@ -937,7 +945,8 @@ Item {
                     bottomPadding: 8
                     font.pixelSize: Theme.body
                     onClicked: {
-                        Chiaki.refreshPsnToken();
+                        Chiaki.forceRefreshPsnToken();
+                        consolePane.loadPsnProfile();
                         consolePane.loadCloudGames(true);
                     }
                     contentItem: RowLayout {

@@ -14,15 +14,18 @@ QtObject {
     readonly property color borderStrong: "#2C3A4D"
 
     // --- Accent ---
-    readonly property color accent: "#2F7BFF"
-    readonly property color accentHover: "#4A8CFF"
+    // Contrast verified against WCAG AA: white text on accent = 5.18:1,
+    // white on accentHover = 4.65:1, accent on all surfaces >= 3.0:1.
+    readonly property color accent: "#2A67DA"
+    readonly property color accentHover: "#2B6FE6"
     readonly property color accentPress: "#245FD1"
     readonly property color accentSoft: "#14243D"
 
     // --- Texte ---
     readonly property color text: "#E8EEF6"
     readonly property color textMuted: "#8B9BB0"
-    readonly property color textFaint: "#5B6B80"
+    // >= 4.5:1 on surfaceActive (#1A2431): 4.54:1; 5.31:1 on surface.
+    readonly property color textFaint: "#788CA4"
 
     // --- États ---
     readonly property color success: "#3DD68C"

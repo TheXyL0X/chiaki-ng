@@ -540,12 +540,18 @@ int QmlSettings::latencyPreset() const
 
 void QmlSettings::setLatencyPreset(int preset)
 {
+    if (preset < static_cast<int>(LatencyPreset::Custom)
+            || preset > static_cast<int>(LatencyPreset::UltraLowLatency))
+        return;
     settings->SetLatencyPreset(static_cast<LatencyPreset>(preset));
     emit latencyPresetChanged();
 }
 
 void QmlSettings::applyLatencyPreset(int preset)
 {
+    if (preset < static_cast<int>(LatencyPreset::Custom)
+            || preset > static_cast<int>(LatencyPreset::UltraLowLatency))
+        return;
     settings->ApplyLatencyPreset(static_cast<LatencyPreset>(preset));
     refreshAllKeys();
     emit latencyPresetChanged();
@@ -558,6 +564,10 @@ uint QmlSettings::avReorderTimeoutUs() const
 
 void QmlSettings::setAvReorderTimeoutUs(uint us)
 {
+    // 0 = auto (16000 us). Otherwise keep 1..100 ms: lower values never let a
+    // late packet through, higher ones stall recovery on lossy links.
+    if (us != 0)
+        us = qBound(1000u, us, 100000u);
     settings->SetAvReorderTimeoutUs(us);
     emit avReorderTimeoutUsChanged();
 }
@@ -569,6 +579,9 @@ uint QmlSettings::audioJitterPrefill() const
 
 void QmlSettings::setAudioJitterPrefill(uint v)
 {
+    // 0 = auto (3 frames); the engine buffer holds at most 8 frames.
+    if (v != 0)
+        v = qBound(1u, v, 8u);
     settings->SetAudioJitterPrefill(v);
     emit audioJitterPrefillChanged();
 }
@@ -580,6 +593,9 @@ uint QmlSettings::audioJitterBufferSize() const
 
 void QmlSettings::setAudioJitterBufferSize(uint v)
 {
+    // 0 = auto (8 frames); matches the fixed 8-slot jitter buffer in the engine.
+    if (v != 0)
+        v = qBound(1u, v, 8u);
     settings->SetAudioJitterBufferSize(v);
     emit audioJitterBufferSizeChanged();
 }
@@ -591,6 +607,9 @@ uint QmlSettings::idrRetryIntervalMs() const
 
 void QmlSettings::setIdrRetryIntervalMs(uint v)
 {
+    // 0 = auto (1000 ms); keep 50 ms..10 s.
+    if (v != 0)
+        v = qBound(50u, v, 10000u);
     settings->SetIdrRetryIntervalMs(v);
     emit idrRetryIntervalMsChanged();
 }
@@ -602,6 +621,9 @@ uint QmlSettings::congestionControlIntervalMs() const
 
 void QmlSettings::setCongestionControlIntervalMs(uint v)
 {
+    // 0 = auto (200 ms); keep 20 ms..5 s so the report thread cannot flood the console.
+    if (v != 0)
+        v = qBound(20u, v, 5000u);
     settings->SetCongestionControlIntervalMs(v);
     emit congestionControlIntervalMsChanged();
 }
@@ -613,6 +635,8 @@ uint QmlSettings::inputPollIntervalMs() const
 
 void QmlSettings::setInputPollIntervalMs(uint v)
 {
+    // Clamped like StreamSession/ControllerManager: 1..100 ms.
+    v = qBound(1u, v, 100u);
     settings->SetInputPollIntervalMs(v);
     emit inputPollIntervalMsChanged();
 }
@@ -745,6 +769,7 @@ int QmlSettings::packetLossReportedMax() const
 
 void QmlSettings::setPacketLossReportedMax(int packet_loss_reported_max)
 {
+    packet_loss_reported_max = qBound(0, packet_loss_reported_max, 100);
     float packet_loss = static_cast<float>(packet_loss_reported_max) / 100.0f;
     settings->SetPacketLossReportedMax(packet_loss);
     emit packetLossReportedMaxChanged();
@@ -1974,6 +1999,7 @@ void QmlSettings::setSettings(Settings *new_settings)
 
 void QmlSettings::refreshAllKeys()
 {
+    beginBulkRefresh();
     emit remotePlayAskChanged();
     emit addSteamShortcutAskChanged();
     emit hideCursorChanged();
@@ -2060,10 +2086,43 @@ void QmlSettings::refreshAllKeys()
     emit currentProfileChanged();
     emit profilesChanged();
     refreshAllPlaceboKeys();
+    endBulkRefresh();
+}
+
+bool QmlSettings::bulkRefreshActive() const
+{
+    return bulk_refresh_active;
+}
+
+void QmlSettings::beginBulkRefresh()
+{
+    if(bulk_refresh_depth++ == 0)
+    {
+        bulk_refresh_active = true;
+        emit bulkRefreshActiveChanged();
+    }
+}
+
+void QmlSettings::endBulkRefresh()
+{
+    if(--bulk_refresh_depth == 0)
+    {
+        bulk_refresh_active = false;
+        emit bulkRefreshActiveChanged();
+    }
+}
+
+void QmlSettings::refreshPsnKeys()
+{
+    emit psnAuthTokenChanged();
+    emit psnRefreshTokenChanged();
+    emit psnAuthTokenExpiryChanged();
+    emit psnAccountIdChanged();
 }
 
 void QmlSettings::refreshAllPlaceboKeys()
 {
+    beginBulkRefresh();
     emit directFrameMappingChanged();
     emit placeboUpscalerChanged();
     emit placeboPlaneUpscalerChanged();
@@ -2139,6 +2198,7 @@ void QmlSettings::refreshAllPlaceboKeys()
     emit congestionControlIntervalMsChanged();
     emit inputPollIntervalMsChanged();
     emit autoUpdateCheckChanged();
+    endBulkRefresh();
 }
 
 void QmlSettings::exportSettings()
@@ -2147,7 +2207,7 @@ void QmlSettings::exportSettings()
     if(profile.isEmpty())
         profile = "Default";
     QString fileName = QFileDialog::getSaveFileName(QApplication::focusWidget(), tr("Export %1 Profile To File").arg(profile),
-                                                    QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "/chiaki-ng-" + profile,
+                                                    QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "/replay-" + profile,
                                                     tr("Settings files (*.ini)"),
                                                     nullptr,
                                                     QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
@@ -2181,7 +2241,7 @@ QString QmlSettings::chooseSteamBasePath()
 void QmlSettings::exportPlaceboSettings()
 {
     QString fileName = QFileDialog::getSaveFileName(QApplication::focusWidget(), tr("Export Placebo Renderer Settings To File"),
-                                                    QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "/chiaki-ng-placebo",
+                                                    QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "/replay-placebo",
                                                     tr("Settings files (*.ini)"),
                                                     nullptr,
                                                     QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);

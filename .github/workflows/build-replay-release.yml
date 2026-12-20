@@ -13,6 +13,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: replay-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   appimage_x64:
     name: Build AppImage x86_64
@@ -28,6 +32,14 @@ jobs:
         with:
           submodules: 'recursive'
           path: 'chiaki-ng'
+
+      - name: Check French translation catalogue
+        working-directory: chiaki-ng
+        run: |
+          if grep -q 'type="unfinished"' gui/src/translations/replay_fr.ts; then
+            echo "::error::gui/src/translations/replay_fr.ts contains unfinished translations"
+            exit 1
+          fi
 
       - name: Add QmlWebEngine Import
         working-directory: chiaki-ng
@@ -62,21 +74,24 @@ jobs:
             Client Remote Play PS4 / PS5 libre, gratuit et open source (fork de chiaki-ng, AGPL-3.0).
 
             ### Windows
-            - `chiaki-ng-windows-installer.exe` : installateur signe (certificat `Replay Dev Signing`).
-            - `chiaki-ng-win_x64-MSYS2-portable-<tag>.zip` : version portable, decompresser puis lancer `chiaki.exe`.
+            - `chiaki-ng-windows-installer.exe` : installateur signé (certificat `Replay Dev Signing`).
+            - `chiaki-ng-win_x64-MSYS2-portable-<tag>.zip` : version portable, décompresser puis lancer `chiaki.exe`.
 
             ### Linux
-            - `chiaki-ng.AppImage_x86_64` : `chmod +x` puis lancer. L'auto-updater remplace l'AppImage a la prochaine mise a jour.
+            - `chiaki-ng.AppImage_x86_64` : `chmod +x` puis lancer. L'auto-updater remplace l'AppImage à la prochaine mise à jour.
 
             Si Windows Smart App Control bloque encore l'installateur, lancer `scripts/Allow-Replay-WDAC.ps1`
-            ou desactiver Smart App Control (Securite Windows > Controle des applications et du navigateur).
+            ou désactiver Smart App Control (Sécurité Windows > Contrôle des applications et du navigateur).
 
-            Credits : chiaki-ng par Street Pea, Chiaki par Florian Markl (voir A propos dans l'application).
+            Crédits : chiaki-ng par Street Pea, Chiaki par Florian Markl (voir À propos dans l'application).
           prerelease: false
           make_latest: true
 
   windows_x64:
     name: Build Windows x64 (portable zip + signed installer)
+    # Attend la creation de la release par le job AppImage pour eviter que
+    # les deux jobs ne creent/ecrasent la release GitHub en parallele.
+    needs: appimage_x64
     runs-on: windows-latest
     defaults:
       run:
@@ -134,11 +149,9 @@ jobs:
           pip install protobuf
           pacman -S git make unzip zip --noconfirm
 
-      - name: Build libbplacebo
+      - name: Build libplacebo
         run: |
           scripts/build-libplacebo-windows.sh
-        env:
-          LIBPLACEBO_VERSION: ${{ github.event.inputs.libplacebo_version }}
 
       - name: Setup ffmpeg
         run: |
@@ -214,15 +227,15 @@ jobs:
             Client Remote Play PS4 / PS5 libre, gratuit et open source (fork de chiaki-ng, AGPL-3.0).
 
             ### Windows
-            - `chiaki-ng-windows-installer.exe` : installateur signe (certificat `Replay Dev Signing`).
-            - `chiaki-ng-win_x64-MSYS2-portable-<tag>.zip` : version portable, decompresser puis lancer `chiaki.exe`.
+            - `chiaki-ng-windows-installer.exe` : installateur signé (certificat `Replay Dev Signing`).
+            - `chiaki-ng-win_x64-MSYS2-portable-<tag>.zip` : version portable, décompresser puis lancer `chiaki.exe`.
 
             ### Linux
-            - `chiaki-ng.AppImage_x86_64` : `chmod +x` puis lancer. L'auto-updater remplace l'AppImage a la prochaine mise a jour.
+            - `chiaki-ng.AppImage_x86_64` : `chmod +x` puis lancer. L'auto-updater remplace l'AppImage à la prochaine mise à jour.
 
             Si Windows Smart App Control bloque encore l'installateur, lancer `scripts/Allow-Replay-WDAC.ps1`
-            ou desactiver Smart App Control (Securite Windows > Controle des applications et du navigateur).
+            ou désactiver Smart App Control (Sécurité Windows > Contrôle des applications et du navigateur).
 
-            Credits : chiaki-ng par Street Pea, Chiaki par Florian Markl (voir A propos dans l'application).
+            Crédits : chiaki-ng par Street Pea, Chiaki par Florian Markl (voir À propos dans l'application).
           prerelease: false
           make_latest: true

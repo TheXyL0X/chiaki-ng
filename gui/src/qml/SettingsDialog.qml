@@ -959,6 +959,12 @@ DialogView {
                                     firstInFocusChain: true
                                     model: [qsTr("Custom (manual)"), qsTr("Balanced (defaults)"), qsTr("Low Latency"), qsTr("Ultra Low Latency")]
                                     currentIndex: Chiaki.settings.latencyPreset
+                                    // Any manual edit of a preset-managed setting persists the switch
+                                    // back to Custom, so reopening Settings shows the real state.
+                                    function markCustom() {
+                                        if (!applyingPreset && !Chiaki.settings.bulkRefreshActive && Chiaki.settings.latencyPreset !== 0)
+                                            Chiaki.settings.latencyPreset = 0
+                                    }
                                     onActivated: (index) => {
                                         applyingPreset = true
                                         Chiaki.settings.applyLatencyPreset(index)
@@ -966,16 +972,38 @@ DialogView {
                                     }
                                     Connections {
                                         target: Chiaki.settings
-                                        // Any manual change to a preset-managed setting switches back to Custom.
-                                        function onResolutionLocalPS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onResolutionRemotePS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onResolutionLocalPS4Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onResolutionRemotePS4Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onAudioBufferSizeChanged() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onVSyncEnabledChanged() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onVideoPresetChanged() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onBitrateLocalPS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
-                                        function onCodecLocalPS5Changed() { if(!latencyPresetCombo.applyingPreset) latencyPresetCombo.currentIndex = 0 }
+                                        function onResolutionLocalPS4Changed() { latencyPresetCombo.markCustom() }
+                                        function onResolutionRemotePS4Changed() { latencyPresetCombo.markCustom() }
+                                        function onResolutionLocalPS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onResolutionRemotePS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onFpsLocalPS4Changed() { latencyPresetCombo.markCustom() }
+                                        function onFpsRemotePS4Changed() { latencyPresetCombo.markCustom() }
+                                        function onFpsLocalPS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onFpsRemotePS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onBitrateLocalPS4Changed() { latencyPresetCombo.markCustom() }
+                                        function onBitrateRemotePS4Changed() { latencyPresetCombo.markCustom() }
+                                        function onBitrateLocalPS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onBitrateRemotePS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onCodecLocalPS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onCodecRemotePS5Changed() { latencyPresetCombo.markCustom() }
+                                        function onVSyncEnabledChanged() { latencyPresetCombo.markCustom() }
+                                        function onIDROnFECFailureEnabledChanged() { latencyPresetCombo.markCustom() }
+                                        function onPlaceboFrameMixerChanged() { latencyPresetCombo.markCustom() }
+                                        function onDirectFrameMappingChanged() { latencyPresetCombo.markCustom() }
+                                        function onPlaceboDeinterlaceEnabledChanged() { latencyPresetCombo.markCustom() }
+                                        function onPlaceboDebandEnabledChanged() { latencyPresetCombo.markCustom() }
+                                        function onUseZeroCopyChanged() { latencyPresetCombo.markCustom() }
+                                        function onVulkanDeferredSwapChanged() { latencyPresetCombo.markCustom() }
+                                        function onVideoPresetChanged() { latencyPresetCombo.markCustom() }
+                                        function onAudioBufferSizeChanged() { latencyPresetCombo.markCustom() }
+                                        function onAudioJitterPrefillChanged() { latencyPresetCombo.markCustom() }
+                                        function onAudioJitterBufferSizeChanged() { latencyPresetCombo.markCustom() }
+                                        function onAvReorderTimeoutUsChanged() { latencyPresetCombo.markCustom() }
+                                        function onIdrRetryIntervalMsChanged() { latencyPresetCombo.markCustom() }
+                                        function onCongestionControlIntervalMsChanged() { latencyPresetCombo.markCustom() }
+                                        function onInputPollIntervalMsChanged() { latencyPresetCombo.markCustom() }
+                                        function onPacketLossReportedMaxChanged() { latencyPresetCombo.markCustom() }
+                                        function onDecoderChanged() { latencyPresetCombo.markCustom() }
                                     }
                                 }
                             }
@@ -1383,7 +1411,20 @@ DialogView {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
                                     text: Chiaki.settings.avReorderTimeoutUs
-                                    onEditingFinished: Chiaki.settings.avReorderTimeoutUs = parseInt(text) || 0
+                                    error: text.length > 0 && !validate()
+                                    function validate() {
+                                        if (text.length === 0)
+                                            return true;
+                                        if (!/^[0-9]+$/.test(text))
+                                            return false;
+                                        var n = parseInt(text, 10);
+                                        return n === 0 || (n >= 1000 && n <= 100000);
+                                    }
+                                    onEditingFinished: {
+                                        if (validate())
+                                            Chiaki.settings.avReorderTimeoutUs = text.length === 0 ? 0 : parseInt(text, 10);
+                                        text = Qt.binding(function() { return Chiaki.settings.avReorderTimeoutUs });
+                                    }
                                 }
                                 Label {
                                     text: "µs"
@@ -1395,15 +1436,28 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Audio jitter prefill")
-                                hint: qsTr("Default: %1").arg("3 frames") + "  ·  " + qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
+                                hint: qsTr("Default: %1").arg(qsTr("%1 frames").arg(3)) + "  ·  " + qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
                                 C.ReplayTextField {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
                                     text: Chiaki.settings.audioJitterPrefill
-                                    onEditingFinished: Chiaki.settings.audioJitterPrefill = parseInt(text) || 0
+                                    error: text.length > 0 && !validate()
+                                    function validate() {
+                                        if (text.length === 0)
+                                            return true;
+                                        if (!/^[0-9]+$/.test(text))
+                                            return false;
+                                        var n = parseInt(text, 10);
+                                        return n <= 8;
+                                    }
+                                    onEditingFinished: {
+                                        if (validate())
+                                            Chiaki.settings.audioJitterPrefill = text.length === 0 ? 0 : parseInt(text, 10);
+                                        text = Qt.binding(function() { return Chiaki.settings.audioJitterPrefill });
+                                    }
                                 }
                                 Label {
-                                    text: "frames"
+                                    text: qsTr("frames")
                                     color: Theme.textFaint
                                     font.pixelSize: Theme.small
                                     Layout.preferredWidth: 46
@@ -1412,15 +1466,28 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Audio jitter buffer size")
-                                hint: qsTr("Default: %1").arg("8 frames") + "  ·  " + qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
+                                hint: qsTr("Default: %1").arg(qsTr("%1 frames").arg(8)) + "  ·  " + qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
                                 C.ReplayTextField {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
                                     text: Chiaki.settings.audioJitterBufferSize
-                                    onEditingFinished: Chiaki.settings.audioJitterBufferSize = parseInt(text) || 0
+                                    error: text.length > 0 && !validate()
+                                    function validate() {
+                                        if (text.length === 0)
+                                            return true;
+                                        if (!/^[0-9]+$/.test(text))
+                                            return false;
+                                        var n = parseInt(text, 10);
+                                        return n <= 8;
+                                    }
+                                    onEditingFinished: {
+                                        if (validate())
+                                            Chiaki.settings.audioJitterBufferSize = text.length === 0 ? 0 : parseInt(text, 10);
+                                        text = Qt.binding(function() { return Chiaki.settings.audioJitterBufferSize });
+                                    }
                                 }
                                 Label {
-                                    text: "frames"
+                                    text: qsTr("frames")
                                     color: Theme.textFaint
                                     font.pixelSize: Theme.small
                                     Layout.preferredWidth: 46
@@ -1434,7 +1501,20 @@ DialogView {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
                                     text: Chiaki.settings.idrRetryIntervalMs
-                                    onEditingFinished: Chiaki.settings.idrRetryIntervalMs = parseInt(text) || 0
+                                    error: text.length > 0 && !validate()
+                                    function validate() {
+                                        if (text.length === 0)
+                                            return true;
+                                        if (!/^[0-9]+$/.test(text))
+                                            return false;
+                                        var n = parseInt(text, 10);
+                                        return n === 0 || (n >= 50 && n <= 10000);
+                                    }
+                                    onEditingFinished: {
+                                        if (validate())
+                                            Chiaki.settings.idrRetryIntervalMs = text.length === 0 ? 0 : parseInt(text, 10);
+                                        text = Qt.binding(function() { return Chiaki.settings.idrRetryIntervalMs });
+                                    }
                                 }
                                 Label {
                                     text: "ms"
@@ -1451,7 +1531,20 @@ DialogView {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
                                     text: Chiaki.settings.congestionControlIntervalMs
-                                    onEditingFinished: Chiaki.settings.congestionControlIntervalMs = parseInt(text) || 0
+                                    error: text.length > 0 && !validate()
+                                    function validate() {
+                                        if (text.length === 0)
+                                            return true;
+                                        if (!/^[0-9]+$/.test(text))
+                                            return false;
+                                        var n = parseInt(text, 10);
+                                        return n === 0 || (n >= 20 && n <= 5000);
+                                    }
+                                    onEditingFinished: {
+                                        if (validate())
+                                            Chiaki.settings.congestionControlIntervalMs = text.length === 0 ? 0 : parseInt(text, 10);
+                                        text = Qt.binding(function() { return Chiaki.settings.congestionControlIntervalMs });
+                                    }
                                 }
                                 Label {
                                     text: "ms"
@@ -1469,7 +1562,18 @@ DialogView {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
                                     text: Chiaki.settings.inputPollIntervalMs
-                                    onEditingFinished: Chiaki.settings.inputPollIntervalMs = parseInt(text) || 4
+                                    error: text.length > 0 && !validate()
+                                    function validate() {
+                                        if (!/^[0-9]+$/.test(text))
+                                            return false;
+                                        var n = parseInt(text, 10);
+                                        return n >= 1 && n <= 100;
+                                    }
+                                    onEditingFinished: {
+                                        if (validate())
+                                            Chiaki.settings.inputPollIntervalMs = parseInt(text, 10);
+                                        text = Qt.binding(function() { return Chiaki.settings.inputPollIntervalMs });
+                                    }
                                     lastInFocusChain: true
                                 }
                                 Label {

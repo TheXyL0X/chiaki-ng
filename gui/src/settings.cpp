@@ -706,7 +706,7 @@ static const QMap<LatencyPreset, QString> latency_preset_values = {
 	{ LatencyPreset::UltraLowLatency, "ultra_low_latency" }
 };
 
-static const LatencyPreset latency_preset_default = LatencyPreset::Custom;
+static const LatencyPreset latency_preset_default = LatencyPreset::Balanced;
 
 LatencyPreset Settings::GetLatencyPreset() const
 {
@@ -716,25 +716,27 @@ LatencyPreset Settings::GetLatencyPreset() const
 
 void Settings::SetLatencyPreset(LatencyPreset preset)
 {
-	settings.setValue("settings/latency_preset", latency_preset_values[preset]);
+	if(preset == LatencyPreset::Custom || preset == LatencyPreset::Balanced
+		|| preset == LatencyPreset::LowLatency || preset == LatencyPreset::UltraLowLatency)
+		settings.setValue("settings/latency_preset", latency_preset_values[preset]);
 }
 
 void Settings::ApplyLatencyPreset(LatencyPreset preset)
 {
+	if(preset != LatencyPreset::Custom && preset != LatencyPreset::Balanced
+		&& preset != LatencyPreset::LowLatency && preset != LatencyPreset::UltraLowLatency)
+		return;
 	SetLatencyPreset(preset);
 
 	// Common latency-relevant settings for all non-custom presets
 	if(preset != LatencyPreset::Custom)
 	{
 		SetVSyncEnabled(false);
-		SetIDROnFECFailureEnabled(true);
 		SetPlaceboFrameMixer(PlaceboFrameMixer::None);
 		SetDirectFrameMapping(true);
 		SetPlaceboDeinterlaceEnabled(false);
-		SetPlaceboDebandEnabled(false);
 		SetUseZeroCopy(true);
 		SetVulkanDeferredSwap(false);
-		SetPlaceboPreset(PlaceboPreset::Fast);
 		SetFPSLocalPS4(CHIAKI_VIDEO_FPS_PRESET_60);
 		SetFPSRemotePS4(CHIAKI_VIDEO_FPS_PRESET_60);
 		SetFPSLocalPS5(CHIAKI_VIDEO_FPS_PRESET_60);
@@ -743,12 +745,17 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 		SetBitrateRemotePS4(0);
 		SetBitrateLocalPS5(0);
 		SetBitrateRemotePS5(0);
+		SetHardwareDecoder("auto");
 	}
 
 	switch(preset)
 	{
 		case LatencyPreset::Balanced:
-			// Reference: the upstream defaults.
+			// Exact upstream defaults: every value here must match the getter
+			// defaults in settings.h / settings.cpp.
+			SetIDROnFECFailureEnabled(false);
+			SetPlaceboDebandEnabled(true);
+			SetPlaceboPreset(PlaceboPreset::HighQuality);
 			SetResolutionLocalPS4(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
 			SetResolutionRemotePS4(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
 			SetResolutionLocalPS5(CHIAKI_VIDEO_RESOLUTION_PRESET_1080p);
@@ -764,9 +771,11 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetCongestionControlIntervalMs(0);
 			SetInputPollIntervalMs(4);
 			SetPacketLossReportedMax(0.05f);
-			SetPlaceboPreset(PlaceboPreset::HighQuality);
 			break;
 		case LatencyPreset::LowLatency:
+			SetIDROnFECFailureEnabled(true);
+			SetPlaceboDebandEnabled(false);
+			SetPlaceboPreset(PlaceboPreset::Fast);
 			SetResolutionLocalPS4(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
 			SetResolutionRemotePS4(CHIAKI_VIDEO_RESOLUTION_PRESET_540p);
 			SetResolutionLocalPS5(CHIAKI_VIDEO_RESOLUTION_PRESET_1080p);
@@ -784,6 +793,9 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetPacketLossReportedMax(0.02f);
 			break;
 		case LatencyPreset::UltraLowLatency:
+			SetIDROnFECFailureEnabled(true);
+			SetPlaceboDebandEnabled(false);
+			SetPlaceboPreset(PlaceboPreset::Fast);
 			SetResolutionLocalPS4(CHIAKI_VIDEO_RESOLUTION_PRESET_540p);
 			SetResolutionRemotePS4(CHIAKI_VIDEO_RESOLUTION_PRESET_360p);
 			SetResolutionLocalPS5(CHIAKI_VIDEO_RESOLUTION_PRESET_720p);
@@ -799,7 +811,6 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetCongestionControlIntervalMs(50);
 			SetInputPollIntervalMs(1);
 			SetPacketLossReportedMax(0.01f);
-			SetHardwareDecoder("auto");
 			break;
 		case LatencyPreset::Custom:
 			break;

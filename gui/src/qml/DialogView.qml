@@ -165,7 +165,7 @@ Item {
             right: parent.right
             bottom: parent.bottom
         }
-        background: Rectangle { color: "#0D1219"; Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: "#1C2530" } }
+        background: Rectangle { color: Theme.bgGlow; Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: Theme.border } }
 
         RowLayout {
             anchors { fill: parent; leftMargin: 28; rightMargin: 28 }
@@ -207,7 +207,7 @@ Item {
                 }
                 background: Rectangle {
                     radius: 10
-                    color: footerButton.enabled ? (footerButton.hovered ? "#3E8BFF" : "#2F7BFF") : "#232B36"
+                    color: footerButton.enabled ? (footerButton.hovered ? Theme.accentHover : Theme.accent) : Theme.surfaceActive
                     Behavior on color { ColorAnimation { duration: 120 } }
                 }
             }

@@ -211,6 +211,7 @@ public:
     Q_INVOKABLE void initPsnAuth(const QUrl &url, const QJSValue &callback);
     Q_INVOKABLE void psnCancel(bool stop_thread);
     Q_INVOKABLE void refreshPsnToken();
+    Q_INVOKABLE void forceRefreshPsnToken();
     Q_INVOKABLE void beginControllerMapping(bool reset_mapping);
     Q_INVOKABLE void creatingControllerMapping(bool creating_controller_mapping);
     Q_INVOKABLE void updateButton(int chiaki_button, QString physical_button, int new_index);
@@ -247,6 +248,7 @@ signals:
     void hiddenHostsChanged();
     void psnTokenChanged();
     void psnCredsExpired();
+    void psnRefreshFailed(const QString &message);
     void autoConnectChanged();
     void wakeupStartInitiated();
     void wakeupStartFailed();
@@ -288,6 +290,7 @@ private:
     void finishHostProbe(int generation, const QVariantMap &result);
     void updatePsnHosts();
     void updatePsnHostsThread();
+    void refreshPsnTokenInternal(bool force);
     void updateAudioVolume();
     void resumeFromSleep();
     uint32_t getStreamShortcut() const;
@@ -322,6 +325,8 @@ private:
     bool controller_mapping_default_mapping = false;
     bool controller_mapping_altered = false;
     bool updating_psn_hosts = false;
+    bool psn_refresh_in_flight = false;
+    bool psn_refresh_force_pending = false;
     QFutureWatcher<void> psn_hosts_watcher;
     QFuture<void> psn_hosts_future;
     bool disable_zero_copy = false;

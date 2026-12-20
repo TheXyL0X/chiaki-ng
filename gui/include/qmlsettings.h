@@ -162,6 +162,9 @@ class QmlSettings : public QObject
     Q_PROPERTY(float placeboToneMappingContrastRecovery READ placeboToneMappingContrastRecovery WRITE setPlaceboToneMappingContrastRecovery NOTIFY placeboToneMappingContrastRecoveryChanged)
     Q_PROPERTY(float placeboToneMappingContrastSmoothness READ placeboToneMappingContrastSmoothness WRITE setPlaceboToneMappingContrastSmoothness NOTIFY placeboToneMappingContrastSmoothnessChanged)
     Q_PROPERTY(int latencyPreset READ latencyPreset WRITE setLatencyPreset NOTIFY latencyPresetChanged)
+    // Vrai pendant refreshAllKeys()/refreshAllPlaceboKeys() : permet a QML de
+    // distinguer un import/rafraichissement global d'une modification manuelle.
+    Q_PROPERTY(bool bulkRefreshActive READ bulkRefreshActive NOTIFY bulkRefreshActiveChanged)
     Q_PROPERTY(uint avReorderTimeoutUs READ avReorderTimeoutUs WRITE setAvReorderTimeoutUs NOTIFY avReorderTimeoutUsChanged)
     Q_PROPERTY(uint audioJitterPrefill READ audioJitterPrefill WRITE setAudioJitterPrefill NOTIFY audioJitterPrefillChanged)
     Q_PROPERTY(uint audioJitterBufferSize READ audioJitterBufferSize WRITE setAudioJitterBufferSize NOTIFY audioJitterBufferSizeChanged)
@@ -615,6 +618,8 @@ public:
     void setSettings(Settings *new_settings);
     void refreshAllKeys();
     void refreshAllPlaceboKeys();
+    void refreshPsnKeys();
+    bool bulkRefreshActive() const;
 
     QString logDirectory() const;
     QStringList availableDecoders() const;
@@ -800,9 +805,15 @@ signals:
     void congestionControlIntervalMsChanged();
     void inputPollIntervalMsChanged();
     void autoUpdateCheckChanged();
+    void bulkRefreshActiveChanged();
 
 private:
+    void beginBulkRefresh();
+    void endBulkRefresh();
+
     Settings *settings = {};
     QStringList audio_in_devices;
     QStringList audio_out_devices;
+    int bulk_refresh_depth = 0;
+    bool bulk_refresh_active = false;
 };
