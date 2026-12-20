@@ -273,6 +273,7 @@ Item {
                 if (isNaN(ms))
                     ms = 0;
                 var np = t.npTitleId || (t.titleId + "_00");
+                var covers = consolePane.coverUrlsFor(np);
                 games.push({
                     titleId: t.titleId,
                     npTitleId: np,
@@ -282,8 +283,8 @@ Item {
                     size: t.size || 0,
                     lastAccess: t.lastAccessDateTime || "",
                     lastAccessMs: ms,
-                    coverUrl: consolePane.coverUrlFor(np),
-                    coverFallbackUrl: consolePane.coverFallbackUrlFor(np)
+                    coverUrl: covers.length > 0 ? covers[0] : "",
+                    coverFallbackUrls: covers.slice(1)
                 });
             }
             games.sort(function(a, b) { return b.lastAccessMs - a.lastAccessMs; });
@@ -320,9 +321,10 @@ Item {
         return n;
     }
 
-    // Pochette du jeu via l'API publique du PlayStation Store (même visuel que la fiche produit).
-    // Le catalogue du Store dépend de la région : en cas de 404 (titre absent du Store de la
-    // langue de l'interface), GameCover réessaie avec l'autre région (FR <-> US).
+    // Pochettes du jeu via l'API publique du PlayStation Store (même visuel que la
+    // fiche produit). Le catalogue du Store dépend de la région : on renvoie plusieurs
+    // URLs (région de l'interface d'abord, puis les autres) et GameCover les essaie
+    // dans l'ordre. Si aucune ne répond, il bascule sur l'artwork officiel du concept.
     function coverUrlWithLocale(npTitleId, country, language) {
         var id = npTitleId || "";
         if (id.length === 0)
@@ -333,12 +335,19 @@ Item {
                 + country + "/" + language + "/999/"
                 + encodeURIComponent(id) + "/image?w=300&h=300";
     }
-    function coverUrlFor(npTitleId) {
-        return coverUrlWithLocale(npTitleId, psnStoreCountry, psnStoreLanguage);
-    }
-    function coverFallbackUrlFor(npTitleId) {
-        return psnFrench ? coverUrlWithLocale(npTitleId, "US", "en")
-                         : coverUrlWithLocale(npTitleId, "FR", "fr");
+    function coverUrlsFor(npTitleId) {
+        if (!npTitleId)
+            return [];
+        var regions = psnFrench
+                ? [["FR", "fr"], ["US", "en"], ["GB", "en"], ["DE", "de"], ["JP", "ja"]]
+                : [["US", "en"], ["FR", "fr"], ["GB", "en"], ["DE", "de"], ["JP", "ja"]];
+        var out = [];
+        for (var i = 0; i < regions.length; i++) {
+            var u = coverUrlWithLocale(npTitleId, regions[i][0], regions[i][1]);
+            if (u.length > 0)
+                out.push(u);
+        }
+        return out;
     }
 
     function cloudConsoleForHost(host) {
@@ -396,17 +405,19 @@ Item {
                 }
             }
             if (!found) {
+                var runNp = host.titleId || (run + "_00");
+                var runCovers = consolePane.coverUrlsFor(runNp);
                 games.unshift({
                     titleId: run,
-                    npTitleId: host.titleId || (run + "_00"),
+                    npTitleId: runNp,
                     name: host.app,
                     conceptId: "",
                     platform: "PS5",
                     size: 0,
                     lastAccess: "",
                     lastAccessMs: Date.now(),
-                    coverUrl: consolePane.coverUrlFor(host.titleId || (run + "_00")),
-                    coverFallbackUrl: consolePane.coverFallbackUrlFor(host.titleId || (run + "_00"))
+                    coverUrl: runCovers.length > 0 ? runCovers[0] : "",
+                    coverFallbackUrls: runCovers.slice(1)
                 });
             }
         }
@@ -1430,7 +1441,8 @@ Item {
                                     coverSize: 96
                                     radiusPx: 12
                                     url: featuredCard.game ? featuredCard.game.coverUrl : ""
-                                    fallbackUrl: featuredCard.game ? featuredCard.game.coverFallbackUrl : ""
+                                    fallbackUrls: featuredCard.game && featuredCard.game.coverFallbackUrls ? featuredCard.game.coverFallbackUrls : []
+                                    conceptId: featuredCard.game ? (featuredCard.game.conceptId || "") : ""
                                     name: featuredCard.game ? featuredCard.game.name : ""
                                 }
 
@@ -1602,7 +1614,8 @@ Item {
                                                 coverSize: 124
                                                 radiusPx: 10
                                                 url: modelData.coverUrl
-                                                fallbackUrl: modelData.coverFallbackUrl
+                                                fallbackUrls: modelData.coverFallbackUrls ? modelData.coverFallbackUrls : []
+                                                conceptId: modelData.conceptId || ""
                                                 name: modelData.name
                                             }
                                             Rectangle {
@@ -1663,14 +1676,96 @@ Item {
     component GameCover: Item {
         id: coverRoot
         property string url: ""
-        property string fallbackUrl: ""
+        property var fallbackUrls: []
+        property string conceptId: ""
         property string name: ""
         property int radiusPx: 12
         property int coverSize: 96
-        property bool usingFallback: false
+
+        // Essaye successivement l'URL principale, les autres régions du Store, puis
+        // l'artwork officiel du concept PlayStation Store (quand le Store n'expose pas
+        // d'image titlecontainer pour ce titre, ex. ancien ID PPSA d'un jeu).
+        property int attemptIndex: 0
+        property string conceptArtUrl: ""
+        property bool conceptRequested: false
+        readonly property int fallbackCount: fallbackUrls ? fallbackUrls.length : 0
+        readonly property bool usingConceptArt: attemptIndex > fallbackCount
+        readonly property string currentSource: {
+            if (usingConceptArt)
+                return conceptArtUrl;
+            if (attemptIndex > 0)
+                return (fallbackUrls && fallbackUrls[attemptIndex - 1]) ? fallbackUrls[attemptIndex - 1] : "";
+            return url;
+        }
         implicitWidth: coverSize
         implicitHeight: coverSize
-        onUrlChanged: usingFallback = false
+        onUrlChanged: resetCover()
+        onFallbackUrlsChanged: resetCover()
+        onConceptIdChanged: resetCover()
+
+        function resetCover() {
+            attemptIndex = 0;
+            conceptArtUrl = "";
+            conceptRequested = false;
+        }
+
+        function requestConceptArt() {
+            if (!conceptId)
+                return;
+            var xhr = new XMLHttpRequest();
+            var variables = encodeURIComponent(JSON.stringify({ conceptId: String(conceptId) }));
+            var extensions = encodeURIComponent(JSON.stringify({
+                persistedQuery: {
+                    version: 1,
+                    sha256Hash: "cc90404ac049d935afbd9968aef523da2b6723abfb9d586e5f77ebf7c5289006"
+                }
+            }));
+            xhr.open("GET", "https://web.np.playstation.com/api/graphql/v1/op?operationName=metGetConceptById&variables="
+                     + variables + "&extensions=" + extensions);
+            xhr.setRequestHeader("Accept", "application/json");
+            xhr.setRequestHeader("Content-Type", "application/json");
+            xhr.setRequestHeader("x-psn-store-locale", consolePane.psnFrench ? "fr-fr" : "en-us");
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState !== 4 || xhr.status !== 200)
+                    return;
+                try {
+                    var doc = JSON.parse(xhr.responseText);
+                    var concept = doc && doc.data ? doc.data.conceptRetrieve : null;
+                    if (!concept)
+                        return;
+                    var media = ((concept.defaultProduct && concept.defaultProduct.media) || []).concat(concept.media || []);
+                    var roles = ["PORTRAIT_BANNER", "GAMEHUB_COVER_ART", "EDITION_KEY_ART", "MASTER"];
+                    var art = "";
+                    for (var r = 0; r < roles.length && art.length === 0; r++) {
+                        for (var i = 0; i < media.length; i++) {
+                            var m = media[i];
+                            if (m && m.type === "IMAGE" && m.role === roles[r] && m.url) {
+                                art = m.url;
+                                break;
+                            }
+                        }
+                    }
+                    if (art.length > 0) {
+                        coverRoot.conceptArtUrl = art + (art.indexOf("?") >= 0 ? "&" : "?") + "w=300&h=300";
+                        coverRoot.attemptIndex = coverRoot.fallbackCount + 1;
+                    }
+                } catch (e) {
+                    console.log("Replay: artwork concept error: " + e);
+                }
+            };
+            xhr.send();
+        }
+
+        function tryNextSource() {
+            if (attemptIndex < fallbackCount) {
+                attemptIndex += 1;
+                return;
+            }
+            if (attemptIndex === fallbackCount && !conceptRequested && conceptId.length > 0) {
+                conceptRequested = true;
+                requestConceptArt();
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -1691,15 +1786,15 @@ Item {
         Image {
             id: coverImage
             anchors.fill: parent
-            source: (coverRoot.usingFallback && coverRoot.fallbackUrl.length > 0)
-                    ? coverRoot.fallbackUrl : coverRoot.url
+            source: coverRoot.currentSource
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
+            verticalAlignment: coverRoot.usingConceptArt ? Image.AlignTop : Image.AlignVCenter
             smooth: true
             visible: status === Image.Ready
             onStatusChanged: {
-                if (status === Image.Error && !coverRoot.usingFallback && coverRoot.fallbackUrl.length > 0)
-                    coverRoot.usingFallback = true;
+                if (status === Image.Error)
+                    coverRoot.tryNextSource();
             }
             layer.enabled: visible
             layer.effect: MultiEffect {
