@@ -512,3 +512,26 @@ Régénérer : `scripts/replay-update-translations.sh`.
   `msystem: mingw64` à `msystem: UCRT64` avec chemins `/ucrt64`
   (`build-libplacebo-windows.sh` utilise désormais `${MSYSTEM_PREFIX:-/mingw64}`).
   Les workflows upstream `build-msys2*.yml` restent en mingw64 (non modifiés).
+
+## 21. Correctif faux « Mise à jour 1.10.1 disponible » (20/12/2026)
+
+- **Symptôme** : le build `replay-1.10.1-a64bd0c4` (pourtant à jour) affichait le badge
+  « Mise à jour 1.10.1 disponible ».
+- **Cause** : dans le checkout CI (peu profond), `git rev-parse --short HEAD` produit
+  `a64bd0c` (7 caractères) alors que le tag `replay-1.10.1-a64bd0c4` porte un SHA de
+  8 caractères. `updatemanager.cpp` comparait les chaînes telles quelles → `rebuild`
+  vrai. De plus, la boucle continuait après le tag courant et tombait sur l'ancien
+  rebuild `replay-1.10.1-8a786af1`, proposé à tort.
+- **Correctif** (`gui/src/updatemanager.cpp`, `CMakeLists.txt`) :
+  - `sameCommitSha()` compare les SHA courts comme préfixes (7–40 hex, insensible à la
+    casse) au lieu d'une égalité stricte ;
+  - seul le **premier** tag de la version courante (le plus récent, liste GitHub triée
+    du plus récent au plus ancien) peut être un rebuild ; les rebuilds plus anciens de
+    la même version sont ignorés ;
+  - `CMakeLists.txt` embarque `git rev-parse --short=8 HEAD` pour coller au format des
+    tags de release. Le correctif de comparaison reste nécessaire pour les builds déjà
+    publiés.
+- Vérifié par simulation sur la liste réelle des releases : build 1.10.1 `a64bd0c`/`a64bd0c4`
+  → aucune mise à jour ; ancien build `8a786af1` ou autre SHA → mise à jour proposée.
+- **Pas de nouveau build/release publié** : le correctif est en C++, il faudra un
+  prochain build GitHub Actions pour que le badge disparaisse dans l'app installée.

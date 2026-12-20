@@ -47,6 +47,21 @@ static int compareVersions(const QString &a, const QString &b)
 	return 0;
 }
 
+// A short commit sha depends on the repository object count: a shallow CI
+// checkout abbreviates to 7 chars while the local release tag uses 8 (e.g.
+// "a64bd0c" vs "a64bd0c4"). Treat them as the same commit when one is a
+// prefix of the other instead of comparing the strings verbatim.
+static bool sameCommitSha(const QString &a, const QString &b)
+{
+	static const QRegularExpression hex_re(QStringLiteral("^[0-9a-f]{7,40}$"));
+	const QString sa = a.trimmed().toLower();
+	const QString sb = b.trimmed().toLower();
+	if(!hex_re.match(sa).hasMatch() || !hex_re.match(sb).hasMatch())
+		return false;
+	const int n = qMin(sa.size(), sb.size());
+	return sa.left(n) == sb.left(n);
+}
+
 UpdateManager::UpdateManager(Settings *settings, QObject *parent)
 	: QObject(parent), settings(settings)
 {
@@ -135,6 +150,7 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 
 	const QString cur_version = currentVersion();
 	const QString cur_sha = currentSha();
+	bool seen_current_version = false;
 
 	for(const auto &rv : doc.array())
 	{
@@ -153,9 +169,17 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 		rel.version = m.captured(1);
 		rel.sha = m.captured(2);
 
-		bool newer = compareVersions(rel.version, cur_version) > 0;
-		bool rebuild = !newer && compareVersions(rel.version, cur_version) == 0
-			&& !rel.sha.isEmpty() && cur_sha != QStringLiteral("unknown") && rel.sha != cur_sha;
+		const int version_cmp = compareVersions(rel.version, cur_version);
+		bool newer = version_cmp > 0;
+		const bool same_version = version_cmp == 0;
+		// Releases are listed newest first: only the first release of the
+		// current version can be a rebuild candidate. Older rebuilds of the
+		// same version listed after it must not be offered as updates.
+		const bool first_same_version = same_version && !seen_current_version;
+		if(same_version)
+			seen_current_version = true;
+		bool rebuild = !newer && first_same_version
+			&& !rel.sha.isEmpty() && cur_sha != QStringLiteral("unknown") && !sameCommitSha(rel.sha, cur_sha);
 		if(!newer && !rebuild)
 			continue;
 
