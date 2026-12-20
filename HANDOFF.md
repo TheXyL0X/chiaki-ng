@@ -569,6 +569,10 @@ Régénérer : `scripts/replay-update-translations.sh`.
     datagrammes ignorés s'ils ne viennent pas de l'adresse interrogée ;
   - locale PSN alignée sur `Chiaki.window.resolvedLanguage` (FR/fr-FR/FR/fr uniquement
     si l'interface est en français, sinon US/en-US/en) ;
+  - pochettes Store : chaque jeu porte une URL principale (langue de l'interface) et une
+    URL de secours pour l'autre région (FR ↔ US) ; `GameCover` réessaie automatiquement
+    en cas d'erreur de chargement (404), car les catalogues FR et US n'ont pas les mêmes
+    visuels ;
   - présence rafraîchie toutes les 120 s au lieu de 45 s et mise en pause pendant une
     session ; `formatLastSeen` utilise des jours calendaires UTC.
 - **Mise à jour intégrée** (`updatemanager.cpp/.h`) :

@@ -282,7 +282,8 @@ Item {
                     size: t.size || 0,
                     lastAccess: t.lastAccessDateTime || "",
                     lastAccessMs: ms,
-                    coverUrl: consolePane.coverUrlFor(np)
+                    coverUrl: consolePane.coverUrlFor(np),
+                    coverFallbackUrl: consolePane.coverFallbackUrlFor(np)
                 });
             }
             games.sort(function(a, b) { return b.lastAccessMs - a.lastAccessMs; });
@@ -320,15 +321,24 @@ Item {
     }
 
     // Pochette du jeu via l'API publique du PlayStation Store (même visuel que la fiche produit).
-    function coverUrlFor(npTitleId) {
+    // Le catalogue du Store dépend de la région : en cas de 404 (titre absent du Store de la
+    // langue de l'interface), GameCover réessaie avec l'autre région (FR <-> US).
+    function coverUrlWithLocale(npTitleId, country, language) {
         var id = npTitleId || "";
         if (id.length === 0)
             return "";
         if (id.indexOf("_") < 0)
             id += "_00";
         return "https://store.playstation.com/store/api/chihiro/00_09_000/titlecontainer/"
-                + psnStoreCountry + "/" + psnStoreLanguage + "/999/"
+                + country + "/" + language + "/999/"
                 + encodeURIComponent(id) + "/image?w=300&h=300";
+    }
+    function coverUrlFor(npTitleId) {
+        return coverUrlWithLocale(npTitleId, psnStoreCountry, psnStoreLanguage);
+    }
+    function coverFallbackUrlFor(npTitleId) {
+        return psnFrench ? coverUrlWithLocale(npTitleId, "US", "en")
+                         : coverUrlWithLocale(npTitleId, "FR", "fr");
     }
 
     function cloudConsoleForHost(host) {
@@ -395,7 +405,8 @@ Item {
                     size: 0,
                     lastAccess: "",
                     lastAccessMs: Date.now(),
-                    coverUrl: consolePane.coverUrlFor(host.titleId || (run + "_00"))
+                    coverUrl: consolePane.coverUrlFor(host.titleId || (run + "_00")),
+                    coverFallbackUrl: consolePane.coverFallbackUrlFor(host.titleId || (run + "_00"))
                 });
             }
         }
@@ -1419,6 +1430,7 @@ Item {
                                     coverSize: 96
                                     radiusPx: 12
                                     url: featuredCard.game ? featuredCard.game.coverUrl : ""
+                                    fallbackUrl: featuredCard.game ? featuredCard.game.coverFallbackUrl : ""
                                     name: featuredCard.game ? featuredCard.game.name : ""
                                 }
 
@@ -1590,6 +1602,7 @@ Item {
                                                 coverSize: 124
                                                 radiusPx: 10
                                                 url: modelData.coverUrl
+                                                fallbackUrl: modelData.coverFallbackUrl
                                                 name: modelData.name
                                             }
                                             Rectangle {
@@ -1650,11 +1663,14 @@ Item {
     component GameCover: Item {
         id: coverRoot
         property string url: ""
+        property string fallbackUrl: ""
         property string name: ""
         property int radiusPx: 12
         property int coverSize: 96
+        property bool usingFallback: false
         implicitWidth: coverSize
         implicitHeight: coverSize
+        onUrlChanged: usingFallback = false
 
         Rectangle {
             anchors.fill: parent
@@ -1675,11 +1691,16 @@ Item {
         Image {
             id: coverImage
             anchors.fill: parent
-            source: coverRoot.url
+            source: (coverRoot.usingFallback && coverRoot.fallbackUrl.length > 0)
+                    ? coverRoot.fallbackUrl : coverRoot.url
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             smooth: true
             visible: status === Image.Ready
+            onStatusChanged: {
+                if (status === Image.Error && !coverRoot.usingFallback && coverRoot.fallbackUrl.length > 0)
+                    coverRoot.usingFallback = true;
+            }
             layer.enabled: visible
             layer.effect: MultiEffect {
                 maskEnabled: true
