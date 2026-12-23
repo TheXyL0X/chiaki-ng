@@ -1,21 +1,22 @@
 # HANDOFF.md — passation du projet « Replay »
 
 > **Pour l'IA qui reprend le travail.** Lis ce fichier en entier avant toute modification.
-> Dernière mise à jour : 20/12/2026.
+> Dernière mise à jour : 23/12/2026.
 
 ## 0. Où on en est (état réel du dépôt)
 
 - Dépôt **public** : `https://github.com/TheXyL0X/chiaki-ng`, branche `main`.
   Tout le travail est poussé ; `git pull` suffit.
-- Dernier commit : voir `git log -1`. La release `replay-1.10.1-8a786af1` contient tout
-  jusqu'à `8a786af1` : engrenage déplacé dans le pied de page (`93cbdd06`), accueil premier
-  lancement (§17) et détection automatique de console (§18).
+- Dernier commit : voir `git log -1`. La release `replay-1.10.3-abf0a8b6` (**Latest**,
+  stable, 23/12/2026) contient tout jusqu'à `abf0a8b6` : correctifs de latence `f51dc371`
+  (pacing direct-frame, décodeur matériel auto, polling manette 2 ms précis, timer Windows
+  1 ms) et bump de version 1.10.3 — voir §23.
 - Releases :
-  - `replay-1.10.1-8a786af1` (**Latest**, stable, 17/12/2026) — `build-replay-release.yml`
-    run `50142886485` : installateur Windows signé + zip portable + AppImage Linux, notes FR.
-  - **Les anciennes releases ont été supprimées** (avec leurs tags, à la demande de
-    l'utilisateur) : `replay-1.10.1-2f8cc218`, `replay-1.10.1-067d6156`,
-    `replay-1.10.1-efe96823`. Ne pas s'y référer pour l'auto-updater : seule la Latest compte.
+  - `replay-1.10.3-abf0a8b6` (**Latest**) — `build-replay-release.yml` run `51391968512` :
+    installateur Windows signé + zip portable + AppImage Linux, notes FR.
+  - `replay-1.10.2-a7349fd2` (23/12/2026) : build précédent, remplacé.
+  - **Les releases plus anciennes ont été supprimées** (avec leurs tags, à la demande de
+    l'utilisateur). Ne pas s'y référer pour l'auto-updater : seule la Latest compte.
   - Les releases créées par `build-replay-release.yml` (tag `replay-*`) sont **stables**
     (`prerelease: false`, `make_latest: true`) et portent des notes en français.
 - **Machine de dev principale : Windows** (`C:\Users\Justine\Documents\chiaki-ng-fork\chiaki-ng`).
@@ -613,3 +614,49 @@ Régénérer : `scripts/replay-update-translations.sh`.
   agressif) affichent « Balanced (defaults) » sans réappliquer les valeurs tant que
   l'utilisateur ne resélectionne pas le preset ; tests réels PSN/PS5 à refaire avec une
   console en ligne.
+
+## 23. Optimisation de la latence + release 1.10.3 (23/12/2026)
+
+- **Diagnostic (logs session 1.10.2)** : session en **720p / 30 fps** (profil PSN),
+  décodage **logiciel** (`hw_decoder=""` enregistré par l'ancienne entrée « None »),
+  pacing de présentation payé avant chaque frame directe, polling manette 4 ms sur
+  timers Windows non précis (~15,6 ms par défaut). Aucun blocage manette côté envoi.
+- **Correctifs commit `f51dc371`** (buildés et validés dans `replay-1.10.3-abf0a8b6`) :
+  - `qmlmainwindow.cpp` : en mode `bypass_frame_queue` (frame directe), plus de pause
+    `throttleFramePresentation(paced_interval_s)` avant soumission (chemin normal et swap
+    différé) ; `throttleFramePresentation(0.0)` désarme le pacer.
+  - `settings.cpp` / `qmlbackend.cpp` / `SettingsDialog.qml` : valeur vide ou `auto` →
+    sélection automatique du décodeur matériel (`d3d11va` sur Windows/OpenGL) ; `none` →
+    décodage logiciel explicite ; premier choix du combo enregistre `none`.
+  - polling manette par défaut **2 ms** (`settings.h`, preset Balanced, hint UI) ;
+  - `controllermanager.cpp` et `streamsession.cpp` : `Qt::PreciseTimer` sur le timer SDL
+    et le poll Setsu ;
+  - `main.cpp` : `timeBeginPeriod(1)` au démarrage via `winmm.dll` chargé dynamiquement
+    (résolution timers Windows 1 ms pour tout le processus).
+- **Release** : `replay-1.10.3-abf0a8b6` (tag `replay-1.10.3-abf0a8b6`, commit
+  `abf0a8b6` = `f51dc371` + bump 1.10.3), workflow `build-replay-release.yml` run
+  `51391968512` réussi (AppImage + portable zip + installateur signé). Le zip portable
+  correspond au SHA256 de l'asset GitHub. Installé dans
+  `replay\chiaki-ng-Win` (1.10.3.0) ; l'ancien dossier 1.10.2 est sauvegardé dans
+  `replay\chiaki-ng-Win-backup-a7349fd2`.
+- **Réglages registre appliqués** (`HKCU\Software\Chiaki\Chiaki\settings`) :
+  `fps_remote_ps5=60`, `resolution_remote_ps5=1080p`, `hw_decoder=auto`,
+  `input_poll_interval_ms=2`, `bitrate_remote_ps5=35000`,
+  `av_reorder_timeout_us=8000`, `placebo_preset=fast` (reste `render_backend=opengl`,
+  `vsync=false`, codec h264). Sauvegarde préalable :
+  `C:\Users\Justine\AppData\Local\Temp\opencode\chiaki-settings-backup-before-latency.reg`.
+- **Test réel 1.10.3** (PS5-155 via PSN, 18:39:32 → ~18:45) : log
+  `chiaki_session_2026-12-23_18-39-03-809809.log` — `Chiaki Version 1.10.3`,
+  `Using hardware decoder "d3d11va" with pix_fmt=d3d11`, `Decoder low-latency mode:
+  thread_count=1, low_delay=1`, `Switched to profile 0, resolution: 1920x1080`.
+  **0** `AVCodec internal buffer is full`, **0** `Takion AV reorder timeout` sur toute
+  la session (contre plusieurs en 1.10.2), 61 heartbeats, aucune erreur après le
+  démarrage. Seuls messages initiaux normaux : `Failed to push frame` (première frame),
+  `Received Session Id is too short` / `Takion dropping data` au handshake.
+- **Piège de capture** : pendant une session active, les captures GDI/PrintWindow de la
+  fenêtre Replay montrent encore l'accueil (`MainView`) sur **1.10.2 comme 1.10.3** (la
+  vidéo est présentée par-dessus / hors capture) ; ce n'est pas une régression 1.10.3.
+  Se fier au log de session pour confirmer que le flux tourne.
+- **Après test** : Replay 1.10.3 a été relancé sur l'accueil (PID 12244 au moment de la
+  passation). `git push main` ne déclenche aucun workflow ; toute nouvelle release exige
+  un tag `replay-*` et l'accord explicite de l'utilisateur.
