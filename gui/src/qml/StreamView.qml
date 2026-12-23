@@ -14,6 +14,7 @@ Item {
     readonly property var hostWindow: view.Window.window
     property bool sessionError: false
     property bool sessionLoading: true
+    property real loadingProgress: 0
     property list<Item> restoreFocusItems
     readonly property bool useSeparateMenuWindow: Chiaki.window.runtimeRendererBackend === 1
     readonly property int streamMenuHeight: 200
@@ -82,6 +83,7 @@ Item {
         sessionError = false;
         errorTitleLabel.text = "";
         errorTextLabel.text = "";
+        loadingProgress = 0;
         sessionLoading = !(Chiaki.window.loadingTransitionComplete || (Chiaki.settings.audioVideoDisabled & 0x02));
     }
     StackView.onDeactivated: Chiaki.window.keepVideo = false
@@ -168,6 +170,7 @@ Item {
             }
 
             Label {
+                id: streamLoadingHintsLabel
                 anchors {
                     top: spinner.bottom
                     horizontalCenter: spinner.horizontalCenter
@@ -189,6 +192,47 @@ Item {
                             qsTr("Press %1 to open stream menu").arg(Chiaki.controllers.length ? Chiaki.settings.stringForStreamMenuShortcut() : "Ctrl+O")
                     }
                 }
+                visible: sessionLoading
+            }
+
+            Rectangle {
+                id: loadingProgressTrack
+                anchors {
+                    top: streamLoadingHintsLabel.bottom
+                    horizontalCenter: spinner.horizontalCenter
+                    topMargin: 24
+                }
+                width: 220
+                preferredHeight: 6
+                radius: 3
+                color: Theme.surfaceActive
+                border.width: 1
+                border.color: Theme.border
+                visible: sessionLoading
+
+                Rectangle {
+                    id: loadingProgressFill
+                    anchors {
+                        left: parent.left
+                        top: parent.top
+                        bottom: parent.bottom
+                    }
+                    width: Math.max(0, (parent.width - 2) * view.loadingProgress / 100)
+                    radius: height / 2
+                    color: Theme.accent
+                    Behavior on width { NumberAnimation { duration: 100 } }
+                }
+            }
+
+            Label {
+                anchors {
+                    top: loadingProgressTrack.bottom
+                    horizontalCenter: spinner.horizontalCenter
+                    topMargin: 8
+                }
+                text: qsTr("%1 %").arg(Math.round(view.loadingProgress))
+                color: Theme.textMuted
+                font.pixelSize: Theme.body
                 visible: sessionLoading
             }
 
@@ -1218,6 +1262,20 @@ Item {
         onTriggered: root.showMainView()
     }
 
+    Timer {
+        id: loadingProgressTimer
+        interval: 100
+        repeat: true
+        running: sessionLoading
+        onTriggered: {
+            // Rampe douce de 0 a 100 % pendant l'attente de la premiere frame
+            // video, pour que l'overlay de chargement montre une progression
+            // au lieu d'un simple spinner.
+            if (view.loadingProgress < 100)
+                view.loadingProgress = Math.min(100, view.loadingProgress + 0.5);
+        }
+    }
+
     Connections {
         target: Chiaki
 
@@ -1231,6 +1289,7 @@ Item {
                 sessionError = false;
                 errorTitleLabel.text = "";
                 errorTextLabel.text = "";
+                loadingProgress = 0;
                 sessionLoading = !(Chiaki.window.loadingTransitionComplete || (Chiaki.settings.audioVideoDisabled & 0x02));
             }
         }
@@ -1271,6 +1330,7 @@ Item {
 
         function onLoadingTransitionCompleteChanged() {
             if (Chiaki.window.loadingTransitionComplete) {
+                loadingProgress = 100;
                 sessionLoading = false;
                 Chiaki.window.noteLoadingTransitionComplete();
                 Chiaki.window.requestOverlayUpdate();

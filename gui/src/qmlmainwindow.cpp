@@ -7243,11 +7243,16 @@ void QmlMainWindow::render()
                 const double paced_interval_s = present_submit_interval_s * pace_multiplier;
                 throttleFramePresentation(paced_interval_s);
             }
-            else
-                // Direct-frame (bypass) rendering has no frame queue to keep in
-                // rhythm: a freshly decoded frame must be submitted right away.
-                // Sleeping here used to add one full stream interval before submit.
-                throttleFramePresentation(0.0);
+            else {
+                // Direct-frame (bypass) rendering: keep submissions paced to
+                // the stream/refresh interval so the inter-frame gap does not
+                // drift away from the display cadence and cause judder, but do
+                // not add latency for frames that are already on time or late.
+                const double bypass_interval_s = present_submit_interval_s > 0.0
+                    ? present_submit_interval_s
+                    : (present_interval_s > 0.0 ? present_interval_s : 0.0);
+                throttleFramePresentation(bypass_interval_s);
+            }
         }
         bool async_present_completion = false;
         qint64 present_complete_us = submit_ready_us;

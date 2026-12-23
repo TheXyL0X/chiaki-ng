@@ -17,15 +17,20 @@ Rectangle {
     // ------------------------------------------------------------ progression
     // Le moteur ne remonte pas d'avancement en octets : on derive un
     // pourcentage des etapes de la connexion PSN, puis on lisse la valeur
-    // affichee pour que la barre progresse en continu.
+    // affichee pour que la barre progresse en continu. Pendant la longue
+    // etape InitiatingConnection (poignee de main PSN, ~17 s) la cible
+    // avance doucement de 28 a ~84 % pour que la barre ne paraisse pas
+    // figuree.
     property real displayProgress: 0
     property real targetProgress: 0
+    property int psnState: Chiaki.PsnConnectState.NotStarted
+    property int holepunchStartTime: 0
+    property real holepunchStartProgress: 0
 
     function progressForState(state) {
         switch (state) {
         case Chiaki.PsnConnectState.NotStarted: return 0
         case Chiaki.PsnConnectState.WaitingForInternet: return 12
-        case Chiaki.PsnConnectState.InitiatingConnection: return 28
         case Chiaki.PsnConnectState.RegisteringConsole: return 42
         case Chiaki.PsnConnectState.LinkingConsole: return 55
         case Chiaki.PsnConnectState.RegistrationFinished: return 72
@@ -38,6 +43,8 @@ Rectangle {
     StackView.onActivated: {
         view.displayProgress = 0
         view.targetProgress = view.progressForState(Chiaki.connectState)
+        view.psnState = Chiaki.connectState
+        view.holepunchStartTime = 0
     }
 
     Timer {
@@ -46,6 +53,21 @@ Rectangle {
         repeat: true
         running: view.visible && !errorTitleLabel.visible
         onTriggered: {
+            // Pendant la poignee de main PSN (InitiatingConnection) on fait
+            // avancer la cible de maniere continue vers ~84 % afin que la
+            // barre de progression ne reste pas bloquee a 28 % pendant
+            // plusieurs secondes.
+            if (view.psnState === Chiaki.PsnConnectState.InitiatingConnection
+                && view.holepunchStartTime > 0) {
+                var now = Date.now();
+                var elapsed = now - view.holepunchStartTime;
+                // Rampe sur 15 s (la poignee de main dure typiquement ~17 s).
+                var ramp = Math.min(1, elapsed / 15000);
+                var ramped = view.holepunchStartProgress + ramp * (84 - view.holepunchStartProgress);
+                if (ramped > view.targetProgress)
+                    view.targetProgress = ramped;
+            }
+
             var diff = view.targetProgress - view.displayProgress
             if (diff <= 0.05) {
                 view.displayProgress = view.targetProgress
@@ -261,27 +283,40 @@ Rectangle {
 
         function onConnectStateChanged() 
         {
-            view.targetProgress = view.progressForState(Chiaki.connectState)
+            var newState = Chiaki.connectState;
+            view.targetProgress = view.progressForState(newState);
+            view.psnState = newState;
 
-            switch(Chiaki.connectState)
+            switch(newState)
             {
+                case Chiaki.PsnConnectState.InitiatingConnection:
+                    // Debut de la poignee de main PSN : la cible progresse
+                    // de 28 vers ~84 % pendant l'attente (timer ci-dessus).
+                    view.holepunchStartTime = Date.now();
+                    view.holepunchStartProgress = 28;
+                    break;
                 case Chiaki.PsnConnectState.LinkingConsole:
                     infoLabel.text = registOnly ? qsTr("Registering PlayStation console with Replay ...") : qsTr("Linking Replay with PlayStation console ...")
                     view.allowClose = false
+                    view.holepunchStartTime = 0
                     break
                 case Chiaki.PsnConnectState.RegisteringConsole:
                     view.registOnly = true;
+                    view.holepunchStartTime = 0
                     break
                 case Chiaki.PsnConnectState.RegistrationFinished:
                     infoLabel.text = qsTr("Successfully registered console")
                     failTimer.restart()
+                    view.holepunchStartTime = 0
                     break
                 case Chiaki.PsnConnectState.DataConnectionStart:
                     infoLabel.text = qsTr("Console Linked ... Establishing data connection with console over PSN ...")
                     view.allowClose = true
+                    view.holepunchStartTime = 0
                     break
                 case Chiaki.PsnConnectState.DataConnectionFinished:
                     view.allowClose = false
+                    view.holepunchStartTime = 0
                     break
                 case Chiaki.PsnConnectState.ConnectFailed:
                     if(!cancelling)
