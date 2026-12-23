@@ -769,7 +769,7 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetAvReorderTimeoutUs(0);
 			SetIdrRetryIntervalMs(0);
 			SetCongestionControlIntervalMs(0);
-			SetInputPollIntervalMs(4);
+			SetInputPollIntervalMs(2);
 			SetPacketLossReportedMax(0.05f);
 			break;
 		case LatencyPreset::LowLatency:
@@ -925,7 +925,11 @@ void Settings::SetAutoConnectHost(const QByteArray &mac)
 
 QString Settings::GetHardwareDecoder() const
 {
-	return settings.value("settings/hw_decoder", "auto").toString();
+	// Older builds stored an empty string for the first "None" entry of the
+	// decoder combo. Treat a missing/empty value as auto so those installs pick
+	// the hardware decoder instead of silently running software decoding.
+	QString hw_decoder = settings.value("settings/hw_decoder", "auto").toString();
+	return hw_decoder.isEmpty() ? QStringLiteral("auto") : hw_decoder;
 }
 
 void Settings::SetHardwareDecoder(const QString &hw_decoder)

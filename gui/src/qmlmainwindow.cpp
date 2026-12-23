@@ -5856,7 +5856,7 @@ void QmlMainWindow::processDeferredSwapTask(qint64 submit_begin_us,
     if (submit_begin_local_us >= submit_begin_us)
         logLatencyStats("submit_queue_delay", submit_begin_local_us - submit_begin_us);
 
-    if (present_submit_interval_us > 0) {
+    if (present_submit_interval_us > 0 && !bypass_frame_queue) {
         const bool backpressure_active = queue_depth_at_submit >= qMax(2, depth_limit - 1) || pending_frame_waiting;
         const double pace_multiplier = pending_overflow_waiting
             ? 0.80
@@ -7236,7 +7236,7 @@ void QmlMainWindow::render()
             deferred_swap_thread &&
             deferred_present_in_flight.loadAcquire() == 0;
         if (!use_deferred_swap) {
-            if (present) {
+            if (present && !bypass_frame_queue) {
                 const double pace_multiplier = pending_overflow_waiting
                     ? 0.80
                     : (present_backpressure_active.loadAcquire() != 0 ? 0.90 : 1.0);
@@ -7244,6 +7244,9 @@ void QmlMainWindow::render()
                 throttleFramePresentation(paced_interval_s);
             }
             else
+                // Direct-frame (bypass) rendering has no frame queue to keep in
+                // rhythm: a freshly decoded frame must be submitted right away.
+                // Sleeping here used to add one full stream interval before submit.
                 throttleFramePresentation(0.0);
         }
         bool async_present_completion = false;

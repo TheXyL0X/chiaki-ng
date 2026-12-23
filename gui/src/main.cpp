@@ -42,6 +42,30 @@ int main(int argc, char *argv[]) { return real_main(argc, argv); }
 #include <QSurfaceFormat>
 #include <QTimer>
 
+#if defined(Q_OS_WIN)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+namespace {
+void enableHighResolutionTimers()
+{
+	// Windows defaults to a ~15.6 ms timer tick. Without a 1 ms resolution the
+	// 1-2 ms controller, touchpad and motion polling timers would fire late and
+	// add jitter/latency to every input. The setting is per-process and is
+	// released automatically when the process exits.
+	HMODULE winmm = LoadLibraryW(L"winmm.dll");
+	if(!winmm)
+		return;
+	using TimeBeginPeriodFn = UINT (WINAPI *)(UINT);
+	auto time_begin_period = reinterpret_cast<TimeBeginPeriodFn>(
+		GetProcAddress(winmm, "timeBeginPeriod"));
+	if(time_begin_period)
+		time_begin_period(1);
+}
+}
+#endif
+
 Q_DECLARE_METATYPE(ChiakiLogLevel)
 Q_DECLARE_METATYPE(ChiakiRegistEventType)
 
@@ -67,6 +91,9 @@ int RunMain(QGuiApplication &app, Settings *settings, bool exit_app_on_stream_ex
 
 int real_main(int argc, char *argv[])
 {
+#if defined(Q_OS_WIN)
+	enableHighResolutionTimers();
+#endif
 	qRegisterMetaType<DiscoveryHost>();
 	qRegisterMetaType<RegisteredHost>();
 	qRegisterMetaType<HostMAC>();

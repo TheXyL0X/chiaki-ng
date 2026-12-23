@@ -154,6 +154,7 @@ ControllerManager::ControllerManager(QObject *parent)
 		return;
 
 	event_timer = new QTimer(this);
+	event_timer->setTimerType(Qt::PreciseTimer);
 	connect(event_timer, &QTimer::timeout, this, &ControllerManager::HandleEvents);
 	event_timer->start(UPDATE_INTERVAL_MS);
 	auto move_timer = new QTimer(this);

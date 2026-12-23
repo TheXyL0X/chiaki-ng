@@ -1032,10 +1032,13 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         logged_hw_transfer_failures.clear();
     }
     QStringList availableDecoders = settings_qml->availableDecoders();
-    if (!session_info.hw_decoder.isEmpty()
-        && session_info.hw_decoder != "auto"
-        && session_info.hw_decoder != "none"
-        && !availableDecoders.contains(session_info.hw_decoder)) {
+    if (session_info.hw_decoder.isEmpty() || session_info.hw_decoder == "auto") {
+        session_info.hw_decoder = "auto";
+    } else if (session_info.hw_decoder == "none") {
+        // Explicit software decoding: an empty name makes StreamSession pass
+        // NULL to FFmpeg. Passing "none" itself would fail device lookup.
+        session_info.hw_decoder.clear();
+    } else if (!availableDecoders.contains(session_info.hw_decoder)) {
         qCInfo(chiakiGui) << "Configured hw decoder" << session_info.hw_decoder
                           << "is not currently available, falling back to auto";
         session_info.hw_decoder = "auto";

@@ -460,7 +460,7 @@ class Settings : public QObject
 		void SetIdrRetryIntervalMs(uint32_t v) { settings.setValue("settings/idr_retry_interval_ms", v); }
 		uint32_t GetCongestionControlIntervalMs() const { return settings.value("settings/congestion_control_interval_ms", 0).toUInt(); }
 		void SetCongestionControlIntervalMs(uint32_t v) { settings.setValue("settings/congestion_control_interval_ms", v); }
-		uint32_t GetInputPollIntervalMs() const { return settings.value("settings/input_poll_interval_ms", 4).toUInt(); }
+		uint32_t GetInputPollIntervalMs() const { return settings.value("settings/input_poll_interval_ms", 2).toUInt(); }
 		void SetInputPollIntervalMs(uint32_t v) { settings.setValue("settings/input_poll_interval_ms", v); }
 
 		// --- Auto-updater ---
