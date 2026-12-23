@@ -203,16 +203,23 @@ void UpdateManager::handleCheckReply(QNetworkReply *reply)
 			continue;
 
 		const int version_cmp = compareVersions(rel.version, cur_version);
-		bool newer = version_cmp > 0;
 		const bool same_version = version_cmp == 0;
 		// Releases are listed newest first: only the first release of the
-		// current version can be a rebuild candidate. Older rebuilds of the
-		// same version listed after it must not be offered as updates.
+		// current version can be a rebuild candidate. Mark the version as seen
+		// before any skip below, so an older build of the same version is not
+		// offered as an update when the newest one is the running commit.
 		const bool first_same_version = same_version && !seen_current_version;
 		if(same_version)
 			seen_current_version = true;
-		bool rebuild = !newer && first_same_version
-			&& !rel.sha.isEmpty() && cur_sha != QStringLiteral("unknown") && !sameCommitSha(rel.sha, cur_sha);
+
+		// Never offer a release built from the exact commit running here, even
+		// if its tag advertises a newer version (e.g. a version bump that was
+		// not compiled into the binary). That release is this very build.
+		if(!rel.sha.isEmpty() && cur_sha != QStringLiteral("unknown") && sameCommitSha(rel.sha, cur_sha))
+			continue;
+
+		bool newer = version_cmp > 0;
+		bool rebuild = !newer && first_same_version && !rel.sha.isEmpty() && cur_sha != QStringLiteral("unknown");
 		if(!newer && !rebuild)
 			continue;
 
