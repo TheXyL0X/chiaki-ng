@@ -1044,7 +1044,9 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         session_info.hw_decoder = "auto";
     }
     bool use_opengl_renderer = window && window->runtimeRendererBackend() == static_cast<int>(RenderBackend::OpenGL);
+#if defined(Q_OS_LINUX)
     bool prefer_cuda = window && window->nvidiaCard() && availableDecoders.contains("cuda");
+#endif
     auto fallbackVulkanDecoderForOpenGL = [&]() {
         if (!use_opengl_renderer || session_info.hw_decoder != "vulkan")
             return;
@@ -1062,20 +1064,6 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         {
             qCInfo(chiakiGui) << "Renderer backend is OpenGL, falling back from vulkan decoder to vaapi";
             session_info.hw_decoder = "vaapi";
-            fallbackApplied = true;
-        }
-#elif defined(Q_OS_WIN)
-        if (prefer_cuda)
-        {
-            qCInfo(chiakiGui) << "Renderer backend is OpenGL, falling back from vulkan decoder to cuda";
-            session_info.hw_decoder = "cuda";
-            fallbackApplied = true;
-        }
-        else
-        if (availableDecoders.contains("d3d11va"))
-        {
-            qCInfo(chiakiGui) << "Renderer backend is OpenGL, falling back from vulkan decoder to d3d11va";
-            session_info.hw_decoder = "d3d11va";
             fallbackApplied = true;
         }
 #elif defined(Q_OS_MACOS)
@@ -1112,20 +1100,23 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
             session_info.hw_decoder = "vaapi";
         }
 #elif defined(Q_OS_WIN)
-        if(!use_opengl_renderer && availableDecoders.contains("vulkan"))
+        // Hardware decoders on Windows (D3D11VA, CUDA) cannot be mapped directly
+        // by the OpenGL renderer: every frame would be downloaded to system
+        // memory with av_hwframe_transfer_data before being uploaded again for
+        // display. On Intel UHD that download alone measured 13-18 ms per frame
+        // (plus a GPU sync wait on the decode surface), which is slower than
+        // decoding in software on the CPU and made the whole stream stutter.
+        // Auto therefore only selects hardware decoding when the Vulkan
+        // renderer can consume its frames zero-copy; otherwise it stays on the
+        // software decoder. Explicit choices in the settings are left as-is.
+        if(!use_opengl_renderer && !disable_zero_copy && availableDecoders.contains("vulkan"))
         {
             qCInfo(chiakiGui) << "Auto hw decoder selecting vulkan";
             session_info.hw_decoder = "vulkan";
         }
-        else if(prefer_cuda)
+        else
         {
-            qCInfo(chiakiGui) << "Auto hw decoder selecting cuda";
-            session_info.hw_decoder = "cuda";
-        }
-        else if(availableDecoders.contains("d3d11va"))
-        {
-            qCInfo(chiakiGui) << "Auto hw decoder selecting d3d11va";
-            session_info.hw_decoder = "d3d11va";
+            qCInfo(chiakiGui) << "Auto decoder selecting software decoder (no zero-copy hardware path with the current renderer)";
         }
 #elif defined(Q_OS_MACOS)
         if(availableDecoders.contains("videotoolbox"))
@@ -1153,18 +1144,12 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
                 qCInfo(chiakiGui) << "Falling back to vaapi";
                 session_info.hw_decoder = "vaapi";
             }
-#elif defined(Q_OS_WIN)
-            if(prefer_cuda)
-            {
-                qCInfo(chiakiGui) << "Falling back to cuda";
-                session_info.hw_decoder = "cuda";
-            }
-            else if(availableDecoders.contains("d3d11va"))
-            {
-                qCInfo(chiakiGui) << "Falling back to d3d11va";
-                session_info.hw_decoder = "d3d11va";
-            }
 #endif
+            // On Windows, do not fall back to d3d11va here: with the Vulkan
+            // video path unavailable, D3D11 frames would have to be downloaded
+            // to system memory each frame, which is slower and adds latency
+            // compared to software decoding. Clearing hw_decoder selects the
+            // software decoder below.
         }
         if(session_info.hw_decoder.isEmpty())
             qCInfo(chiakiGui) << "Falling back to software decoder";

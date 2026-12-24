@@ -7185,7 +7185,7 @@ void QmlMainWindow::render()
     if (render_entry_us_local > 0 && render_to_start_frame_us >= render_entry_us_local)
         logLatencyStats("render_to_start_frame", render_to_start_frame_us - render_entry_us_local);
     // Submit immediately and let the swapchain / render path enforce pacing.
-    auto close_started_frame = [this, timer_owned_playback, present_interval_us, present_interval_s, start_frame_us, depth_limit, pending_frame_waiting, pending_overflow_waiting, snapshotQueueDepth, snapshotRenderScheduleState, present_submit_interval_s](bool present) -> bool {
+    auto close_started_frame = [this, timer_owned_playback, present_interval_us, start_frame_us, depth_limit, pending_frame_waiting, pending_overflow_waiting, snapshotQueueDepth, snapshotRenderScheduleState, present_submit_interval_s](bool present) -> bool {
         const qint64 submit_ready_us = static_cast<qint64>(chiaki_time_now_monotonic_us());
         const int queue_depth_now = snapshotQueueDepth();
         if (detailedVerboseTelemetryEnabled()) {
@@ -7244,14 +7244,14 @@ void QmlMainWindow::render()
                 throttleFramePresentation(paced_interval_s);
             }
             else {
-                // Direct-frame (bypass) rendering: keep submissions paced to
-                // the stream/refresh interval so the inter-frame gap does not
-                // drift away from the display cadence and cause judder, but do
-                // not add latency for frames that are already on time or late.
-                const double bypass_interval_s = present_submit_interval_s > 0.0
-                    ? present_submit_interval_s
-                    : (present_interval_s > 0.0 ? present_interval_s : 0.0);
-                throttleFramePresentation(bypass_interval_s);
+                // Direct-frame (bypass) rendering has no frame queue to keep in
+                // rhythm: a freshly decoded frame must be submitted right away.
+                // Fixed-target pacing anchors the next target one interval in
+                // the future, so it held every frame back by ~one stream frame
+                // (~16.7 ms at 60 fps) and slept on the GUI thread while doing
+                // so, delaying controller polling as well. Present immediately
+                // and let the swapchain deliver the frame to the display.
+                throttleFramePresentation(0.0);
             }
         }
         bool async_present_completion = false;
