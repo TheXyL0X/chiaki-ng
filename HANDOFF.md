@@ -730,3 +730,25 @@ Régénérer : `scripts/replay-update-translations.sh`.
   file de 2×) réductible via le curseur « Taille du tampon audio » (10–25 ms) ;
   intervalle de sondage manette à 1 ms (preset Ultra Low Latency ou réglage manuel) ;
   renderer Vulkan + `auto` pour du zéro-copie matériel si le pilote le permet.
+
+## 26. Replay v1.0.0 — release unique et version 1.0.0 — 24/12/2026
+
+- **Nettoyage des releases** : suppression de `replay-1.10.4-39bdc7dc`,
+  `replay-1.10.3-abf0a8b6`, `replay-1.10.2-a7349fd2` (releases + tags distants et
+  locaux), puis de `replay-1.10.5-0d0d609b` une fois la v1.0.0 publiée. Les anciens
+  tags upstream `v*`/`weekly-canary-*` du fork n'ont pas été touchés.
+- **Pourquoi une reconstruction** : l'updater compare le tag de release à
+  `CHIAKI_VERSION` compilé dans l'exe. Un tag `v1.0.x` face à un binaire resté en
+  1.10.5 aurait bloqué toutes les mises à jour futures (1.10.5 > 1.0.1). Le code est
+  identique à 1.10.5 ; seul `CMakeLists.txt` passe à 1.0.0 (`MINOR 0`, `PATCH 0`).
+  Le tag `v1.0.0` existait déjà (historique upstream), d'où le tag
+  `replay-1.0.0-e8bc81d7` conforme au workflow et au regex de l'updater.
+- **CI / release** : commit `e8bc81d7`, run `51615213175` vert, release
+  `replay-1.0.0-e8bc81d7` renommée « Replay v1.0.0 », marquée latest, notes dédiées
+  v1.0 (AppImage + portable zip + installateur signé).
+- **Installation** : portable 1.0.0 extrait dans `replay\chiaki-ng-Win` ; 1.10.5
+  sauvegardé dans `replay\chiaki-ng-Win-backup-0d0d609b`. Démarrage vérifié
+  (PID 10636, traduction fr chargée, aucune erreur QML nouvelle).
+- **Suite** : prochaine version = 1.0.1 dans `CMakeLists.txt`, tag
+  `replay-1.0.1-<sha>`, titre de release « Replay v1.0.1 » (éditer le titre/notes
+  après le build). L'updater proposera bien 1.0.1 à un binaire 1.0.0.
