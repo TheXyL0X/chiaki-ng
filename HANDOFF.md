@@ -660,3 +660,38 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - **Après test** : Replay 1.10.3 a été relancé sur l'accueil (PID 12244 au moment de la
   passation). `git push main` ne déclenche aucun workflow ; toute nouvelle release exige
   un tag `replay-*` et l'accord explicite de l'utilisateur.
+
+## 24. Correctifs 1.10.4 (progression PSN + overlay + pacing direct-frame) — 24/12/2026
+
+- **Cause du gel à 28 %** : `PsnView.qml` mappait `InitiatingConnection` sur 28 fixe ;
+  `Main.qml` bascule vers `StreamView` dès que la session existe ; `StreamView.qml`
+  n'affichait qu'un spinner pendant `sessionLoading` (jusqu'à la première frame vidéo).
+- **Cause du stutter (session verbose du 23/12 18:55)** : 1080p60, `d3d11va`,
+  `pacing_mode=immediate`, 2316/3799 frames avec `swap_call > 8 ms` (max 14,5 ms),
+  31 outliers `gui_handoff_outlier_us` 15–46 ms, `swap_to_start_gap` dérivant de 4 à
+  28 ms. Le contournement direct-frame de `f51dc371` appelait
+  `throttleFramePresentation(0.0)` (pacer désarmé), donc les frames dérivaient hors des
+  fenêtres de rafraîchissement.
+- **Correctifs (commit `f0362304`)** :
+  - `PsnView.qml` : `psnState` / `holepunchStartTime` / `holepunchStartProgress` ; la
+    cible de progression rampe de 28 à ~84 % sur 15 s pendant `InitiatingConnection`
+    (poignée de main PSN ~17 s), réinitialisée à chaque changement d'état.
+  - `StreamView.qml` : `loadingProgress` + `loadingProgressTimer` (100 ms, +0,5/tick)
+    pendant `sessionLoading` ; barre de progression + libellé `%1 %` sous les hints ;
+    passe à 100 sur `loadingTransitionComplete` ; remis à 0 à chaque session.
+  - `qmlmainwindow.cpp` : en mode bypass, `throttleFramePresentation(bypass_interval_s)`
+    avec `present_submit_interval_s` (fallback `present_interval_s`) au lieu de `0.0`.
+- **Itérations CI** :
+  - 4 échecs `Run build script` sur `replay-1.10.4-f0362304` : erreur de compilation réelle
+    `'present_interval_s' is not captured` (ligne 7253), pas un problème d'infrastructure.
+  - Commit `d54c47d0` : capture de `present_interval_s` dans le lambda + bump version
+    1.10.4 ; build CI vert (run `51600719836`), mais l'exe quittait au démarrage :
+    `StreamView.qml:206: Cannot assign to non-existent property "preferredHeight"`
+    (remplacé par `height: 6`).
+  - Commit `39bdc7dc` : build CI vert (run `51604251588`), release
+    `replay-1.10.4-39bdc7dc` (AppImage + portable zip + installateur signé).
+- **Installation** : portable `chiaki-ng-win_x64-MSYS2-portable-replay-1.10.4-39bdc7dc.zip`
+  extrait dans `replay\chiaki-ng-Win` ; l'ancien 1.10.3 est sauvegardé dans
+  `replay\chiaki-ng-Win-backup-abf0a8b6`. Démarrage vérifié (fenêtre « Replay » stable,
+  aucune erreur QML nouvelle). Reste à valider en session PS5 réelle : progression PSN
+  fluide, barre de chargement, stutter disparu (`swap_to_start_gap` stable).
