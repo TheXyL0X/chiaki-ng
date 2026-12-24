@@ -203,7 +203,7 @@ Item {
                     topMargin: 24
                 }
                 width: 220
-                preferredHeight: 6
+                height: 6
                 radius: 3
                 color: Theme.surfaceActive
                 border.width: 1
