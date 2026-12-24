@@ -695,3 +695,38 @@ Régénérer : `scripts/replay-update-translations.sh`.
   `replay\chiaki-ng-Win-backup-abf0a8b6`. Démarrage vérifié (fenêtre « Replay » stable,
   aucune erreur QML nouvelle). Reste à valider en session PS5 réelle : progression PSN
   fluide, barre de chargement, stutter disparu (`swap_to_start_gap` stable).
+
+## 25. Correctifs 1.10.5 (stutter décodeur auto + latence frame directe) — 24/12/2026
+
+- **Cause du stutter en `auto`** : avec le renderer OpenGL, `d3d11va` (comme `cuda`)
+  ne peut pas être mappé directement par libplacebo ; chaque frame est téléchargée en
+  mémoire système via `av_hwframe_transfer_data` (log session 24/12 15:48 :
+  « Transferring hardware-decoded frames to software for presentation: d3d11 » puis
+  rafales de « AVCodec internal buffer is full »). La télémétrie verbose 1.10.3 montre
+  `prepare_frame_us` ≥ 5 ms sur ~95 000 frames (13–18 ms mesurés, incluant l'attente de
+  synchro GPU sur la surface décodée), d'où le stutter ; en `none`, décodage CPU sans
+  transfert → fluide.
+- **Correctif `qmlbackend.cpp`** : sur Windows, `auto` ne sélectionne un décodeur
+  matériel que si le renderer n'est pas OpenGL, que `use_zero_copy` est actif et que
+  `vulkan` est disponible (mapping zéro-copie). Sinon → décodeur logiciel (log
+  « Auto decoder selecting software decoder (no zero-copy hardware path with the
+  current renderer) »). Les replis `vulkan → d3d11va` (renderer OpenGL ou échec de
+  `vulkanHwDeviceCtx`) sont supprimés pour la même raison. Les choix explicites dans
+  les réglages restent inchangés.
+- **Correctif latence `qmlmainwindow.cpp`** : en mode frame directe
+  (`bypass_frame_queue`), `throttleFramePresentation(0.0)` au lieu de l'intervalle de
+  flux. La cible fixe était ancrée à `now + interval`, donc chaque frame était retenue
+  ~16,7 ms de plus ET le thread GUI dormait pendant l'attente, retardant le sondage
+  manette (timer 2 ms). La frame décodée est maintenant soumise immédiatement.
+- **Version** : `CMakeLists.txt` 1.10.5.
+- **CI / release** : commit `0d0d609b`, tag `replay-1.10.5-0d0d609b`, run `51610669895`
+  vert (AppImage + portable zip + installateur signé).
+- **Installation** : portable 1.10.5 extrait dans `replay\chiaki-ng-Win` ; 1.10.4
+  sauvegardé dans `replay\chiaki-ng-Win-backup-39bdc7dc`. Démarrage vérifié (PID 6624,
+  traduction fr chargée, aucune erreur QML nouvelle). Reste à valider en session PS5
+  réelle : `auto` doit journaliser « Auto decoder selecting software decoder… » et
+  rester fluide ; latence manette/affichage réduite.
+- **Pistes restantes non appliquées** : tampon audio par défaut 9600 octets (~50 ms +
+  file de 2×) réductible via le curseur « Taille du tampon audio » (10–25 ms) ;
+  intervalle de sondage manette à 1 ms (preset Ultra Low Latency ou réglage manuel) ;
+  renderer Vulkan + `auto` pour du zéro-copie matériel si le pilote le permet.
