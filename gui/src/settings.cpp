@@ -10,7 +10,7 @@
 
 #include <chiaki/config.h>
 
-#define SETTINGS_VERSION 2
+#define SETTINGS_VERSION 3
 static const int PORT_GUESS_COUNT_DEFAULT = 75;
 static const int PORT_GUESS_SOCKS_DEFAULT = 250;
 
@@ -99,6 +99,15 @@ static void MigrateSettingsTo2(QSettings *settings)
 		settings->setValue("settings/hw_decoder", hw_decoder);
 }
 
+static void MigrateSettingsTo3(QSettings *settings)
+{
+	// Replay 1.0.1: poll gamepad events every millisecond instead of every two.
+	// Only rewrite the old default; an explicit other value is left untouched.
+	if(settings->contains("settings/input_poll_interval_ms")
+		&& settings->value("settings/input_poll_interval_ms").toUInt() == 2)
+		settings->setValue("settings/input_poll_interval_ms", 1);
+}
+
 static void MigrateSettings(QSettings *settings)
 {
 	int version_prev = settings->value("version", 0).toInt();
@@ -117,6 +126,10 @@ static void MigrateSettings(QSettings *settings)
 			case 2:
 				CHIAKI_LOGI(NULL, "Migrating settings to 2");
 				MigrateSettingsTo2(settings);
+				break;
+			case 3:
+				CHIAKI_LOGI(NULL, "Migrating settings to 3");
+				MigrateSettingsTo3(settings);
 				break;
 			default:
 				break;
@@ -647,7 +660,7 @@ void Settings::SetCodecRemotePS5(ChiakiCodec codec)
 
 unsigned int Settings::GetAudioBufferSizeDefault() const
 {
-	return 9600;
+	return 4800;
 }
 
 unsigned int Settings::GetAudioBufferSizeRaw() const
@@ -751,7 +764,7 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 	switch(preset)
 	{
 		case LatencyPreset::Balanced:
-			// Exact upstream defaults: every value here must match the getter
+			// Exact Replay defaults: every value here must match the getter
 			// defaults in settings.h / settings.cpp.
 			SetIDROnFECFailureEnabled(false);
 			SetPlaceboDebandEnabled(true);
@@ -763,13 +776,13 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetCodecPS4(CHIAKI_CODEC_H264);
 			SetCodecLocalPS5(CHIAKI_CODEC_H265);
 			SetCodecRemotePS5(CHIAKI_CODEC_H265);
-			SetAudioBufferSize(0); // auto -> 9600 bytes (~50 ms)
+			SetAudioBufferSize(0); // auto -> 4800 bytes (~25 ms)
 			SetAudioJitterPrefill(0);
 			SetAudioJitterBufferSize(0);
 			SetAvReorderTimeoutUs(0);
 			SetIdrRetryIntervalMs(0);
 			SetCongestionControlIntervalMs(0);
-			SetInputPollIntervalMs(2);
+			SetInputPollIntervalMs(1);
 			SetPacketLossReportedMax(0.05f);
 			break;
 		case LatencyPreset::LowLatency:
@@ -789,7 +802,7 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetAvReorderTimeoutUs(8000);   // ~half a frame @60 fps
 			SetIdrRetryIntervalMs(500);
 			SetCongestionControlIntervalMs(100);
-			SetInputPollIntervalMs(2);
+			SetInputPollIntervalMs(1);
 			SetPacketLossReportedMax(0.02f);
 			break;
 		case LatencyPreset::UltraLowLatency:

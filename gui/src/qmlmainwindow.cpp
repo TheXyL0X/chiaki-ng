@@ -3141,9 +3141,9 @@ void QmlMainWindow::presentFrame(ChiakiFfmpegFrame frame, int32_t frames_lost, q
             }
             direct_pending_frame = frame.frame;
         }
-        if (!startup_warmup_frame_active)
+        if (!startup_warmup_frame_active.load(std::memory_order_relaxed))
             startup_first_real_frame_queued_pending_visibility.storeRelease(1);
-        scheduleUpdate(false, UpdateRequestReason::PendingFrame);
+        scheduleUpdate(true, UpdateRequestReason::PendingFrame);
         return;
     }
 

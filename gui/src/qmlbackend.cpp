@@ -1196,9 +1196,16 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
 
         const qint64 delivery_us = static_cast<qint64>(chiaki_time_now_monotonic_us());
         QmlMainWindow *target_window = window;
-        QMetaObject::invokeMethod(target_window, [target_window, frame, frames_lost, delivery_us]() mutable {
+        if (target_window->bypassFrameQueue()) {
+            // The bypass path only touches atomics and the direct pending-frame
+            // mutex, so hand the frame over from this thread and let the one
+            // queued scheduleUpdate() wake the GUI/render thread once.
             target_window->presentFrame(frame, frames_lost, delivery_us);
-        });
+        } else {
+            QMetaObject::invokeMethod(target_window, [target_window, frame, frames_lost, delivery_us]() mutable {
+                target_window->presentFrame(frame, frames_lost, delivery_us);
+            });
+        }
     });
 
     StreamSession *session_for_connections = session;

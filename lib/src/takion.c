@@ -466,6 +466,19 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 		}
 	}
 
+#if defined(_WIN32) || defined(IP_TOS)
+	{
+		// Expedited Forwarding: feedback/control datagrams are tiny and latency
+		// critical. Routers that honour WMM/QoS keep them ahead of video.
+		const int dscp_ef = 0xB8; // DSCP 46 (EF) << 2
+		int tos_r = setsockopt(takion->sock, IPPROTO_IP, IP_TOS, (const CHIAKI_SOCKET_BUF_TYPE)&dscp_ef, sizeof(dscp_ef));
+		if(tos_r < 0)
+			CHIAKI_LOGW(takion->log, "Takion could not set DSCP EF on socket: " CHIAKI_SOCKET_ERROR_FMT, CHIAKI_SOCKET_ERROR_VALUE);
+		else
+			CHIAKI_LOGI(takion->log, "Takion enabled DSCP EF (46) for outbound feedback");
+	}
+#endif
+
 	err = chiaki_thread_create(&takion->thread, takion_thread_func, takion);
 
 	chiaki_thread_set_name(&takion->thread, "Chiaki Takion");
@@ -1123,6 +1136,10 @@ static void *takion_thread_func(void *user)
 {
 	ChiakiTakion *takion = user;
 	chiaki_thread_set_affinity(CHIAKI_THREAD_NAME_TAKION);
+#ifdef _WIN32
+	// Keep packet intake, decryption and AV demuxing ahead of normal GUI work.
+	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+#endif
 
 	takion->video_queue_initialized = false;
 	takion->video_queue_head_wait_start_us = 0;

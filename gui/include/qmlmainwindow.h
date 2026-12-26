@@ -169,7 +169,8 @@ public:
     Q_INVOKABLE QStringList availableLanguageCodes() const;
     Q_INVOKABLE QString languageDisplayName(const QString &code) const;
     void armVerbosePlaceboQuietWindow();
-    bool startupWarmupFrameActive() const { return startup_warmup_frame_active; }
+    bool startupWarmupFrameActive() const { return startup_warmup_frame_active.load(std::memory_order_relaxed); }
+    bool bypassFrameQueue() const { return bypass_frame_queue; }
 
 public slots:
     void resetPlaceboQueue();
@@ -429,7 +430,7 @@ private:
     StatsOverlayWidget *stats_overlay_widget = nullptr;
     bool stats_overlay_visible = false;
     QAtomicInteger<quint64> startup_video_visible_generation = 0;
-    bool startup_warmup_frame_active = false;
+    std::atomic<bool> startup_warmup_frame_active{false};
     bool vulkan_deferred_swap_enabled = false;
     bool present_vsync_enabled = true;
 

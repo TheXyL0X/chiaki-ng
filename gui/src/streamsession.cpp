@@ -2075,7 +2075,9 @@ void StreamSession::QueueAudioOutData(const QByteArray &audio_data)
 
 void StreamSession::DrainAudioOutRingBuffer()
 {
-	const size_t target_queue_size = audio_buffer_size * 2;
+	// Keep 1.5 audio device periods queued: enough to absorb a scheduling hiccup
+	// without the old two-period backlog adding a full extra buffer of latency.
+	const size_t target_queue_size = audio_buffer_size + audio_buffer_size / 2;
 
 	while(audio_out)
 	{

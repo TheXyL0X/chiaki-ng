@@ -1436,7 +1436,7 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Audio jitter prefill")
-                                hint: qsTr("Default: %1").arg(qsTr("%1 frames").arg(3)) + "  ·  " + qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
+                                hint: qsTr("Default: %1").arg(qsTr("%1 frames").arg(2)) + "  ·  " + qsTr("Audio frames buffered before playback starts. Lower = less audio latency, more risk of gaps on packet loss.")
                                 C.ReplayTextField {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
@@ -1466,7 +1466,7 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Audio jitter buffer size")
-                                hint: qsTr("Default: %1").arg(qsTr("%1 frames").arg(8)) + "  ·  " + qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
+                                hint: qsTr("Default: %1").arg(qsTr("%1 frames").arg(6)) + "  ·  " + qsTr("Max audio frames held in the jitter buffer (hard max 8). Lower = less audio latency.")
                                 C.ReplayTextField {
                                     Layout.preferredWidth: 170
                                     horizontalAlignment: Text.AlignRight
@@ -1556,7 +1556,7 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Controller poll interval")
-                                hint: qsTr("Default: %1").arg("2 ms") + "  ·  " + qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
+                                hint: qsTr("Default: %1").arg("1 ms") + "  ·  " + qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
                                 showDivider: false
                                 C.ReplayTextField {
                                     Layout.preferredWidth: 170
@@ -1655,18 +1655,18 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Audio Buffer Size:")
-                                hint: qsTr("Default: %1").arg("50 ms")
+                                hint: qsTr("Default: %1").arg("25 ms")
                                 RowLayout {
                                     Layout.preferredWidth: 320
                                     spacing: 12
                                     C.ReplaySlider {
                                         id: audioBufferSizeSlider
                                         Layout.fillWidth: true
-                                        from: 1
-                                        to: 10
-                                        stepSize: 1
-                                        value: Chiaki.settings.audioBufferSize / 1920 ? (Chiaki.settings.audioBufferSize / 1920) : 5
-                                        onMoved: Chiaki.settings.audioBufferSize = value * 1920;
+                                        from: 10
+                                        to: 100
+                                        stepSize: 5
+                                        value: Chiaki.settings.audioBufferSize ? Math.round(Chiaki.settings.audioBufferSize / 192) : 25
+                                        onMoved: Chiaki.settings.audioBufferSize = value * 192;
                                         KeyNavigation.up: audioInDevice
                                     }
                                     Label {
@@ -1675,7 +1675,7 @@ DialogView {
                                         color: Theme.accent
                                         font.pixelSize: Theme.small
                                         font.weight: Font.DemiBold
-                                        text: (audioBufferSizeSlider.value * 10).toFixed(0) + qsTr(" ms")
+                                        text: audioBufferSizeSlider.value.toFixed(0) + qsTr(" ms")
                                     }
                                 }
                             }

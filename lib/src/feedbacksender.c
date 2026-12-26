@@ -32,6 +32,7 @@ static void feedback_sender_send_state(ChiakiFeedbackSender *feedback_sender, co
 static void feedback_sender_send_history_packet(ChiakiFeedbackSender *feedback_sender, ChiakiSeqNum16 seq_num, uint8_t event_count, const uint8_t *buf, size_t buf_size);
 static void feedback_sender_flush_history_locked(ChiakiFeedbackSender *feedback_sender);
 static void feedback_sender_record_history(ChiakiFeedbackSender *feedback_sender, const ChiakiControllerState *state_prev, const ChiakiControllerState *state_now);
+static void feedback_sender_send_pending_locked(ChiakiFeedbackSender *feedback_sender, uint64_t now_ms, bool periodic_due);
 
 CHIAKI_EXPORT ChiakiErrorCode chiaki_feedback_sender_init(ChiakiFeedbackSender *feedback_sender, ChiakiTakion *takion)
 {
@@ -55,6 +56,8 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_feedback_sender_init(ChiakiFeedbackSender *
 	feedback_sender->history_last_seq_num = 0;
 	feedback_sender->history_last_sent_ms = 0;
 	feedback_sender->history_tail_resends = FEEDBACK_HISTORY_TAIL_COUNT;
+	feedback_sender->last_feedback_state_ms = chiaki_time_now_monotonic_ms();
+	feedback_sender->thread_wake_requested = false;
 	ChiakiErrorCode err = chiaki_feedback_history_buffer_init(&feedback_sender->history_buf, FEEDBACK_HISTORY_BUFFER_SIZE);
 	if(err != CHIAKI_ERR_SUCCESS)
 		return err;
@@ -111,6 +114,13 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_feedback_sender_set_controller_state(Chiaki
 	feedback_sender_record_history(feedback_sender, &feedback_sender->controller_state_history_prev, &feedback_sender->controller_state);
 	feedback_sender->controller_state_history_prev = feedback_sender->controller_state;
 	feedback_sender->controller_state_changed = true;
+
+	// Send immediately from the caller instead of waking the sender thread and
+	// waiting for it to be scheduled: this takes the condvar wakeup and one
+	// thread handoff off the input path. The sender thread only handles the
+	// periodic state refresh and the history tail resends.
+	feedback_sender_send_pending_locked(feedback_sender, chiaki_time_now_monotonic_ms(), false);
+	feedback_sender->thread_wake_requested = true;
 
 	chiaki_mutex_unlock(&feedback_sender->state_mutex);
 	chiaki_cond_signal(&feedback_sender->state_cond);
@@ -234,10 +244,65 @@ static void feedback_sender_record_history(ChiakiFeedbackSender *feedback_sender
 			feedback_sender_history_event_pushed, feedback_sender);
 }
 
+static void feedback_sender_send_pending_locked(ChiakiFeedbackSender *feedback_sender, uint64_t now_ms, bool periodic_due)
+{
+	ChiakiControllerState state_now = feedback_sender->controller_state;
+	bool send_feedback_state = periodic_due;
+	if(feedback_sender->controller_state_changed)
+	{
+		feedback_sender->controller_state_changed = false;
+		// don't need to send feedback state if nothing relevant changed
+		if(!controller_state_equals_for_feedback_state(&state_now, &feedback_sender->controller_state_prev))
+			send_feedback_state = true;
+	}
+
+	if(send_feedback_state)
+	{
+		feedback_sender_send_state(feedback_sender, &state_now);
+		feedback_sender->controller_state_prev = state_now;
+		feedback_sender->last_feedback_state_ms = now_ms;
+	}
+
+	uint8_t history_buf[CHIAKI_FEEDBACK_HISTORY_PACKET_BUF_SIZE];
+	while(feedback_sender->history_packet_len > 0)
+	{
+		size_t packet_index = feedback_sender->history_packet_begin;
+		size_t history_buf_size = feedback_sender->history_packet_sizes[packet_index];
+		uint8_t history_event_count = feedback_sender->history_packet_event_counts[packet_index];
+		ChiakiSeqNum16 history_packet_seq_num = feedback_sender->history_packet_seq_nums[packet_index];
+		memcpy(history_buf, feedback_sender->history_packets[packet_index], history_buf_size);
+		feedback_sender->history_packet_begin = (feedback_sender->history_packet_begin + 1)
+			% CHIAKI_FEEDBACK_HISTORY_PACKET_QUEUE_SIZE;
+		feedback_sender->history_packet_len--;
+
+		// remember it for tail resends; a new packet restarts the schedule
+		memcpy(feedback_sender->history_last_packet, history_buf, history_buf_size);
+		feedback_sender->history_last_size = history_buf_size;
+		feedback_sender->history_last_event_count = history_event_count;
+		feedback_sender->history_last_seq_num = history_packet_seq_num;
+		feedback_sender->history_last_sent_ms = now_ms;
+		feedback_sender->history_tail_resends = 0;
+
+		feedback_sender_send_history_packet(feedback_sender, history_packet_seq_num, history_event_count, history_buf, history_buf_size);
+	}
+
+	if(feedback_sender->history_last_size > 0
+		&& feedback_sender->history_tail_resends < FEEDBACK_HISTORY_TAIL_COUNT
+		&& now_ms >= feedback_sender->history_last_sent_ms + feedback_history_tail_ms[feedback_sender->history_tail_resends])
+	{
+		// nothing new since the last history packet: send it again with the same sequence number
+		memcpy(history_buf, feedback_sender->history_last_packet, feedback_sender->history_last_size);
+		feedback_sender_send_history_packet(feedback_sender, feedback_sender->history_last_seq_num,
+			feedback_sender->history_last_event_count, history_buf, feedback_sender->history_last_size);
+		feedback_sender->history_tail_resends++;
+	}
+}
+
 static bool state_cond_check(void *user)
 {
 	ChiakiFeedbackSender *feedback_sender = user;
 	return feedback_sender->should_stop
+		|| feedback_sender->thread_wake_requested
 		|| feedback_sender->controller_state_changed;
 }
 
@@ -245,108 +310,46 @@ static void *feedback_sender_thread_func(void *user)
 {
 	ChiakiFeedbackSender *feedback_sender = user;
 	chiaki_thread_set_affinity(CHIAKI_THREAD_NAME_FEEDBACK);
+#ifdef _WIN32
+	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
 
 	ChiakiErrorCode err = chiaki_mutex_lock(&feedback_sender->state_mutex);
 	if(err != CHIAKI_ERR_SUCCESS)
 		return NULL;
 
-	uint64_t last_feedback_state_ms = chiaki_time_now_monotonic_ms();
-	while(true)
+	while(!feedback_sender->should_stop)
 	{
-		if(feedback_sender->history_packet_len == 0)
-		{
-			uint64_t now_ms = chiaki_time_now_monotonic_ms();
-			uint64_t next_timeout = FEEDBACK_STATE_TIMEOUT_MAX_MS;
-			if(now_ms - last_feedback_state_ms < FEEDBACK_STATE_TIMEOUT_MAX_MS)
-				next_timeout = FEEDBACK_STATE_TIMEOUT_MAX_MS - (now_ms - last_feedback_state_ms);
-			// wake up in time for the next tail resend of the last history packet
-			if(feedback_sender->history_tail_resends < FEEDBACK_HISTORY_TAIL_COUNT)
-			{
-				uint64_t due_ms = feedback_sender->history_last_sent_ms + feedback_history_tail_ms[feedback_sender->history_tail_resends];
-				uint64_t until_due = due_ms > now_ms ? due_ms - now_ms : 0;
-				if(until_due < next_timeout)
-					next_timeout = until_due;
-			}
-
-			err = chiaki_cond_timedwait_pred(&feedback_sender->state_cond, &feedback_sender->state_mutex, next_timeout, state_cond_check, feedback_sender);
-			if(err != CHIAKI_ERR_SUCCESS && err != CHIAKI_ERR_TIMEOUT)
-				break;
-		}
-		else
-		{
-			err = CHIAKI_ERR_SUCCESS;
-		}
-
-		if(feedback_sender->should_stop)
-			break;
-
 		uint64_t now_ms = chiaki_time_now_monotonic_ms();
-		bool send_feedback_state = now_ms - last_feedback_state_ms >= FEEDBACK_STATE_TIMEOUT_MAX_MS;
-		ChiakiControllerState state_now = feedback_sender->controller_state;
-		bool send_feedback_history = false;
-		uint8_t history_buf[CHIAKI_FEEDBACK_HISTORY_PACKET_BUF_SIZE];
-		size_t history_buf_size = 0;
-		uint8_t history_event_count = 0;
-		ChiakiSeqNum16 history_packet_seq_num = 0;
-
-		if(feedback_sender->controller_state_changed)
-		{
-			// TODO: FEEDBACK_STATE_TIMEOUT_MIN_MS
-			feedback_sender->controller_state_changed = false;
-			send_feedback_state = true;
-
-			// don't need to send feedback state if nothing relevant changed
-			if(controller_state_equals_for_feedback_state(&state_now, &feedback_sender->controller_state_prev))
-				send_feedback_state = false;
-		} // else: timeout
-
-		if(feedback_sender->history_packet_len > 0)
-		{
-			size_t packet_index = feedback_sender->history_packet_begin;
-			history_buf_size = feedback_sender->history_packet_sizes[packet_index];
-			history_event_count = feedback_sender->history_packet_event_counts[packet_index];
-			history_packet_seq_num = feedback_sender->history_packet_seq_nums[packet_index];
-			memcpy(history_buf, feedback_sender->history_packets[packet_index], history_buf_size);
-			feedback_sender->history_packet_begin = (feedback_sender->history_packet_begin + 1)
-				% CHIAKI_FEEDBACK_HISTORY_PACKET_QUEUE_SIZE;
-			feedback_sender->history_packet_len--;
-			send_feedback_history = true;
-			// remember it for tail resends; a new packet restarts the schedule
-			memcpy(feedback_sender->history_last_packet, history_buf, history_buf_size);
-			feedback_sender->history_last_size = history_buf_size;
-			feedback_sender->history_last_event_count = history_event_count;
-			feedback_sender->history_last_seq_num = history_packet_seq_num;
-			feedback_sender->history_last_sent_ms = now_ms;
-			feedback_sender->history_tail_resends = 0;
-		}
-		else if(feedback_sender->history_last_size > 0
+		uint64_t since_last_state_ms = now_ms >= feedback_sender->last_feedback_state_ms
+			? now_ms - feedback_sender->last_feedback_state_ms : 0;
+		bool periodic_due = since_last_state_ms >= FEEDBACK_STATE_TIMEOUT_MAX_MS;
+		bool tail_due = feedback_sender->history_packet_len == 0
+			&& feedback_sender->history_last_size > 0
 			&& feedback_sender->history_tail_resends < FEEDBACK_HISTORY_TAIL_COUNT
-			&& now_ms >= feedback_sender->history_last_sent_ms + feedback_history_tail_ms[feedback_sender->history_tail_resends])
+			&& now_ms >= feedback_sender->history_last_sent_ms + feedback_history_tail_ms[feedback_sender->history_tail_resends];
+
+		if(feedback_sender->controller_state_changed || feedback_sender->history_packet_len > 0 || periodic_due || tail_due)
 		{
-			// nothing new since the last history packet: send it again with the same sequence number
-			history_buf_size = feedback_sender->history_last_size;
-			history_event_count = feedback_sender->history_last_event_count;
-			history_packet_seq_num = feedback_sender->history_last_seq_num;
-			memcpy(history_buf, feedback_sender->history_last_packet, history_buf_size);
-			feedback_sender->history_tail_resends++;
-			send_feedback_history = true;
+			feedback_sender_send_pending_locked(feedback_sender, now_ms, periodic_due);
+			continue;
 		}
-		chiaki_mutex_unlock(&feedback_sender->state_mutex);
 
-		if(send_feedback_state)
-			feedback_sender_send_state(feedback_sender, &state_now);
-
-		if(send_feedback_history)
-			feedback_sender_send_history_packet(feedback_sender, history_packet_seq_num, history_event_count, history_buf, history_buf_size);
-
-		err = chiaki_mutex_lock(&feedback_sender->state_mutex);
-		if(err != CHIAKI_ERR_SUCCESS)
-			return NULL;
-		if(send_feedback_state)
+		uint64_t next_timeout = periodic_due ? 0 : FEEDBACK_STATE_TIMEOUT_MAX_MS - since_last_state_ms;
+		if(feedback_sender->history_tail_resends < FEEDBACK_HISTORY_TAIL_COUNT)
 		{
-			feedback_sender->controller_state_prev = state_now;
-			last_feedback_state_ms = chiaki_time_now_monotonic_ms();
+			uint64_t due_ms = feedback_sender->history_last_sent_ms + feedback_history_tail_ms[feedback_sender->history_tail_resends];
+			uint64_t until_due = due_ms > now_ms ? due_ms - now_ms : 0;
+			if(until_due < next_timeout)
+				next_timeout = until_due;
 		}
+		if(next_timeout == 0)
+			next_timeout = 1;
+
+		err = chiaki_cond_timedwait_pred(&feedback_sender->state_cond, &feedback_sender->state_mutex, next_timeout, state_cond_check, feedback_sender);
+		feedback_sender->thread_wake_requested = false;
+		if(err != CHIAKI_ERR_SUCCESS && err != CHIAKI_ERR_TIMEOUT)
+			break;
 	}
 
 	chiaki_mutex_unlock(&feedback_sender->state_mutex);
