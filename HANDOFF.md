@@ -752,3 +752,59 @@ Régénérer : `scripts/replay-update-translations.sh`.
 - **Suite** : prochaine version = 1.0.1 dans `CMakeLists.txt`, tag
   `replay-1.0.1-<sha>`, titre de release « Replay v1.0.1 » (éditer le titre/notes
   après le build). L'updater proposera bien 1.0.1 à un binaire 1.0.0.
+
+## 27. Replay v1.0.1 — latence entrée / affichage / audio — 26/12/2026
+
+- **Objectif** : réduire la latence de bout en bout sur PS5 filaire, sans activer le
+  décodage matériel (le chemin `d3d11va` + OpenGL avait causé le stutter corrigé en
+  1.10.5). Build local MSYS2 `Release` validé avant le CI.
+- **Feedback / entrées** (`feedbacksender.c/.h`) : `set_controller_state` envoie
+  immédiatement l'état et l'historique depuis le thread appelant (sous `state_mutex`),
+  au lieu de réveiller le thread feedback et d'attendre son ordonnancement. Le thread
+  feedback ne garde que le rafraîchissement périodique (200 ms) et les renvois de fin
+  d'historique ; priorité Windows `HIGHEST`.
+- **Thread Takion** (`takion.c`) : priorité Windows `ABOVE_NORMAL` pour la réception,
+  le déchiffrement et le demux AV ; marquage DSCP EF (46, `IP_TOS=0xB8`) sur le socket
+  UDP de feedback/contrôle (avertissement non bloquant si le système le refuse).
+- **Vidéo mode frame direct** (`qmlbackend.cpp`, `qmlmainwindow.cpp/.h`) : la frame
+  décodée est déposée directement dans `direct_pending_frame` depuis le thread de
+  décodage (mutex dédié, atomiques) puis `scheduleUpdate(true)` réveille le thread GUI
+  une seule fois ; suppression d'un saut de file d'événements. `startup_warmup_frame_active`
+  passe en `std::atomic<bool>`.
+- **Audio** (`audioreceiver.c`, `streamsession.cpp`, `settings.cpp/.h`,
+  `SettingsDialog.qml`) : tampon par défaut 4800 octets (~25 ms au lieu de 50 ms),
+  cible de file de sortie à 1,5× le tampon (au lieu de 2×), jitter par défaut 2/6
+  trames (au lieu de 3/8). Curseur « Taille du tampon audio » en pas de 5 ms
+  (10–100 ms) pour afficher correctement 25 ms ; hints QML mis à jour (1 ms, 25 ms,
+  2/6 trames).
+- **Sondage manette** : défaut 1 ms (au lieu de 2 ms) dans `settings.h/.cpp` et les
+  presets Équilibré / Faible latence. Migration des réglages `SETTINGS_VERSION 3` :
+  seules les configs dont `input_poll_interval_ms` valait exactement 2 (ancien défaut)
+  passent à 1 ; les autres valeurs explicites restent intactes. Vérifié sur le registre
+  réel : `version=3`, `input_poll_interval_ms=1`, valeurs personnalisées conservées.
+- **Validation locale** : build `chiaki` et `chiaki-unit` verts (GCC 16.2.0, CMake/Ninja,
+  Qt 6.12.1) ; `chiaki-unit` : **122/122 tests réussis**, 1 skip attendu
+  (`/chiaki/takion/send_after_receive_error`). Catalogue FR : `--check` OK, 839 chaînes
+  finies, 0 `unfinished`. Exe 1.0.1 lancé : titre « Replay », version 1.0.1.0, aucune
+  erreur QML nouvelle ; captures des réglages Flux et Audio/Wi-Fi confirmant les hints
+  et valeurs (1 ms, 25 ms, 2/6 trames).
+- **Limite de validation** : PS5-155 injoignable sur 9295/9296/9303 au moment du test
+  (WOL envoyé sur ports 9 et 987 sans réveil) ; la session de jeu réelle reste donc à
+  vérifier PS5 allumée (fluidité, absence de gaps audio, log Takion DSCP EF).
+- **CI / release** : commit `effc29bc`, tag `replay-1.0.1-effc29bc`, run
+  `51998964651` **vert** (jobs AppImage x86_64 et Windows x64 : portable zip +
+  installateur signé, publiés le 26/12/2026 19:49 UTC). Release publiée avec le
+  titre **« Replay v1.0.1 »** (Latest, non draft, non prerelease) ; le workflow ne
+  définissant pas `name`, le titre a été fixé après coup via
+  `gh release edit replay-1.0.1-effc29bc -R TheXyL0X/chiaki-ng --title "Replay v1.0.1"`.
+  Assets vérifiés par téléchargement :
+  - `chiaki-ng-windows-installer.exe` — 84 075 736 octets,
+    SHA256 `42bf0743b2a0e8aa7069bcc8ee1fc20e9e5b50d44703ae42de99b371efde18c1`,
+    signature Authenticode valide (`CN=Replay Dev Signing, O=Replay, C=FR`).
+  - `chiaki-ng-win_x64-MSYS2-portable-replay-1.0.1-effc29bc.zip` — 121 761 108 octets,
+    SHA256 `0315fbaec2ed7b0156cc1fcb57d637425cdbfc6e8696b2d215e71ceb51bd6078`,
+    archive valide (1 569 entrées, `chiaki.exe` présent).
+  - `chiaki-ng.AppImage_x86_64` — 162 806 264 octets,
+    SHA256 `cbd4912c7011c03625de53888bd42e2e4b8a87638faaaa8796c5c0ab245a61eb`.
+  - **Reste à valider PS5 allumée** : session réelle (feedback immédiat, DSCP EF
+    dans le log Takion, audio 25 ms sans gaps, fluidité mode frame direct).
