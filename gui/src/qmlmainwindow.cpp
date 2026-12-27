@@ -3143,7 +3143,15 @@ void QmlMainWindow::presentFrame(ChiakiFfmpegFrame frame, int32_t frames_lost, q
         }
         if (!startup_warmup_frame_active.load(std::memory_order_relaxed))
             startup_first_real_frame_queued_pending_visibility.storeRelease(1);
-        scheduleUpdate(true, UpdateRequestReason::PendingFrame);
+        // The 1.0.1 direct-frame path must not use force=true here: it bypasses
+        // the update_pending coalescing in scheduleUpdate(), so every decoded
+        // frame queues an unconditional update() on the GUI thread. When
+        // rendering falls behind (software decode at 60 fps), those updates
+        // accumulate and starve the SDL poll timer for seconds, delaying
+        // button releases enough that the console auto-repeats the D-pad.
+        // Keep the direct pending-frame handoff, but let scheduleUpdate(false)
+        // coalesce so the GUI renders only the latest pending frame.
+        scheduleUpdate(false, UpdateRequestReason::PendingFrame);
         return;
     }
 

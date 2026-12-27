@@ -841,3 +841,53 @@ Régénérer : `scripts/replay-update-translations.sh`.
   globale). Après déconnexion la PS5 répond au ping mais 9295/9296/9303 sont en
   timeout : réveiller la console puis cliquer « Jouer ». Ne pas taguer ni publier
   avant validation réelle et accord.
+
+## 29. Replay 1.0.2 - vraie cause de la régression D-pad / latence (thread GUI affamé) - 27/12/2026
+
+- **Constat après la section 28** : la restauration du feedback 1.0.0 et du sondage
+  à 2 ms n'a pas corrigé le symptôme en session réelle (flèche droite qui part au
+  bout, latence sévère). Le code d'entrée et de feedback étant identique à la 1.0.0,
+  le suspect restant était le chemin d'affichage « frame direct » introduit en 1.0.1.
+- **Preuve par mesure** : build local 1.0.2 instrumenté (DIAG `sdl_dpad`,
+  `stream_dpad`, `fb_set_buttons`, `gui_poll_gap`, `gui_update_slow`,
+  `gui_render_slow`) comparé à un espion Windows indépendant `winmm`
+  (`joyGetPosEx` toutes les 1 ms, processus séparé).
+  - Test du 27/12 à 02:03 : la manette a réellement donné 3 appuis courts sur la
+    droite (`02:03:26.271`, `26.843`, `27.245`, relâchés en ~200 ms, vus par
+    l'espion). Replay n'en a reçu **aucun**. Il n'a repris la main qu'à `28.445`
+    pour un appui « bas », puis plus rien pendant **4,955 s** : relâchement vu à
+    `33.400` alors que l'espion voyait le dernier relâchement à `31.432`.
+  - Le PC, le câble USB, la manette (DualShock 4 v2) et le feedback n'étaient pas
+    en cause : c'est le thread GUI de Replay qui ne tournait plus pendant plusieurs
+    secondes, donc le timer SDL (2 ms) ne dépilait plus les événements. Le
+    relâchement partait en retard, la PS5 croyait la croix maintenue et répétait
+    la direction jusqu'au bout.
+- **Cause racine** : dans `QmlMainWindow::presentFrame()`, chemin `bypass_frame_queue`,
+  la 1.0.1 appelait `scheduleUpdate(true, UpdateRequestReason::PendingFrame)` depuis
+  le thread décodeur. Avec `force=true`, `scheduleUpdate()` court-circuite le
+  regroupement `update_pending` et chaque frame décodée poste un `update()`
+  inconditionnel sur le thread GUI. Dès que le rendu prend du retard (décodage
+  logiciel 1080p60), ces rendus s'empilent, saturent le thread GUI et affament le
+  timer SDL pendant des secondes (cercle vicieux : plus de frames → plus d'updates
+  en attente).
+- **Correction** : `presentFrame()` garde le dépôt direct de la frame dans
+  `direct_pending_frame` depuis le thread décodeur, mais appelle désormais
+  `scheduleUpdate(false, UpdateRequestReason::PendingFrame)`. Le regroupement
+  `update_pending` est rétabli : seule la dernière frame en attente déclenche un
+  rendu. Aucun autre changement de code par rapport à `b8e72f03` (diags temporaires
+  retirés, `qmlbackend.cpp`, `qmlmainwindow.h`, audio, DSCP, réglages inchangés).
+- **Validation en session réelle** (build local instrumenté 1.0.2.0, PS5-155,
+  DualShock 4 USB, GTA VI, session `chiaki_session_2026-12-27_12-00-41-528528.log`
+  de 12:00:41 à 14:31:19) : l'espion `winmm` actif de 12:00 à 12:26 a relevé
+  67 paires appui/relâchement D-pad ; les événements SDL de Replay sont alignés
+  à ~2–15 ms près, avec des durées d'appui normales (130–200 ms). Sur les ~4 h de
+  session, la télémétrie GUI ne montre que 2 ralentissements au démarrage
+  (233 ms et 315 ms) et 1 seul pic isolé de 193 ms à 13:01:04, aucun gel
+  multi-seconde. Retour utilisateur : « c'est mieux maintenant ! ». Le journal
+  contient par ailleurs des pertes réseau (`Missing unit`, frames corrompues) sur
+  la longue session, sans lien avec ce bug d'entrée.
+- **Validation locale finale** : diagnostics retirés, build Release `chiaki` +
+  `chiaki-unit` vert, `chiaki-unit` 122/122 + 1 skip attendu. Exe 1.0.2.0 propre
+  copié dans `replay\chiaki-ng-Win` ; aucun texte QML/chaîne modifié (catalogue FR
+  inchangé). **1.0.2 non taguée ni publiée** : accord explicite requis pour le tag
+  et la release ; le push de `main` ne déclenche pas de workflow.
