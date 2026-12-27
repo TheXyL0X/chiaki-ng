@@ -10,7 +10,7 @@
 
 #include <chiaki/config.h>
 
-#define SETTINGS_VERSION 3
+#define SETTINGS_VERSION 4
 static const int PORT_GUESS_COUNT_DEFAULT = 75;
 static const int PORT_GUESS_SOCKS_DEFAULT = 250;
 
@@ -99,13 +99,16 @@ static void MigrateSettingsTo2(QSettings *settings)
 		settings->setValue("settings/hw_decoder", hw_decoder);
 }
 
-static void MigrateSettingsTo3(QSettings *settings)
+static void MigrateSettingsTo4(QSettings *settings, bool from_version_3)
 {
-	// Replay 1.0.1: poll gamepad events every millisecond instead of every two.
-	// Only rewrite the old default; an explicit other value is left untouched.
-	if(settings->contains("settings/input_poll_interval_ms")
-		&& settings->value("settings/input_poll_interval_ms").toUInt() == 2)
-		settings->setValue("settings/input_poll_interval_ms", 1);
+	// Replay 1.0.2: 1.0.1 (settings version 3) had lowered the default poll
+	// interval to 1 ms, which floods the GUI thread and adds jitter instead of
+	// removing latency. Restore the proven 2 ms default for those configs only,
+	// leaving an explicitly chosen 1 ms in older configs untouched.
+	if(from_version_3
+		&& settings->contains("settings/input_poll_interval_ms")
+		&& settings->value("settings/input_poll_interval_ms").toUInt() == 1)
+		settings->setValue("settings/input_poll_interval_ms", 2);
 }
 
 static void MigrateSettings(QSettings *settings)
@@ -118,6 +121,7 @@ static void MigrateSettings(QSettings *settings)
 		CHIAKI_LOGE(NULL, "Settings version %d is higher than application one (%d)", version_prev, SETTINGS_VERSION);
 		return;
 	}
+	const int version_start = version_prev;
 	while(version_prev < SETTINGS_VERSION)
 	{
 		version_prev++;
@@ -129,7 +133,10 @@ static void MigrateSettings(QSettings *settings)
 				break;
 			case 3:
 				CHIAKI_LOGI(NULL, "Migrating settings to 3");
-				MigrateSettingsTo3(settings);
+				break;
+			case 4:
+				CHIAKI_LOGI(NULL, "Migrating settings to 4");
+				MigrateSettingsTo4(settings, version_start == 3);
 				break;
 			default:
 				break;
@@ -782,7 +789,7 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetAvReorderTimeoutUs(0);
 			SetIdrRetryIntervalMs(0);
 			SetCongestionControlIntervalMs(0);
-			SetInputPollIntervalMs(1);
+			SetInputPollIntervalMs(2);
 			SetPacketLossReportedMax(0.05f);
 			break;
 		case LatencyPreset::LowLatency:
@@ -802,7 +809,7 @@ void Settings::ApplyLatencyPreset(LatencyPreset preset)
 			SetAvReorderTimeoutUs(8000);   // ~half a frame @60 fps
 			SetIdrRetryIntervalMs(500);
 			SetCongestionControlIntervalMs(100);
-			SetInputPollIntervalMs(1);
+			SetInputPollIntervalMs(2);
 			SetPacketLossReportedMax(0.02f);
 			break;
 		case LatencyPreset::UltraLowLatency:

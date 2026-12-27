@@ -808,3 +808,36 @@ Régénérer : `scripts/replay-update-translations.sh`.
     SHA256 `cbd4912c7011c03625de53888bd42e2e4b8a87638faaaa8796c5c0ab245a61eb`.
   - **Reste à valider PS5 allumée** : session réelle (feedback immédiat, DSCP EF
     dans le log Takion, audio 25 ms sans gaps, fluidité mode frame direct).
+
+## 28. Replay v1.0.2 - correction régression latence / D-pad de la 1.0.1 - 27/12/2026
+
+- **Symptôme signalé en session PS5 réelle 1.0.1** : « j'ai un input lag de malade
+  et en plus si j'appuie une seule fois sur la flèche de droite ça va tout à droite.. ».
+- **Cause** : en 1.0.1, `set_controller_state` envoyait le feedback (chiffrement +
+  UDP) de façon synchrone sur le thread appelant. Le thread GUI (sondage SDL toutes
+  les 1 ms) appelait `SendFeedbackState()` sur `StateChanged` ; le relâchement du
+  bouton restait bloqué dans la file SDL pendant l'envoi et l'état « appuyé » était
+  renvoyé en boucle, d'où un appui bref transformé en maintien (D-pad jusqu'au bout)
+  et une latence excessive. Les priorités `THREAD_PRIORITY_HIGHEST` (feedback) et
+  `ABOVE_NORMAL` (Takion) ajoutées en 1.0.1 pouvaient affamer le thread GUI, et le
+  sondage à 1 ms saturait la boucle d'événements.
+- **Correction** :
+  - `feedbacksender.c/.h` restaurés à l'identique de la 1.0.0 (avant `effc29bc`) :
+    l'envoi redevient la tâche du thread feedback dédié.
+  - `takion.c` : suppression de l'élévation de priorité Windows ; DSCP EF conservé.
+  - Sondage manette : défaut ramené à 2 ms ; `SETTINGS_VERSION 4`, migration des
+    configs issues de la v3 (1.0.1) qui avaient `input_poll_interval_ms=1` → 2 ;
+    les autres valeurs explicites et les configs antérieures restent intactes ;
+    presets Équilibré / Faible latence à 2 ms.
+  - Conservés : audio 4800 octets / jitter 2-6 trames / drain 1,5×, DSCP EF, mode
+    frame direct.
+- **Validation locale** : build `chiaki` + `chiaki-unit` Release verts (GCC 16.2.0,
+  CMake/Ninja, Qt 6.12.1) ; `chiaki-unit` 122/122 + 1 skip attendu ; catalogue FR
+  `--check` OK (839 chaînes finies, 0 `unfinished`) ; au lancement migration
+  vérifiée (`version=4`, `input_poll_interval_ms=2`), UI « Replay · 1.0.2 ».
+  Test en cours dans `replay\chiaki-ng-Win` avec le `chiaki.exe` local 1.0.2
+  (ancien exe officiel conservé `chiaki-1.0.1-official.exe`).
+- **Reste à valider** : session PS5 réelle (appui bref flèche droite, latence
+  globale). Après déconnexion la PS5 répond au ping mais 9295/9296/9303 sont en
+  timeout : réveiller la console puis cliquer « Jouer ». Ne pas taguer ni publier
+  avant validation réelle et accord.

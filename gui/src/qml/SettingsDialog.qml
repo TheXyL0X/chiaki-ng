@@ -1556,7 +1556,7 @@ DialogView {
 
                             SettingsRow {
                                 label: qsTr("Controller poll interval")
-                                hint: qsTr("Default: %1").arg("1 ms") + "  ·  " + qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
+                                hint: qsTr("Default: %1").arg("2 ms") + "  ·  " + qsTr("How often (ms) gamepads are polled. Lower = less input latency (1–4 ms recommended).")
                                 showDivider: false
                                 C.ReplayTextField {
                                     Layout.preferredWidth: 170
